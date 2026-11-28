@@ -1288,3 +1288,26 @@ body.auth-locked{overflow:hidden}
 .device-demo-selectors{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
 .device-demo-selectors button{padding:8px 11px;border:1px solid rgba(50,190,225,.25);border-radius:8px;background:#0b2638;color:#bdeefa}
 .device-demo-selectors button.ativa{background:#07506a;border-color:#39d9f5;color:#fff}
+
+
+/* Abas e cadastro de equipamentos dentro de Encontrar equipamento */
+.scanner-abas{display:flex;gap:8px;margin:0 0 14px;border-bottom:1px solid rgba(255,255,255,.14);padding-bottom:10px}
+.scanner-aba{min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.16);border-radius:9px;background:#102f4c;color:#cbd5e1;font-weight:800;cursor:pointer}
+.scanner-aba.ativa{background:#ffc107;color:#07192b;border-color:#ffc107}
+.scanner-aba[hidden],.scanner-cadastro[hidden],#scanner-busca-painel[hidden]{display:none!important}
+.scanner-cadastro{display:flex;flex-direction:column;gap:8px}
+.scanner-cadastro-intro{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.scanner-cadastro-intro strong{font-size:17px;color:#ffc107}
+.scanner-cadastro-intro span,.scanner-cadastro-aviso{font-size:11px;line-height:1.45;color:#cbd5e1}
+.scanner-cadastro label{font-size:11px;font-weight:800;color:#dbeafe}
+.scanner-cadastro input,.scanner-cadastro select,.scanner-cadastro textarea{width:100%;min-height:42px;box-sizing:border-box;padding:9px 11px;border:1px solid #41627e;border-radius:9px;background:#102f4c;color:#fff;font:inherit;font-size:13px;outline:none}
+.scanner-cadastro textarea{resize:vertical;min-height:74px}
+.scanner-cadastro input:focus,.scanner-cadastro select:focus,.scanner-cadastro textarea:focus{border-color:#ffc107}
+.scanner-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scanner-form-grid>div{min-width:0}
+.scanner-form-acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.scanner-form-acoes button{min-height:42px;padding:0 14px;border:0;border-radius:9px;font-weight:800;cursor:pointer}
+.scanner-cancelar{background:#334155;color:#fff}
+.scanner-salvar{background:#ffc107;color:#07192b}
+.scanner-cadastro-aviso{margin:3px 0 0}
+@media(max-width:520px){.scanner-painel{padding:14px}.scanner-form-grid{grid-template-columns:1fr}.scanner-form-acoes{position:sticky;bottom:-14px;padding:10px 0;background:#07192b}.scanner-form-acoes button{flex:1}}
