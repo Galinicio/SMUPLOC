@@ -64,7 +64,7 @@ const MinimapModule = {
 
     ctx.fillStyle = pequeno ? '#0a2540' : '#07192b';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = pequeno ? 'rgba(0, 82, 204, 0.3)' : 'rgba(0, 82, 204, 0.25)';
+    ctx.strokeStyle = pequeno ? 'rgba(4, 92, 148, 0.3)' : 'rgba(4, 92, 148, 0.25)';
     ctx.lineWidth = 1;
     const passo = pequeno ? 15 : 30;
 
@@ -85,9 +85,9 @@ const MinimapModule = {
   desenharCantos(ctx, escala, cx, cy, expandido) {
     if (!Array.isArray(State.cantosMapear) || State.cantosMapear.length < 2) return;
 
-    ctx.strokeStyle = '#ffc107';
+    ctx.strokeStyle = '#f4bc04';
     ctx.lineWidth = expandido ? 3 : 2;
-    if (expandido) ctx.fillStyle = 'rgba(255, 193, 7, 0.12)';
+    if (expandido) ctx.fillStyle = 'rgba(244, 188, 4, 0.12)';
     ctx.beginPath();
 
     State.cantosMapear.forEach((canto, idx) => {
@@ -107,7 +107,7 @@ const MinimapModule = {
       State.cantosMapear.forEach(canto => {
         const px = cx + (Number(canto.x) * escala);
         const py = cy + (Number(canto.z) * escala);
-        ctx.fillStyle = '#ffc107';
+        ctx.fillStyle = '#f4bc04';
         ctx.beginPath();
         ctx.arc(px, py, 5, 0, 2 * Math.PI);
         ctx.fill();
@@ -120,9 +120,9 @@ const MinimapModule = {
     const x = cx + Number(marco.x || 0) * escala;
     const y = cy + Number(marco.z || 0) * escala;
     ctx.save();
-    ctx.strokeStyle = '#ffc107'; ctx.lineWidth = expandido ? 3 : 2;
+    ctx.strokeStyle = '#f4bc04'; ctx.lineWidth = expandido ? 3 : 2;
     ctx.beginPath(); ctx.arc(x, y, expandido ? 12 : 5, 0, Math.PI * 2); ctx.stroke();
-    if (expandido) { ctx.fillStyle = '#ffc107'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('QR / MARCO ZERO', x + 14, y - 8); }
+    if (expandido) { ctx.fillStyle = '#f4bc04'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('QR / MARCO ZERO', x + 14, y - 8); }
     ctx.restore();
   },
 
@@ -136,7 +136,7 @@ const MinimapModule = {
       const ux = ctx.canvas.width / 2 + Number(usuario.x) * escala;
       const uy = ctx.canvas.height / 2 + Number(usuario.z) * escala;
       ctx.save();
-      ctx.fillStyle = '#00e5ff';
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.arc(ux, uy, expandido ? 8 : 4, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
@@ -179,7 +179,7 @@ const MinimapModule = {
       const px = cx + (Number(eq.x) * escala);
       const py = cy + (Number(eq.z) * escala);
 
-      ctx.fillStyle = eq.cor || '#ffc107';
+      ctx.fillStyle = eq.cor || '#f4bc04';
       ctx.beginPath();
       ctx.arc(px, py, expandido ? 10 : 4, 0, 2 * Math.PI);
       ctx.fill();
@@ -188,7 +188,7 @@ const MinimapModule = {
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2;
         ctx.stroke();
-        ctx.fillStyle = '#ffc107';
+        ctx.fillStyle = '#f4bc04';
         ctx.font = 'bold 11px sans-serif';
         ctx.fillText(String(eq.nome || eq.id || 'Equipamento').slice(0, 40), px - 25, py - 14);
       }
