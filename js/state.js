@@ -230,13 +230,10 @@ const State = {
     };
     if (textoModo) textoModo.textContent = `Modo: ${nomes[this.perfilAtual]}`;
     if (controlesAdmin) {
-      const podeGerenciar = ['admin', 'tecnico'].includes(this.perfilAtual);
-      controlesAdmin.style.display = podeGerenciar ? 'flex' : 'none';
-      Array.from(controlesAdmin.children).forEach(controle => {
-        const equipamento = controle.matches('[onclick*="EquipmentModule.abrir"]');
-        controle.hidden = this.perfilAtual !== 'admin' && !equipamento;
-      });
+      controlesAdmin.style.display = this.perfilAtual === 'admin' ? 'flex' : 'none';
     }
+    const botaoEquipamentos = document.querySelector('[onclick*="EquipmentModule.abrir"]');
+    if (botaoEquipamentos) botaoEquipamentos.hidden = !['admin', 'tecnico'].includes(this.perfilAtual);
     if (seletor && seletor.value !== this.perfilAtual) seletor.value = this.perfilAtual;
     if (typeof MinimapModule !== 'undefined') MinimapModule.renderExpandido();
   },
