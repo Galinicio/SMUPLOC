@@ -64,9 +64,8 @@
     botao.title = 'Guia do usuário';
     botao.classList.add('smuploc-guide-menu-trigger');
     botao.addEventListener('click', abrir);
-    const layoutMenu = document.querySelector('.smuploc-layout');
     const painelConfiguracoes = document.querySelector('.smuploc-config-painel');
-    if (layoutMenu && painelConfiguracoes) layoutMenu.insertBefore(botao, painelConfiguracoes);
+    if (painelConfiguracoes) painelConfiguracoes.insertBefore(botao, painelConfiguracoes.firstChild);
     else document.body.appendChild(botao);
 
     const overlay = document.createElement('section');
