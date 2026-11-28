@@ -6,6 +6,10 @@ const EquipmentModule = {
   painelAberto: false,
 
   abrir() {
+    if (!['admin', 'tecnico'].includes(State.perfilAtual)) {
+      alert('O modo cliente pode apenas visualizar os equipamentos.');
+      return;
+    }
     if (typeof UIShell !== 'undefined') UIShell.abrirPainel();
     if (typeof ScannerModule !== 'undefined') ScannerModule.fechar();
     if (State.perfilAtual === 'cliente') {
@@ -62,10 +66,13 @@ const EquipmentModule = {
       acoes.className = 'equipamento-acoes';
       const editar = this.criarBotao('Editar', () => this.editar(eq.id));
       const posicionar = this.criarBotao(eq.posicionado === false ? 'Posicionar' : 'Reposicionar', () => this.reposicionar(eq.id));
-      const excluir = this.criarBotao('Excluir', () => this.excluir(eq.id), 'btn-excluir-equipamento');
-      const referenciaBtn = this.criarBotao(eq.referenciaEspacial === true ? 'Remover referência' : 'Usar como referência', () => SpatialAnchors.definir(eq.id));
-      referenciaBtn.disabled = eq.posicionado !== true;
-      acoes.append(editar, posicionar, referenciaBtn, excluir);
+      acoes.append(editar, posicionar);
+      if (State.perfilAtual === 'admin') {
+        const referenciaBtn = this.criarBotao(eq.referenciaEspacial === true ? 'Remover referência' : 'Usar como referência', () => SpatialAnchors.definir(eq.id));
+        referenciaBtn.disabled = eq.posicionado !== true;
+        const excluir = this.criarBotao('Excluir', () => this.excluir(eq.id), 'btn-excluir-equipamento');
+        acoes.append(referenciaBtn, excluir);
+      }
       card.append(titulo, meta, local, setor, referencia, acoes);
       lista.appendChild(card);
     });
@@ -121,6 +128,10 @@ const EquipmentModule = {
   },
 
   reposicionar(id) {
+    if (!['admin', 'tecnico'].includes(State.perfilAtual)) {
+      alert('Permissão insuficiente para posicionar equipamentos.');
+      return;
+    }
     const eq = this.localizar(id);
     if (!eq) return;
     this.fechar();
@@ -130,6 +141,10 @@ const EquipmentModule = {
   },
 
   excluir(id) {
+    if (State.perfilAtual !== 'admin') {
+      alert('Somente administrador pode excluir equipamentos.');
+      return;
+    }
     const eq = this.localizar(id);
     if (!eq) return;
     if (!confirm(`Excluir "${String(eq.nome || eq.id)}" do cadastro local?`)) return;
