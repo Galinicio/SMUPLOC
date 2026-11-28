@@ -25,3 +25,23 @@ body.smuploc-guide-open{overflow:hidden}
 .smuploc-guide-done{border:0;border-radius:9px;padding:9px 16px;background:#087da2;color:white;font-weight:700;cursor:pointer}
 @media(max-width:680px){#smuploc-guide-button{top:auto;bottom:158px;left:12px;padding:9px 12px}.smuploc-guide-overlay{padding:0}.smuploc-guide-overlay .smuploc-guide-panel{height:100dvh;max-height:none;border-radius:0}.smuploc-guide-layout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.smuploc-guide-nav{display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid rgba(148,190,210,.16);padding:8px}.smuploc-guide-nav button{white-space:nowrap;flex:0 0 auto}.smuploc-guide-content{padding:18px}.smuploc-guide-header{padding:16px}.smuploc-guide-footer{padding:10px 14px}.smuploc-guide-footer span{max-width:60%}}
 @media(prefers-reduced-motion:no-preference){.smuploc-guide-overlay:not([hidden]) .smuploc-guide-panel{animation:smuploc-guide-in .18s ease-out}@keyframes smuploc-guide-in{from{opacity:.7;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}
+
+
+/* Ajuda integrada ao menu: ícone compacto, sem botão flutuante na tela. */
+#smuploc-guide-button.smuploc-guide-menu-trigger {
+  position:relative; inset:auto; z-index:auto;
+  display:flex; align-items:center; justify-content:center;
+  width:100%; min-height:42px; margin:0;
+  padding:7px 12px; border:1px solid rgba(4,92,148,.22);
+  border-radius:11px; background:rgba(4,92,148,.07);
+  color:#045c94; font-size:19px; line-height:1;
+  box-shadow:none; backdrop-filter:none;
+}
+#smuploc-guide-button.smuploc-guide-menu-trigger:hover {
+  background:rgba(4,92,148,.13); border-color:#045c94;
+}
+@media(max-width:650px) {
+  #smuploc-guide-button.smuploc-guide-menu-trigger {
+    min-height:38px; width:100%; margin:0;
+  }
+}
