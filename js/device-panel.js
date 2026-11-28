@@ -96,6 +96,48 @@ const DevicePanelModule = {
     } catch (_) { return null; }
   },
 
+  renderizarTelemetriaDemo(conteudo, somenteGrafico = false) {
+    const medidas = [
+      {id:'temperatura',nome:'Temperatura',valor:4.2,unidade:'°C',min:2.8,max:5.1,faixa:'2 a 8 °C'},
+      {id:'umidade',nome:'Umidade relativa',valor:48.6,unidade:'%',min:42,max:58,faixa:'40 a 60%'},
+      {id:'tensao',nome:'Tensão elétrica',valor:221.4,unidade:'V',min:216,max:229,faixa:'210 a 230 V'},
+      {id:'sinal',nome:'Sinal de comunicação',valor:96.8,unidade:'%',min:89,max:100,faixa:'Acima de 90%'}
+    ];
+    let selecionada=this.medidaDemoSelecionada||'temperatura';
+    const desenhar=()=>{
+      const m=medidas.find(x=>x.id===selecionada)||medidas[0],canvas=conteudo.querySelector('.device-demo-chart');
+      if(!canvas)return;
+      const w=Math.max(280,canvas.clientWidth||520),h=190,dpr=Math.min(window.devicePixelRatio||1,2);
+      canvas.width=w*dpr;canvas.height=h*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+      const vals=Array.from({length:24},(_,i)=>m.valor+Math.sin(i*.63)*((m.max-m.min)*.13)+Math.cos(i*.27)*((m.max-m.min)*.06));
+      const lo=Math.min(...vals)-.3,hi=Math.max(...vals)+.3;
+      ctx.strokeStyle='#284c60';ctx.beginPath();ctx.moveTo(12,h-28);ctx.lineTo(w-8,h-28);ctx.stroke();
+      ctx.strokeStyle='#25c7ee';ctx.lineWidth=2.5;ctx.beginPath();
+      vals.forEach((v,i)=>{const x=12+i/(vals.length-1)*(w-24),y=12+(hi-v)/(hi-lo)*(h-52);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+      ctx.fillStyle='#8baebd';ctx.font='10px sans-serif';ctx.fillText('24 AMOSTRAS HISTÓRICAS SIMULADAS',12,h-8);
+      const nome=conteudo.querySelector('.device-demo-history-heading strong');if(nome)nome.textContent='Histórico · '+m.nome;
+      const faixa=conteudo.querySelector('.device-demo-range');if(faixa)faixa.textContent='Atual: '+m.valor+' '+m.unidade+' · Mín.: '+m.min+' '+m.unidade+' · Máx.: '+m.max+' '+m.unidade+' · Faixa ilustrativa: '+m.faixa;
+    };
+    if(!somenteGrafico){
+      const grade=document.createElement('div');grade.className='device-demo-metrics';
+      medidas.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='device-demo-metric'+(m.id===selecionada?' ativa':'');
+        const small=document.createElement('small');small.textContent=m.nome;const strong=document.createElement('strong');strong.textContent=m.valor.toFixed(1)+' '+m.unidade;
+        const em=document.createElement('em');em.textContent='ABRIR HISTÓRICO ↗';b.append(small,strong,em);
+        b.addEventListener('click',()=>{selecionada=m.id;this.medidaDemoSelecionada=m.id;grade.querySelectorAll('button').forEach(x=>x.classList.remove('ativa'));b.classList.add('ativa');desenhar()});grade.appendChild(b)});
+      conteudo.appendChild(grade);
+    }else{
+      const seletor=document.createElement('div');seletor.className='device-demo-selectors';
+      medidas.forEach(m=>{const b=document.createElement('button');b.type='button';b.textContent=m.nome;if(m.id===selecionada)b.classList.add('ativa');b.addEventListener('click',()=>{selecionada=m.id;this.medidaDemoSelecionada=m.id;seletor.querySelectorAll('button').forEach(x=>x.classList.remove('ativa'));b.classList.add('ativa');desenhar()});seletor.appendChild(b)});conteudo.appendChild(seletor);
+    }
+    const painel=document.createElement('section');painel.className='device-demo-history';
+    const head=document.createElement('div');head.className='device-demo-history-heading';
+    const nome=document.createElement('strong');const tag=document.createElement('span');tag.textContent='DEMONSTRAÇÃO';head.append(nome,tag);
+    const canvas=document.createElement('canvas');canvas.className='device-demo-chart';canvas.setAttribute('aria-label','Gráfico histórico demonstrativo');
+    const faixa=document.createElement('p');faixa.className='device-demo-range';painel.append(head,canvas,faixa);conteudo.appendChild(painel);
+    conteudo.appendChild(this.criarAviso('Dados fictícios para demonstração visual. Não são leituras reais nem estão conectados à Nuvem SMUP.'));
+    desenhar();
+  },
+
   renderizar() {
     const eq = this.equipamento;
     if (!eq) return;
@@ -142,20 +184,10 @@ const DevicePanelModule = {
         }
       }
     } else if (pagina.id === 'monitoramento') {
-      const dados = [
-        ['Temperatura', this.valor(eq, ['temperaturaAtual', 'temperatura', 'monitoramento.temperatura'])],
-        ['Umidade', this.valor(eq, ['umidadeAtual', 'umidade', 'monitoramento.umidade'])],
-        ['Mínima', this.valor(eq, ['minima', 'temperaturaMinima', 'monitoramento.minima'])],
-        ['Média', this.valor(eq, ['media', 'temperaturaMedia', 'monitoramento.media'])],
-        ['Máxima', this.valor(eq, ['maxima', 'temperaturaMaxima', 'monitoramento.maxima'])],
-        ['Sinal / comunicação', this.valor(eq, ['sinal', 'comunicacao', 'monitoramento.sinal'])],
-        ['Última atualização', this.valor(eq, ['ultimaAtualizacao', 'atualizadoEm', 'monitoramento.ultimaAtualizacao'])]
-      ];
-      const disponiveis = dados.filter(([, valor]) => valor !== null);
-      if (!disponiveis.length) conteudo.appendChild(this.criarAviso('Os dados de monitoramento serão carregados quando a integração com a API da Nuvem SMUP estiver disponível.'));
-      else disponiveis.forEach(([rotulo, valor]) => conteudo.appendChild(this.criarLinha(rotulo, valor)));
+      conteudo.appendChild(this.criarAviso('Painel de demonstração por equipamento · valores simulados das grandezas monitoradas.'));
+      this.renderizarTelemetriaDemo(conteudo, false);
     } else if (pagina.id === 'graficos') {
-      conteudo.appendChild(this.criarAviso('Os gráficos históricos serão conectados à mesma fonte de dados do smuPweb. Ainda não há histórico/API disponível neste cadastro local.'));
+      this.renderizarTelemetriaDemo(conteudo, true);
     } else if (pagina.id === 'notificacoes') {
       const alertas = this.valor(eq, ['notificacoes', 'alertas', 'alarmas']);
       if (!Array.isArray(alertas) || !alertas.length) {

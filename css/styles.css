@@ -1271,3 +1271,20 @@ body.auth-locked{overflow:hidden}
 .demo-workspace{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(260px,.8fr);gap:14px}.demo-visual,.demo-detail{background:linear-gradient(150deg,#0b2030ee,#06121df2);border:1px solid #17445a;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px #0006}.demo-panel-head{display:flex;justify-content:space-between;align-items:center;padding:15px 17px;border-bottom:1px solid #164055}.demo-panel-head span{font-size:9px;letter-spacing:.16em;color:#63dfff}.demo-panel-head h2,.demo-detail h2{margin:5px 0 0;font-size:17px}.demo-live{font-size:9px;color:#66edc1}.demo-live i{display:inline-block;width:7px;height:7px;background:#50efb1;border-radius:50%;box-shadow:0 0 12px #50efb1;margin-right:6px}.demo-scene-wrap{position:relative;height:clamp(300px,48vh,520px);background:radial-gradient(ellipse,#0b2c40,#04101a 70%)}#demo-scene{width:100%;height:100%;display:block;touch-action:none;cursor:grab}.demo-hint{position:absolute;bottom:12px;left:14px;color:#6592a4;font-size:8px;letter-spacing:.1em;pointer-events:none}.demo-detail{padding:18px}.demo-detail-value{font-size:34px;font-weight:800;color:#6deaff;margin:18px 0 4px;font-variant-numeric:tabular-nums;text-shadow:0 0 22px #00cfff55}.demo-detail p{color:#8eacb9;font-size:11px;line-height:1.5;min-height:35px}#demo-chart{width:100%;height:170px;margin:8px 0}.demo-detail-stats{border-top:1px solid #164055;padding-top:12px;color:#9ec3d0;font-size:10px;line-height:2}.demo-bottom{display:flex;justify-content:space-between;gap:10px;padding:14px 2px;color:#4e7788;font-size:8px;letter-spacing:.12em}
 @media(max-width:800px){.demo-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.demo-workspace{grid-template-columns:1fr}.demo-scene-wrap{height:360px}.demo-bottom{flex-direction:column}.demo-detail{min-height:300px}}
 @media(max-width:520px){#btn-demo-dashboard{top:54px;left:12px;right:auto;font-size:9px}.demo-dashboard{padding:12px}.demo-warning{font-size:9px}.demo-metric{padding:11px}.demo-scene-wrap{height:310px}}
+
+
+/* Telemetria demonstrativa dentro da ficha aberta pelo QR */
+.device-demo-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}
+.device-demo-metric{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:14px;border:1px solid rgba(50,190,225,.25);border-radius:12px;background:linear-gradient(145deg,rgba(8,38,57,.96),rgba(5,19,32,.96));color:#dff8ff;text-align:left;cursor:pointer}
+.device-demo-metric.ativa{border-color:#32d8fa;box-shadow:0 0 16px rgba(50,216,250,.16)}
+.device-demo-metric small{color:#9bbdca;font-size:11px;text-transform:uppercase}
+.device-demo-metric strong{font-size:23px;color:#70e8ff}
+.device-demo-metric em{font-size:9px;color:#7eb6c8;font-style:normal;letter-spacing:.06em}
+.device-demo-history{margin:14px 0;padding:14px;border:1px solid rgba(50,190,225,.22);border-radius:12px;background:rgba(3,19,31,.72)}
+.device-demo-history-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#dff8ff}
+.device-demo-history-heading span{font-size:9px;letter-spacing:.1em;color:#50dafa;border:1px solid rgba(80,218,250,.35);padding:5px 7px;border-radius:20px}
+.device-demo-chart{display:block;width:100%;height:190px;margin-top:8px}
+.device-demo-range{font-size:12px;color:#a9c8d4;line-height:1.6}
+.device-demo-selectors{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.device-demo-selectors button{padding:8px 11px;border:1px solid rgba(50,190,225,.25);border-radius:8px;background:#0b2638;color:#bdeefa}
+.device-demo-selectors button.ativa{background:#07506a;border-color:#39d9f5;color:#fff}
