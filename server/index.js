@@ -52,7 +52,7 @@ const environmentSchema = z.object({
   building: z.string().max(100).optional().default(''),
   floor: z.string().max(60).optional().default(''),
   sector: z.string().max(100).optional().default(''),
-  planMetadata: z.record(z.unknown()).optional().default({})
+  planMetadata: z.record(z.string(), z.unknown()).optional().default({})
 });
 const assetSchema = z.object({
   id: idSchema,
@@ -67,7 +67,7 @@ const assetSchema = z.object({
   x: z.number().finite().optional().nullable(),
   z: z.number().finite().optional().nullable(),
   positioned: z.boolean().optional().default(false),
-  metadata: z.record(z.unknown()).optional().default({})
+  metadata: z.record(z.string(), z.unknown()).optional().default({})
 });
 
 function auth(requiredRoles = []) {
