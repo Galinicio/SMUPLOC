@@ -156,10 +156,8 @@ const MinimapModule = {
       const dx = ctx.canvas.width / 2 + Number(destino.x) * escala;
       const dy = ctx.canvas.height / 2 + Number(destino.z) * escala;
       const angulo = Math.atan2(dy - uy, dx - ux);
-      ctx.save(); ctx.lineCap = 'round'; ctx.shadowColor = '#00eaff'; ctx.shadowBlur = 9;
-      ctx.strokeStyle = 'rgba(0,234,255,.88)'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.moveTo(ux, uy); ctx.lineTo(dx, dy); ctx.stroke();
-      ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(0,234,255,.28)'; ctx.lineWidth = 5;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,234,255,.34)'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(ux, uy, 10, 0, Math.PI * 2); ctx.stroke();
       ctx.translate(ux, uy); ctx.rotate(angulo + Math.PI / 2);
       ctx.fillStyle = '#f5fdff'; ctx.shadowColor = '#00eaff'; ctx.shadowBlur = 8;
