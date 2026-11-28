@@ -59,9 +59,15 @@
     const botao = document.createElement('button');
     botao.id = 'smuploc-guide-button';
     botao.type = 'button';
-    botao.innerHTML = '<span aria-hidden="true">ⓘ</span> Guia do usuário';
+    botao.innerHTML = '<span aria-hidden="true">?</span>';
+    botao.setAttribute('aria-label', 'Abrir guia do usuário');
+    botao.title = 'Guia do usuário';
+    botao.classList.add('smuploc-guide-menu-trigger');
     botao.addEventListener('click', abrir);
-    document.body.appendChild(botao);
+    const layoutMenu = document.querySelector('.smuploc-layout');
+    const painelConfiguracoes = document.querySelector('.smuploc-config-painel');
+    if (layoutMenu && painelConfiguracoes) layoutMenu.insertBefore(botao, painelConfiguracoes);
+    else document.body.appendChild(botao);
 
     const overlay = document.createElement('section');
     overlay.id = 'smuploc-guide-overlay';
