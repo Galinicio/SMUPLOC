@@ -1354,3 +1354,56 @@ code, kbd, samp, pre,
   font-family: var(--font-interface);
   font-variant-numeric: tabular-nums;
 }
+
+
+/* HUD minimapa — inspiração em jogos de corrida (glass / radar) */
+#mapa-container {
+  width: 184px; height: 184px;
+  bottom: max(18px, env(safe-area-inset-bottom)); left: 18px;
+  border: 1px solid rgba(150,235,255,.42); border-radius: 50%;
+  background: rgba(12,18,27,.68);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  backdrop-filter: blur(12px) saturate(1.25);
+  box-shadow: 0 10px 34px rgba(0,0,0,.42), inset 0 0 28px rgba(0,240,255,.09), 0 0 0 4px rgba(255,255,255,.035);
+  isolation: isolate;
+}
+#mapa-container::before {
+  content:""; position:absolute; inset:5px; z-index:2;
+  border:1px solid rgba(255,255,255,.12); border-radius:50%; pointer-events:none;
+}
+#mapa-container::after {
+  content:""; position:absolute; inset:0; z-index:1; border-radius:50%;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.018) 4px);
+  pointer-events:none;
+}
+#mapa-header {
+  position:absolute; z-index:3; top:16px; left:50%; transform:translateX(-50%);
+  width:calc(100% - 58px); box-sizing:border-box; display:flex;
+  justify-content:center; align-items:center; gap:7px; padding:5px 8px;
+  border:1px solid rgba(255,255,255,.12); border-radius:20px;
+  background:rgba(4,10,17,.68); color:rgba(235,249,255,.9);
+  font:700 8px/1 var(--font-interface); letter-spacing:.13em;
+  backdrop-filter:blur(8px);
+}
+.minimap-live { display:inline-flex; align-items:center; gap:4px; color:#8cecff; font-size:7px; }
+.minimap-live i { width:5px; height:5px; border-radius:50%; background:#66f5c2; box-shadow:0 0 8px rgba(102,245,194,.9); }
+#mapa-canvas { position:absolute; inset:0; width:100%; height:100%; display:block; border-radius:50%; }
+.minimap-compass {
+  position:absolute; z-index:3; top:43px; left:50%; transform:translateX(-50%);
+  color:#ff6578; font:800 10px/1 var(--font-technical);
+  text-shadow:0 0 8px rgba(255,70,95,.8); pointer-events:none;
+}
+.minimap-hint {
+  position:absolute; z-index:3; bottom:15px; left:50%; transform:translateX(-50%);
+  white-space:nowrap; color:rgba(220,244,255,.68);
+  font:600 7px/1 var(--font-interface); letter-spacing:.12em; pointer-events:none;
+}
+#mapa-container:hover {
+  transform:scale(1.035); border-color:rgba(0,240,255,.8);
+  box-shadow:0 10px 36px rgba(0,0,0,.45), inset 0 0 30px rgba(0,240,255,.13), 0 0 18px rgba(0,240,255,.18);
+}
+@media (max-width:520px) {
+  #mapa-container { width:164px; height:164px; left:12px; bottom:max(14px, env(safe-area-inset-bottom)); }
+  #mapa-header { top:14px; } .minimap-compass { top:38px; } .minimap-hint { bottom:13px; }
+}
+@media (prefers-reduced-motion:reduce) { #mapa-container { transition:none; } }
