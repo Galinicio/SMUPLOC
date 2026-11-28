@@ -1697,3 +1697,53 @@ button { touch-action:manipulation; }
     height: 36dvh !important;
   }
 }
+
+
+/* Polimento da tela inicial e do cabeçalho do minimapa. */
+#modal-planta .modal-title {
+  color:#045c94 !important;
+  font-size:17px;
+  font-weight:800;
+}
+#modal-planta .subtitle-perfil { display:none !important; }
+body.smuploc-demo-session #auth-session-actions {
+  position:fixed;
+  top:12px;
+  left:50%;
+  right:auto;
+  bottom:auto;
+  transform:translateX(-50%);
+  z-index:1005;
+  max-width:calc(100vw - 150px);
+  padding:5px 7px 5px 12px;
+  background:rgba(4,92,148,.22);
+  border:1px solid rgba(255,255,255,.28);
+  color:rgba(255,255,255,.88);
+  box-shadow:0 3px 12px rgba(0,0,0,.10);
+  -webkit-backdrop-filter:blur(9px);
+  backdrop-filter:blur(9px);
+}
+body.smuploc-demo-session #auth-session-label {
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+body.smuploc-demo-session #auth-session-actions button {
+  background:rgba(4,92,148,.48);
+  border:1px solid rgba(255,255,255,.2);
+}
+body.smuploc-demo-session.smuploc-menu-open #auth-session-actions,
+body.smuploc-demo-session.smuploc-camera-open #auth-session-actions,
+body.smuploc-demo-session:has(#scanner-overlay:not([hidden])) #auth-session-actions,
+body.smuploc-demo-session:has(#device-detail-overlay:not([hidden])) #auth-session-actions {
+  display:none !important;
+}
+@media(max-width:520px) {
+  body.smuploc-demo-session #auth-session-actions {
+    top:10px; left:50%; right:auto; bottom:auto;
+    max-width:calc(100vw - 130px);
+    font-size:10px;
+  }
+}
+/* O aviso de demonstração permanece discreto e restrito à tela inicial. */
+body.smuploc-demo-session:not(.smuploc-menu-open):not(.smuploc-camera-open) #auth-session-actions {
+  opacity:.82;
+}
