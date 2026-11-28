@@ -119,9 +119,12 @@ const UIShell = {
     if (cabecalho) {
       cabecalho.after(layout);
       const titulo = cabecalho.querySelector('.modal-title');
-      if (titulo) titulo.textContent = 'SMUPLOC';
+      const usuarioAtual = (typeof AuthUI !== 'undefined' && AuthUI.usuario)
+        ? (AuthUI.usuario.name || AuthUI.usuario.username || AuthUI.usuario.email || 'Usuário')
+        : 'Usuário';
+      if (titulo) titulo.textContent = usuarioAtual;
       const subtitulo = cabecalho.querySelector('.subtitle-perfil');
-      if (subtitulo) subtitulo.textContent = 'Mapa e configurações';
+      if (subtitulo) { subtitulo.textContent = ''; subtitulo.hidden = true; }
     } else {
       modal.appendChild(layout);
     }
@@ -280,8 +283,10 @@ const UIShell = {
     if (typeof EquipmentModule !== 'undefined') EquipmentModule.fechar();
     const camera = document.getElementById('camera-mapeamento');
     if (camera) camera.hidden = true;
+    document.body.classList.remove('smuploc-camera-open');
     const modal = document.getElementById('modal-planta');
     if (modal) {
+      document.body.classList.add('smuploc-menu-open');
       modal.style.display = 'flex';
       this.montarMenu();
     }
@@ -296,6 +301,7 @@ const UIShell = {
     }
     const modal = document.getElementById('modal-planta');
     if (modal) modal.style.display = 'none';
+    document.body.classList.remove('smuploc-menu-open');
     if (typeof EquipmentModule !== 'undefined') EquipmentModule.fechar();
     return true;
   },
@@ -319,12 +325,14 @@ const UIShell = {
       this.mostrarSecao('planta');
       MapearModule.iniciar();
     } else if (modo === 'camera') {
+      document.body.classList.add('smuploc-camera-open');
       MapearModule.iniciarCamera();
     }
   },
 
   voltarDaCamera() {
     if (typeof MapearModule !== 'undefined') MapearModule.encerrarCamera();
+    document.body.classList.remove('smuploc-camera-open');
     this.abrirPainel();
     this.mostrarSecao('planta');
   }
