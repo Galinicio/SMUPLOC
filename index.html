@@ -121,8 +121,10 @@
 
   <!-- Minimapa Clicável -->
   <div id="mapa-container" role="button" tabindex="0" aria-label="Abrir menu do ambiente" onclick="UIShell.abrirPainel()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UIShell.abrirPainel()}">
-    <div id="mapa-header">🗺️ TOQUE PARA ABRIR A PLANTA</div>
-    <canvas id="mapa-canvas" width="130" height="105"></canvas>
+    <div id="mapa-header"><span>SMUPLOC</span><span class="minimap-live"><i></i> LOCAL</span></div>
+    <canvas id="mapa-canvas" width="180" height="180"></canvas>
+    <div class="minimap-compass" aria-hidden="true">N</div>
+    <div class="minimap-hint" aria-hidden="true">TOQUE PARA ABRIR</div>
   </div>
 
   <!-- Toast Reativo de Leitura -->
