@@ -1440,3 +1440,153 @@ code, kbd, samp, pre,
   background: linear-gradient(110deg, rgba(4,92,148,.28), rgba(255,255,255,.08));
 }
 #tracking-status, .scanner-eyebrow, .scanner-item small { color: var(--smup-white); }
+
+
+/* SMUPLOC — identidade oficial: branco principal, azul institucional e amarelo de detalhe. */
+:root {
+  --smup-blue:#045c94;
+  --smup-blue-deep:#03466f;
+  --smup-blue-light:#2f82b7;
+  --smup-yellow:#f4bc04;
+  --smup-yellow-deep:#d99f00;
+  --smup-white:#ffffff;
+  --smup-ink:#173247;
+  --smup-muted:#607586;
+  --smup-line:#d7e2e9;
+  --smup-blue-gradient:linear-gradient(135deg,#045c94 0%,#03466f 100%);
+  --smup-yellow-gradient:linear-gradient(135deg,#f4bc04 0%,#ffcf32 100%);
+}
+html, body { width:100%; max-width:100%; min-height:100%; margin:0; background:#fff; color:var(--smup-ink); }
+body { overflow-x:hidden; }
+button, input, select, textarea { max-width:100%; font:inherit; }
+button { touch-action:manipulation; }
+#badge-topo { background:#fff; color:var(--smup-blue); border:1px solid var(--smup-blue); box-shadow:0 3px 12px rgba(4,92,148,.12); }
+#mapa-container { background:#fff; border:2px solid var(--smup-blue); box-shadow:0 5px 18px rgba(4,92,148,.18); }
+#mapa-header { background:var(--smup-blue); color:#fff; }
+#toast-info { background:#fff; color:var(--smup-ink); border:1px solid var(--smup-blue); border-left:5px solid var(--smup-yellow); box-shadow:0 8px 24px rgba(4,35,56,.16); }
+#toast-info b, #toast-title { color:var(--smup-blue); }
+#toast-body { color:var(--smup-muted); }
+#btn-explorar, .btn-mapear, .acao-principal, .scanner-salvar, .btn-cadastrar-qr {
+  background:var(--smup-yellow-gradient); color:#263746; border:1px solid var(--smup-yellow-deep); box-shadow:0 3px 10px rgba(244,188,4,.2);
+}
+#modal-planta {
+  background:#fff !important; color:var(--smup-ink) !important;
+  border-color:var(--smup-line) !important; box-shadow:0 8px 32px rgba(10,35,52,.14);
+}
+#modal-planta .modal-header { background:#fff; border-bottom:1px solid var(--smup-line); }
+#modal-planta .modal-title, .smuploc-bloco-titulo strong { color:var(--smup-blue) !important; }
+#modal-planta .subtitle-perfil, .smuploc-bloco-titulo span { color:var(--smup-muted) !important; }
+#modal-planta .btn-fechar { background:var(--smup-blue); color:#fff; border:0; }
+.smuploc-layout { min-width:0; min-height:0; }
+.smuploc-mapa-painel, .smuploc-config-painel {
+  color:var(--smup-ink) !important; background:#fff !important;
+  border:1px solid var(--smup-line) !important; box-shadow:0 3px 12px rgba(4,92,148,.07) !important;
+}
+.smuploc-mapa-painel { min-width:0; }
+.smuploc-config-painel { scrollbar-color:var(--smup-blue) #edf2f5; }
+.smuploc-config-painel > details, .smuploc-config-grupo {
+  background:#fff !important; border:1px solid var(--smup-line) !important;
+}
+.smuploc-config-painel > details > summary, .smuploc-config-grupo > summary {
+  color:var(--smup-blue) !important;
+}
+.smuploc-config-painel details[open] > summary, .smuploc-config-grupo[open] > summary {
+  color:var(--smup-blue-deep) !important;
+}
+.smuploc-config-painel .btn-admin.btn-dark,
+.smuploc-config-painel .btn-admin.btn-blue,
+.smuploc-config-painel .mapear-seletor > button,
+#ambientes-toolbar button, .btn-importar-ambiente,
+.mapa-externo-acoes button, .smuploc-mapa-abas button {
+  background:var(--smup-blue-gradient) !important; color:#fff !important; border:1px solid var(--smup-blue) !important;
+}
+.smuploc-mapa-abas button.ativa { background:var(--smup-yellow) !important; color:#263746 !important; border-color:var(--smup-yellow-deep) !important; }
+.mapa-externo-status, #ambiente-atual-label, #spatial-anchor-count { color:var(--smup-blue) !important; }
+#ambientes-toolbar, .painel-equipamentos, .equipamento-card {
+  background:#fff !important; color:var(--smup-ink) !important; border-color:var(--smup-line) !important;
+}
+#ambientes-toolbar label, .painel-equipamentos-cabecalho, .equipamento-card strong { color:var(--smup-blue) !important; }
+.aviso-sincronizacao, .equipamento-card p, .equipamentos-vazio { color:var(--smup-muted) !important; }
+#ambiente-select, .smuploc-config-painel .perfil-selector,
+#scanner-busca, #scanner-overlay input, #scanner-overlay select, #scanner-overlay textarea {
+  background:#fff !important; color:var(--smup-ink) !important; border:1px solid var(--smup-line) !important;
+}
+#canvas-expandido-container, #canvas-expandido { background:#f4f7f9 !important; border-color:var(--smup-line) !important; }
+#navegacao-controles { background:#fff !important; border:1px solid var(--smup-line) !important; }
+#navegacao-destino, #tracking-status { color:var(--smup-blue) !important; background:#f4f8fb !important; border-color:var(--smup-line) !important; }
+#navegacao-controles .acoes-navegacao button:not(.acao-principal) { background:var(--smup-blue) !important; color:#fff !important; }
+.scanner-painel, .device-detail-card { background:#fff !important; color:var(--smup-ink) !important; border-color:var(--smup-blue) !important; }
+.scanner-cabecalho h2, .scanner-item strong, .device-detail-title { color:var(--smup-blue) !important; }
+.scanner-eyebrow, .scanner-nota, .scanner-cadastro-intro span { color:var(--smup-muted) !important; }
+.scanner-item { background:#f4f8fb !important; border:1px solid var(--smup-line) !important; color:var(--smup-ink) !important; }
+.scanner-cabecalho-acoes button, .scanner-cancelar { background:var(--smup-blue) !important; color:#fff !important; }
+.auth-gate { background:#fff !important; color:var(--smup-ink) !important; }
+.auth-card { background:#fff !important; color:var(--smup-ink) !important; border:1px solid var(--smup-line) !important; box-shadow:0 12px 36px rgba(4,92,148,.12) !important; }
+.auth-card h1, .auth-brand strong { color:var(--smup-blue) !important; }
+.auth-primary { background:var(--smup-blue) !important; color:#fff !important; }
+.auth-secondary { background:var(--smup-yellow) !important; color:#263746 !important; }
+.auth-link { color:var(--smup-blue) !important; }
+#camera-mapeamento { background:#fff !important; color:var(--smup-ink) !important; }
+.camera-mapeamento-topo { background:#fff !important; color:var(--smup-ink) !important; border-color:var(--smup-blue) !important; }
+.camera-mapeamento-topo strong { color:var(--smup-blue) !important; }
+#camera-mapeamento > button { background:var(--smup-yellow) !important; color:#263746 !important; }
+
+/* Android: ocupar a área visível real e evitar largura/altura excedentes. */
+@supports (height: 100dvh) {
+  #modal-planta { height:100dvh; max-height:100dvh; }
+}
+@supports (height: 100svh) {
+  #modal-planta { height:100svh; max-height:100svh; }
+}
+#modal-planta { width:100vw; max-width:100vw; min-width:0; box-sizing:border-box; }
+#modal-planta *, #scanner-overlay *, .smuploc-layout * { box-sizing:border-box; min-width:0; }
+.smuploc-layout {
+  grid-template-rows:minmax(0,1.2fr) minmax(0,.8fr) !important;
+  grid-template-columns:minmax(0,1fr);
+  min-height:0; min-width:0; overflow:hidden;
+}
+.smuploc-mapa-painel, .smuploc-config-painel { min-width:0; min-height:0; }
+.smuploc-config-painel { overflow-x:hidden; overflow-y:auto; }
+#mapa-externo, #mapa-interno-painel, #mapa-externo-leaflet { min-width:0; max-width:100%; }
+#mapa-externo-leaflet { width:100%; }
+#canvas-expandido-container { width:100%; max-width:100%; min-width:0; }
+#navegacao-controles .acoes-navegacao { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#navegacao-controles .acoes-navegacao .acao-principal { grid-column:1/-1; }
+@media (max-width:650px) {
+  html, body { width:100%; max-width:100%; overflow-x:hidden; }
+  #modal-planta {
+    padding-left:max(8px,env(safe-area-inset-left));
+    padding-right:max(8px,env(safe-area-inset-right));
+    padding-top:max(6px,env(safe-area-inset-top));
+    padding-bottom:max(6px,env(safe-area-inset-bottom));
+    gap:6px;
+  }
+  #modal-planta .modal-header { min-height:38px; padding:2px 0 5px; align-items:center; }
+  #modal-planta .modal-title { font-size:17px; }
+  .smuploc-layout { grid-template-rows:minmax(0,1.12fr) minmax(0,.88fr) !important; gap:6px; }
+  .smuploc-mapa-painel, .smuploc-config-painel { padding:7px; border-radius:10px; }
+  .smuploc-bloco-titulo { padding-bottom:4px; }
+  .smuploc-bloco-titulo strong { font-size:13px; }
+  .smuploc-bloco-titulo span { font-size:10px; }
+  .smuploc-mapa-abas button { min-height:32px; }
+  #mapa-externo-leaflet { min-height:0 !important; }
+  #mapa-interno-painel #canvas-expandido-container { min-height:0 !important; }
+  .smuploc-config-painel { gap:5px; }
+  .smuploc-config-painel > details, .smuploc-config-grupo { padding:0 8px 7px; }
+  .smuploc-config-painel > details > summary, .smuploc-config-grupo > summary { min-height:36px; }
+  .smuploc-config-conteudo { gap:5px; }
+  .smuploc-config-painel .smuploc-config-conteudo > button,
+  .smuploc-config-painel .smuploc-config-conteudo > label,
+  .smuploc-config-painel .mapear-seletor > button { min-height:38px; }
+  #painel-equipamentos { max-height:20vh; }
+}
+@media (max-height:700px) {
+  #modal-planta { gap:5px; }
+  .smuploc-layout { grid-template-rows:minmax(0,1fr) minmax(0,.82fr) !important; }
+  #modal-planta .modal-header { min-height:34px; }
+  .smuploc-bloco-titulo { display:none; }
+}
+@media (max-height:560px) {
+  .smuploc-layout { grid-template-rows:minmax(0,1fr) minmax(0,.72fr) !important; }
+  #modal-planta .modal-title { font-size:15px; }
+}
