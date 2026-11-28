@@ -31,7 +31,7 @@ body.smuploc-guide-open{overflow:hidden}
 #smuploc-guide-button.smuploc-guide-menu-trigger {
   position:relative; inset:auto; z-index:auto;
   display:flex; align-items:center; justify-content:center;
-  width:100%; min-height:42px; margin:0;
+  flex:0 0 auto; width:100%; min-height:42px; margin:0;
   padding:7px 12px; border:1px solid rgba(4,92,148,.22);
   border-radius:11px; background:rgba(4,92,148,.07);
   color:#045c94; font-size:19px; line-height:1;
