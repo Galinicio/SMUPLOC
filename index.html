@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SMUPLOC — AR & Navegação Espacial</title>
+  <title>SMUPLOC</title>
+  <link rel="icon" type="image/svg+xml" href="assets/smup-logo.svg">
+  <meta name="theme-color" content="#075b91">
   
   <!-- Libs Externas -->
   <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
@@ -79,8 +81,35 @@
   <section id="scanner-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="scanner-title">
     <div class="scanner-painel">
       <div class="scanner-cabecalho"><div><span class="scanner-eyebrow">SMUPLOC / BUSCA INTERNA</span><h2 id="scanner-title">O que você procura?</h2><p id="scanner-ambiente"></p></div><div class="scanner-cabecalho-acoes"><button type="button" onclick="ScannerModule.fechar()" aria-label="Fechar">✕</button></div></div>
-      <input id="scanner-busca" type="search" placeholder="Buscar geladeira, freezer, setor..." autocomplete="off">
-      <div id="scanner-lista" class="scanner-lista"></div>
+      <nav class="scanner-abas" aria-label="Ações de equipamentos">
+        <button type="button" class="scanner-aba ativa" data-scanner-aba="buscar" onclick="ScannerModule.abrirBusca()">Encontrar</button>
+        <button type="button" class="scanner-aba" data-scanner-aba="cadastrar" id="scanner-aba-cadastrar" onclick="ScannerModule.abrirCadastro()" hidden>＋ Cadastrar equipamento</button>
+      </nav>
+      <section id="scanner-busca-painel">
+        <input id="scanner-busca" type="search" placeholder="Buscar geladeira, freezer, setor..." autocomplete="off">
+        <div id="scanner-lista" class="scanner-lista"></div>
+      </section>
+      <form id="scanner-cadastro-form" class="scanner-cadastro" hidden>
+        <div class="scanner-cadastro-intro"><strong>Novo equipamento</strong><span>O cadastro será salvo no ambiente atual. Depois, posicione o ponto na planta interna.</span></div>
+        <label for="scanner-eq-nome">Nome / identificação *</label>
+        <input id="scanner-eq-nome" name="nome" maxlength="100" placeholder="Ex.: Refrigerador de vacinas 01" required>
+        <div class="scanner-form-grid">
+          <div><label for="scanner-eq-tipo">Tipo *</label><select id="scanner-eq-tipo" name="tipo" required><option value="UR">UR</option><option value="UC">UC</option><option value="UC HYB">UC HYB</option><option value="US">US</option><option value="PT100">PT100</option></select></div>
+          <div><label for="scanner-eq-id">ID / código *</label><input id="scanner-eq-id" name="id" maxlength="80" placeholder="Ex.: HCB-UR-001" required></div>
+        </div>
+        <label for="scanner-eq-setor">Setor / localização</label>
+        <input id="scanner-eq-setor" name="setor" maxlength="100" placeholder="Ex.: CAF · Sala de armazenamento">
+        <div class="scanner-form-grid">
+          <div><label for="scanner-eq-modelo">Fabricante / modelo</label><input id="scanner-eq-modelo" name="modelo" maxlength="120"></div>
+          <div><label for="scanner-eq-serial">Número de série</label><input id="scanner-eq-serial" name="numeroSerie" maxlength="100"></div>
+        </div>
+        <label for="scanner-eq-patrimonio">Patrimônio / etiqueta</label>
+        <input id="scanner-eq-patrimonio" name="patrimonio" maxlength="100">
+        <label for="scanner-eq-observacoes">Observações técnicas</label>
+        <textarea id="scanner-eq-observacoes" name="observacoes" rows="3" maxlength="1000" placeholder="Informações úteis para identificação em campo"></textarea>
+        <div class="scanner-form-acoes"><button type="button" class="scanner-cancelar" onclick="ScannerModule.abrirBusca()">Cancelar</button><button type="submit" class="scanner-salvar">Salvar equipamento</button></div>
+        <p class="scanner-cadastro-aviso">Cadastro local demonstrativo. A sincronização com a API oficial SMUP ainda não está conectada.</p>
+      </form>
       <p class="scanner-nota">Os pontos exibidos foram cadastrados previamente neste ambiente. Selecione um para marcar o destino no minimapa.</p>
     </div>
   </section>

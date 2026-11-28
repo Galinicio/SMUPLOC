@@ -229,7 +229,11 @@ const State = {
       cliente: 'CLIENTE (LEITURA)'
     };
     if (textoModo) textoModo.textContent = `Modo: ${nomes[this.perfilAtual]}`;
-    if (controlesAdmin) controlesAdmin.style.display = this.perfilAtual === 'admin' ? 'flex' : 'none';
+    if (controlesAdmin) {
+      controlesAdmin.style.display = this.perfilAtual === 'admin' ? 'flex' : 'none';
+    }
+    const botaoEquipamentos = document.querySelector('[onclick*="EquipmentModule.abrir"]');
+    if (botaoEquipamentos) botaoEquipamentos.hidden = !['admin', 'tecnico'].includes(this.perfilAtual);
     if (seletor && seletor.value !== this.perfilAtual) seletor.value = this.perfilAtual;
     if (typeof MinimapModule !== 'undefined') MinimapModule.renderExpandido();
   },
