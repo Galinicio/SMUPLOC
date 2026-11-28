@@ -265,6 +265,8 @@ const IndoorRouting = {
     if (rota && rota.length > 1) {
       ctx.strokeStyle = '#00e5ff';
       ctx.lineWidth = expandido ? 4 : 2;
+      ctx.shadowColor = 'rgba(0, 229, 255, .9)';
+      ctx.shadowBlur = expandido ? 8 : 6;
       ctx.setLineDash(expandido ? [8,5] : [4,3]);
       ctx.beginPath();
       rota.forEach((p,i) => {
@@ -272,6 +274,7 @@ const IndoorRouting = {
         if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
       });
       ctx.stroke();
+      ctx.shadowBlur = 0;
       ctx.setLineDash([]);
     } else if (State.destinoId && State.posicaoUsuario && obstaculos.length) {
       const status = document.getElementById('tracking-status');
