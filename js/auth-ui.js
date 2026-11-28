@@ -115,7 +115,9 @@ const AuthUI = {
     if (window.State) State.setPerfil(papel);
     document.getElementById('auth-gate').hidden = true;
     document.body.classList.remove('auth-locked');
-    document.getElementById('auth-session-label').textContent = (usuario.name || usuario.username || usuario.email || 'Usuário') + (local ? ' · demonstração' : '');
+    document.getElementById('auth-session-label').textContent = local
+      ? 'Modo demonstração'
+      : (usuario.name || usuario.username || usuario.email || 'Usuário');
     document.getElementById('auth-session-actions').hidden = false;
     const selector = document.getElementById('perfil-select');
     if (selector) selector.disabled = true;
