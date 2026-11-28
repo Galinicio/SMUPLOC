@@ -149,7 +149,7 @@ const MinimapModule = {
       ctx.restore();
     }
 
-    // HUD do minimapa: conexão neon e marcador direcional voltado ao destino.
+    // Marcador de posição discreto, com seta clara no estilo HUD de corrida.
     if (!expandido && destino && usuario) {
       const ux = ctx.canvas.width / 2 + Number(usuario.x) * escala;
       const uy = ctx.canvas.height / 2 + Number(usuario.z) * escala;
@@ -157,19 +157,18 @@ const MinimapModule = {
       const dy = ctx.canvas.height / 2 + Number(destino.z) * escala;
       const angulo = Math.atan2(dy - uy, dx - ux);
       ctx.save();
-      ctx.strokeStyle = 'rgba(0,234,255,.34)'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(ux, uy, 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.12)';
+      ctx.beginPath(); ctx.arc(ux, uy, 9, 0, Math.PI * 2); ctx.fill();
       ctx.translate(ux, uy); ctx.rotate(angulo + Math.PI / 2);
-      ctx.fillStyle = '#f5fdff'; ctx.shadowColor = '#00eaff'; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(5.5,6); ctx.lineTo(0,3); ctx.lineTo(-5.5,6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(25,32,40,.8)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(5,6); ctx.lineTo(0,3); ctx.lineTo(-5,6); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
     } else if (!expandido && usuario) {
       const ux = ctx.canvas.width / 2 + Number(usuario.x) * escala;
       const uy = ctx.canvas.height / 2 + Number(usuario.z) * escala;
-      ctx.save(); ctx.strokeStyle = 'rgba(0,234,255,.35)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(ux, uy, 9, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#f5fdff'; ctx.shadowColor = '#00eaff'; ctx.shadowBlur = 9;
-      ctx.beginPath(); ctx.arc(ux, uy, 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.18)';
+      ctx.beginPath(); ctx.arc(ux, uy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ux, uy, 3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
   },
 
