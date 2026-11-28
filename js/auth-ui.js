@@ -110,6 +110,7 @@ const AuthUI = {
   ativarSessao(usuario, local) {
     this.usuario = usuario;
     this.modoLocal = local;
+    document.body.classList.toggle('smuploc-demo-session', !!local);
     const papel = local ? 'cliente' : ({ admin: 'admin', technician: 'tecnico', client: 'cliente' }[usuario.role] || 'cliente');
     if (window.State) State.setPerfil(papel);
     document.getElementById('auth-gate').hidden = true;
@@ -124,6 +125,7 @@ const AuthUI = {
     if (window.SmupLocApi) SmupLocApi.logout();
     this.usuario = null;
     this.modoLocal = false;
+    document.body.classList.remove('smuploc-demo-session');
     document.getElementById('auth-session-actions').hidden = true;
     document.getElementById('auth-gate').hidden = false;
     document.body.classList.add('auth-locked');
