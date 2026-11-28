@@ -7,6 +7,81 @@ const ScannerModule = {
   aguardandoMarcoZero: false,
   destinoAtual: null,
 
+  podeCadastrar() {
+    return ['admin', 'tecnico'].includes(State.perfilAtual);
+  },
+
+  atualizarAbas() {
+    const abaCadastro = document.getElementById('scanner-aba-cadastrar');
+    const form = document.getElementById('scanner-cadastro-form');
+    const painelBusca = document.getElementById('scanner-busca-painel');
+    if (abaCadastro) abaCadastro.hidden = !this.podeCadastrar();
+    if (form && !this.podeCadastrar()) form.hidden = true;
+    if (painelBusca) painelBusca.hidden = false;
+  },
+
+  abrirBusca() {
+    const form = document.getElementById('scanner-cadastro-form');
+    const painel = document.getElementById('scanner-busca-painel');
+    if (form) form.hidden = true;
+    if (painel) painel.hidden = false;
+    document.querySelectorAll('[data-scanner-aba]').forEach(btn => btn.classList.toggle('ativa', btn.dataset.scannerAba === 'buscar'));
+    const busca = document.getElementById('scanner-busca');
+    if (busca) busca.focus();
+  },
+
+  abrirCadastro() {
+    if (!this.podeCadastrar()) {
+      alert('Somente técnico ou administrador pode cadastrar equipamentos.');
+      return;
+    }
+    const form = document.getElementById('scanner-cadastro-form');
+    const painel = document.getElementById('scanner-busca-painel');
+    if (painel) painel.hidden = true;
+    if (form) {
+      form.hidden = false;
+      form.reset();
+      const id = document.getElementById('scanner-eq-id');
+      if (id) id.value = '';
+      document.getElementById('scanner-eq-nome')?.focus();
+    }
+    document.querySelectorAll('[data-scanner-aba]').forEach(btn => btn.classList.toggle('ativa', btn.dataset.scannerAba === 'cadastrar'));
+  },
+
+  cadastrar(evento) {
+    evento.preventDefault();
+    if (!this.podeCadastrar()) return alert('Permissão insuficiente para cadastrar equipamentos.');
+    const form = document.getElementById('scanner-cadastro-form');
+    if (!form || !form.reportValidity()) return;
+    const dados = new FormData(form);
+    const id = String(dados.get('id') || '').trim();
+    const nome = String(dados.get('nome') || '').trim();
+    if (!id || !nome) return;
+    const equipamento = {
+      id, nome, tipo: String(dados.get('tipo') || 'UR').trim().toUpperCase(),
+      setor: String(dados.get('setor') || '').trim(),
+      modelo: String(dados.get('modelo') || '').trim(),
+      numeroSerie: String(dados.get('numeroSerie') || '').trim(),
+      patrimonio: String(dados.get('patrimonio') || '').trim(),
+      observacoes: String(dados.get('observacoes') || '').trim(),
+      posicionado: false, criadoEm: new Date().toISOString(),
+      criadoPor: (AuthUI.usuario && (AuthUI.usuario.name || AuthUI.usuario.username || AuthUI.usuario.email)) || State.perfilAtual
+    };
+    if (!State.adicionarEquipamento(equipamento)) {
+      alert('Não foi possível salvar. Confira se o ID já existe neste ambiente.');
+      return;
+    }
+    form.reset();
+    this.abrirBusca();
+    this.renderLista('');
+    if (confirm('Equipamento cadastrado! Deseja posicioná-lo agora na planta interna?')) {
+      this.fechar();
+      EquipmentModule.reposicionar(id);
+    } else {
+      alert('O equipamento ficou salvo como “aguardando posicionamento”. Você poderá posicioná-lo depois.');
+    }
+  },
+
   abrir() {
     if (typeof UIShell !== 'undefined' && !UIShell.fecharPainel()) return;
     if (typeof EquipmentModule !== 'undefined') EquipmentModule.fechar();
@@ -21,8 +96,15 @@ const ScannerModule = {
     if (titulo) titulo.textContent = [ambiente.cliente, ambiente.unidade, ambiente.andar, ambiente.setor, ambiente.nome].filter(Boolean).join(' · ');
     if (overlay) overlay.hidden = false;
     document.body.classList.add('scanner-ativo');
+    this.atualizarAbas();
+    this.abrirBusca();
     this.renderLista('');
     const busca = document.getElementById('scanner-busca');
+    const formCadastro = document.getElementById('scanner-cadastro-form');
+    if (formCadastro && formCadastro.dataset.bound !== 'true') {
+      formCadastro.addEventListener('submit', evento => this.cadastrar(evento));
+      formCadastro.dataset.bound = 'true';
+    }
     if (busca) {
       busca.value = '';
       busca.oninput = () => this.renderLista(busca.value);
