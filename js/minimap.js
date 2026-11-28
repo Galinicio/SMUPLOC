@@ -148,6 +148,28 @@ const MinimapModule = {
       ctx.beginPath(); ctx.arc(dx, dy, expandido ? 15 : 7, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
+
+    // Marcador de posição discreto, com seta clara no estilo HUD de corrida.
+    if (!expandido && destino && usuario) {
+      const ux = ctx.canvas.width / 2 + Number(usuario.x) * escala;
+      const uy = ctx.canvas.height / 2 + Number(usuario.z) * escala;
+      const dx = ctx.canvas.width / 2 + Number(destino.x) * escala;
+      const dy = ctx.canvas.height / 2 + Number(destino.z) * escala;
+      const angulo = Math.atan2(dy - uy, dx - ux);
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,.12)';
+      ctx.beginPath(); ctx.arc(ux, uy, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(ux, uy); ctx.rotate(angulo + Math.PI / 2);
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(25,32,40,.8)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(5,6); ctx.lineTo(0,3); ctx.lineTo(-5,6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    } else if (!expandido && usuario) {
+      const ux = ctx.canvas.width / 2 + Number(usuario.x) * escala;
+      const uy = ctx.canvas.height / 2 + Number(usuario.z) * escala;
+      ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.18)';
+      ctx.beginPath(); ctx.arc(ux, uy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ux, uy, 3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
   },
 
   desenharEquipamentos(ctx, escala, cx, cy, expandido) {

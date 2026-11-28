@@ -1311,3 +1311,96 @@ body.auth-locked{overflow:hidden}
 .scanner-salvar{background:#ffc107;color:#07192b}
 .scanner-cadastro-aviso{margin:3px 0 0}
 @media(max-width:520px){.scanner-painel{padding:14px}.scanner-form-grid{grid-template-columns:1fr}.scanner-form-acoes{position:sticky;bottom:-14px;padding:10px 0;background:#07192b}.scanner-form-acoes button{flex:1}}
+
+/* =========================================================
+   IDENTIDADE TIPOGRÁFICA SMUPLOC — IoT / B2B
+   Títulos: Plus Jakarta Sans | Interface: Inter
+   Dados e identificadores: JetBrains Mono
+   ========================================================= */
+:root {
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-interface: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-technical: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+}
+html, body {
+  font-family: var(--font-interface);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+body, button, input, select, textarea {
+  font-family: var(--font-interface);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+h1, h2, h3, h4, h5, h6,
+.modal-title, .scanner-cabecalho h2,
+.auth-brand strong, .auth-card h1,
+.painel-equipamentos-cabecalho strong {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+button, .btn-admin, .btn-mapear, .auth-primary, .auth-secondary {
+  letter-spacing: 0;
+}
+code, kbd, samp, pre,
+.device-id, .device-code, .codigo-equipamento,
+.numero-serie, .serial-number, .ip-address,
+[data-technical], .scanner-item small {
+  font-family: var(--font-technical);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+#badge-topo, #mapa-header, .scanner-eyebrow,
+.auth-eyebrow, .auth-brand small {
+  font-family: var(--font-interface);
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* MINIMAPA — referência Forza Horizon: discreto, limpo e integrado */
+#mapa-container {
+  width:184px; height:184px;
+  bottom:max(18px, env(safe-area-inset-bottom)); left:18px;
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:50%;
+  background:rgba(20,25,31,.58);
+  -webkit-backdrop-filter:blur(8px) saturate(.82);
+  backdrop-filter:blur(8px) saturate(.82);
+  box-shadow:0 8px 26px rgba(0,0,0,.28), inset 0 0 18px rgba(255,255,255,.035);
+  isolation:isolate;
+}
+#mapa-container::before {
+  content:""; position:absolute; inset:5px; z-index:2;
+  border:1px solid rgba(255,255,255,.13); border-radius:50%; pointer-events:none;
+}
+#mapa-container::after { content:none; }
+#mapa-header {
+  position:absolute; z-index:3; top:15px; left:50%; transform:translateX(-50%);
+  width:calc(100% - 58px); box-sizing:border-box; display:flex;
+  justify-content:center; align-items:center; gap:7px; padding:5px 8px;
+  border:1px solid rgba(255,255,255,.12); border-radius:20px;
+  background:rgba(18,23,29,.66); color:rgba(255,255,255,.88);
+  font:700 8px/1 var(--font-interface); letter-spacing:.1em;
+  backdrop-filter:blur(6px);
+}
+.minimap-live { display:inline-flex; align-items:center; gap:4px; color:rgba(255,255,255,.72); font-size:7px; }
+.minimap-live i { width:5px; height:5px; border-radius:50%; background:#a8d7bd; box-shadow:0 0 3px rgba(168,215,189,.35); }
+#mapa-canvas { position:absolute; inset:0; width:100%; height:100%; display:block; border-radius:50%; }
+.minimap-compass {
+  position:absolute; z-index:3; top:42px; left:50%; transform:translateX(-50%);
+  color:rgba(255,255,255,.78); font:700 9px/1 var(--font-technical);
+  text-shadow:0 1px 3px rgba(0,0,0,.5); pointer-events:none;
+}
+.minimap-hint {
+  position:absolute; z-index:3; bottom:15px; left:50%; transform:translateX(-50%);
+  white-space:nowrap; color:rgba(255,255,255,.66);
+  font:600 7px/1 var(--font-interface); letter-spacing:.1em; pointer-events:none;
+}
+#mapa-container:hover {
+  transform:scale(1.025); border-color:rgba(255,255,255,.38);
+  box-shadow:0 9px 28px rgba(0,0,0,.32), inset 0 0 18px rgba(255,255,255,.05);
+}
+@media(max-width:520px) {
+  #mapa-container { width:164px; height:164px; left:12px; bottom:max(14px, env(safe-area-inset-bottom)); }
+  #mapa-header { top:14px; } .minimap-compass { top:38px; } .minimap-hint { bottom:13px; }
+}
+@media(prefers-reduced-motion:reduce) { #mapa-container { transition:none; } }

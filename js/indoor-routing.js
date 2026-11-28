@@ -263,15 +263,17 @@ const IndoorRouting = {
     });
     const rota = this.calcularRota();
     if (rota && rota.length > 1) {
-      ctx.strokeStyle = '#00e5ff';
-      ctx.lineWidth = expandido ? 4 : 2;
-      ctx.setLineDash(expandido ? [8,5] : [4,3]);
+      ctx.strokeStyle = expandido ? '#e7f0f6' : '#f2f5f7';
+      ctx.lineWidth = expandido ? 3.5 : 2.2;
+      ctx.shadowBlur = 0;
+      ctx.setLineDash([]);
       ctx.beginPath();
       rota.forEach((p,i) => {
         const x = cx + p.x * escala, y = cy + p.z * escala;
         if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
       });
       ctx.stroke();
+      ctx.shadowBlur = 0;
       ctx.setLineDash([]);
     } else if (State.destinoId && State.posicaoUsuario && obstaculos.length) {
       const status = document.getElementById('tracking-status');
