@@ -59,7 +59,7 @@ const QRScannerModule = {
       indicador.id = 'smuploc-focus-indicator';
       indicador.setAttribute('aria-hidden', 'true');
       Object.assign(indicador.style, {
-        position: 'fixed', width: '58px', height: '58px', border: '2px solid #ffc107',
+        position: 'fixed', width: '58px', height: '58px', border: '2px solid #f4bc04',
         borderRadius: '50%', boxSizing: 'border-box', pointerEvents: 'none', zIndex: '20000',
         transform: 'translate(-50%, -50%) scale(1.25)', opacity: '0',
         transition: 'transform 160ms ease, opacity 160ms ease',
@@ -70,7 +70,7 @@ const QRScannerModule = {
     clearTimeout(this.timerIndicadorFoco);
     indicador.style.left = x + 'px';
     indicador.style.top = y + 'px';
-    indicador.style.borderColor = suportado ? '#ffc107' : '#ff6b6b';
+    indicador.style.borderColor = suportado ? '#f4bc04' : '#ff6b6b';
     indicador.style.opacity = '1';
     indicador.style.transform = 'translate(-50%, -50%) scale(1)';
     this.timerIndicadorFoco = setTimeout(() => {
@@ -387,7 +387,7 @@ const QRScannerModule = {
       x: 0,
       z: 0,
       posicionado: false,
-      cor: '#0052cc',
+      cor: '#045c94',
       statusCadastro: 'provisorio'
     };
 
@@ -439,7 +439,7 @@ const QRScannerModule = {
       x: 0,
       z: 0,
       posicionado: false,
-      cor: (tipo === 'UC' || tipo === 'UC HYB') ? '#0052cc' : '#ffc107'
+      cor: (tipo === 'UC' || tipo === 'UC HYB') ? '#045c94' : '#f4bc04'
     };
 
     if (!State.adicionarEquipamento(novoEq)) {
