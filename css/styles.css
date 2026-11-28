@@ -1311,3 +1311,46 @@ body.auth-locked{overflow:hidden}
 .scanner-salvar{background:#ffc107;color:#07192b}
 .scanner-cadastro-aviso{margin:3px 0 0}
 @media(max-width:520px){.scanner-painel{padding:14px}.scanner-form-grid{grid-template-columns:1fr}.scanner-form-acoes{position:sticky;bottom:-14px;padding:10px 0;background:#07192b}.scanner-form-acoes button{flex:1}}
+
+/* =========================================================
+   IDENTIDADE TIPOGRÁFICA SMUPLOC — IoT / B2B
+   Títulos: Plus Jakarta Sans | Interface: Inter
+   Dados e identificadores: JetBrains Mono
+   ========================================================= */
+:root {
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-interface: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-technical: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+}
+html, body {
+  font-family: var(--font-interface);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+body, button, input, select, textarea {
+  font-family: var(--font-interface);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+h1, h2, h3, h4, h5, h6,
+.modal-title, .scanner-cabecalho h2,
+.auth-brand strong, .auth-card h1,
+.painel-equipamentos-cabecalho strong {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+button, .btn-admin, .btn-mapear, .auth-primary, .auth-secondary {
+  letter-spacing: 0;
+}
+code, kbd, samp, pre,
+.device-id, .device-code, .codigo-equipamento,
+.numero-serie, .serial-number, .ip-address,
+[data-technical], .scanner-item small {
+  font-family: var(--font-technical);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+#badge-topo, #mapa-header, .scanner-eyebrow,
+.auth-eyebrow, .auth-brand small {
+  font-family: var(--font-interface);
+  font-variant-numeric: tabular-nums;
+}
