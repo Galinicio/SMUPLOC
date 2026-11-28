@@ -9,6 +9,8 @@ const QRScannerModule = {
   ultimoPayload: '',
   ultimaLeituraEm: 0,
   trilhaFocoConfigurada: null,
+  cameraToqueConfigurado: false,
+  timerIndicadorFoco: null,
 
   detectarAssinaturaSmup(payload) {
     return typeof DeviceSignatures !== 'undefined'
@@ -19,6 +21,7 @@ const QRScannerModule = {
   configurarCamera() {
     const video = document.querySelector('a-scene video') || document.querySelector('video');
     if (!video) return false;
+    this.configurarToqueParaFoco();
     video.setAttribute('autoplay', '');
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
@@ -38,22 +41,66 @@ const QRScannerModule = {
     return !!track;
   },
 
-  async tentarFoco() {
-    const video = document.querySelector('a-scene video') || document.querySelector('video');
-    const track = video && video.srcObject && video.srcObject.getVideoTracks ? video.srcObject.getVideoTracks()[0] : null;
-    if (!track) {
-      alert('A câmera ainda está iniciando. Aguarde um instante e tente novamente.');
-      return;
+  configurarToqueParaFoco() {
+    const scene = document.querySelector('a-scene');
+    if (!scene || this.cameraToqueConfigurado) return;
+    this.cameraToqueConfigurado = true;
+
+    scene.addEventListener('pointerdown', event => {
+      if (event.target.closest && event.target.closest('button, input, select, textarea, a')) return;
+      this.focarNoToque(event.clientX, event.clientY);
+    }, { capture: true, passive: true });
+  },
+
+  mostrarIndicadorFoco(x, y, suportado = true) {
+    let indicador = document.getElementById('smuploc-focus-indicator');
+    if (!indicador) {
+      indicador = document.createElement('div');
+      indicador.id = 'smuploc-focus-indicator';
+      indicador.setAttribute('aria-hidden', 'true');
+      Object.assign(indicador.style, {
+        position: 'fixed', width: '58px', height: '58px', border: '2px solid #ffc107',
+        borderRadius: '50%', boxSizing: 'border-box', pointerEvents: 'none', zIndex: '20000',
+        transform: 'translate(-50%, -50%) scale(1.25)', opacity: '0',
+        transition: 'transform 160ms ease, opacity 160ms ease',
+        boxShadow: '0 0 0 1px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.45)'
+      });
+      document.body.appendChild(indicador);
     }
+    clearTimeout(this.timerIndicadorFoco);
+    indicador.style.left = x + 'px';
+    indicador.style.top = y + 'px';
+    indicador.style.borderColor = suportado ? '#ffc107' : '#ff6b6b';
+    indicador.style.opacity = '1';
+    indicador.style.transform = 'translate(-50%, -50%) scale(1)';
+    this.timerIndicadorFoco = setTimeout(() => {
+      indicador.style.opacity = '0';
+      indicador.style.transform = 'translate(-50%, -50%) scale(.8)';
+    }, 650);
+  },
+
+  async focarNoToque(x, y) {
+    const video = document.querySelector('a-scene video') || document.querySelector('video');
+    const track = video && video.srcObject && video.srcObject.getVideoTracks
+      ? video.srcObject.getVideoTracks()[0]
+      : null;
+    if (!track) {
+      this.mostrarIndicadorFoco(x, y, false);
+      return false;
+    }
+
     try {
       await track.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] });
+      this.mostrarIndicadorFoco(x, y, true);
       setTimeout(() => {
-        track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        if (track.readyState === 'live') {
+          track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        }
       }, 900);
-      const body = document.getElementById('toast-body');
-      if (body) body.textContent = 'Ajuste de foco solicitado à câmera.';
+      return true;
     } catch (erro) {
-      alert('Este celular não permite controlar o foco pelo navegador. Tente aproximar ou afastar um pouco o QR Code.');
+      this.mostrarIndicadorFoco(x, y, false);
+      return false;
     }
   },
 
