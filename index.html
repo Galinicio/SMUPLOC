@@ -72,6 +72,7 @@
     <span class="dot-status"></span> SMUPLOC AR
   </div>
 
+  <button id="btn-demo-dashboard" type="button" onclick="DemoDashboard.abrir()">◈ CENTRAL DE MONITORAMENTO</button>
   <button id="btn-explorar" type="button" aria-haspopup="dialog" onclick="ScannerModule.abrir()">🔎 ENCONTRAR EQUIPAMENTO</button>
   <div id="dica-inicial">Aponte a câmera para uma etiqueta QR ou toque em “Encontrar equipamento”.</div>
 
@@ -254,6 +255,16 @@
     </article>
   </section>
 
+  <section id="demo-dashboard" class="demo-dashboard" hidden aria-label="Central de monitoramento demonstrativa">
+    <header class="demo-topbar"><div><span class="demo-kicker">SMUPLOC / NÚCLEO DE INTELIGÊNCIA</span><h1>Central de Monitoramento</h1><p>Visão operacional demonstrativa · dados simulados em tempo real</p></div><button type="button" onclick="DemoDashboard.fechar()" aria-label="Fechar painel">✕</button></header>
+    <div class="demo-warning">◆ AMBIENTE DE DEMONSTRAÇÃO — valores fictícios, não representam equipamentos reais nem a Nuvem SMUP.</div>
+    <div class="demo-metrics" id="demo-metrics"></div>
+    <div class="demo-workspace">
+      <article class="demo-visual"><div class="demo-panel-head"><div><span>VISUALIZAÇÃO ESPACIAL</span><h2>Malha de telemetria</h2></div><div class="demo-live"><i></i> SIMULAÇÃO ATIVA</div></div><div class="demo-scene-wrap"><canvas id="demo-scene" aria-label="Gráfico tridimensional interativo de telemetria"></canvas><div class="demo-hint">ARRASTE PARA GIRAR · SCROLL / PINÇA PARA ZOOM · TOQUE EM UMA COLUNA</div></div></article>
+      <aside class="demo-detail"><span class="demo-kicker">INSPEÇÃO DE SÉRIE</span><h2 id="demo-detail-title">Selecione um indicador</h2><div id="demo-detail-value" class="demo-detail-value">—</div><p id="demo-detail-desc">Clique em um indicador ou coluna 3D para abrir os dados históricos simulados.</p><canvas id="demo-chart" height="170"></canvas><div id="demo-detail-stats" class="demo-detail-stats"></div></aside>
+    </div>
+    <div class="demo-bottom"><span>PROTOCOLO: DEMO-SIM / ATUALIZAÇÃO VISUAL: 2s</span><span>INTEGRAÇÃO OFICIAL SMUP: NÃO CONECTADA</span></div>
+  </section>
   <canvas id="qr-canvas" style="display:none;"></canvas>
 
   <!-- Scripts Modulares -->
@@ -275,6 +286,7 @@
   <script src="js/external-map.js"></script>
   <script src="js/mapear.js"></script>
   <script src="js/ui-shell.js"></script>
+  <script src="js/demo-dashboard.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
