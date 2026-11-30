@@ -3,19 +3,30 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const source = fs.readFileSync(new URL('../../js/auth-ui.js', import.meta.url), 'utf8');
+const config = fs.readFileSync(new URL('../../js/config.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 
-test('primeiro acesso usa e-mail e código de verificação, sem CPF', () => {
-  assert.match(source, /auth\/bootstrap\/send-code/);
-  assert.match(source, /emailCode: code/);
-  assert.doesNotMatch(source, /cpfValido|auth-cpf|\bcpf\b/i);
-  assert.match(html, /auth-admin-email/);
-  assert.match(html, /auth-email-code/);
-  assert.doesNotMatch(html, /auth-cpf/);
+test('autenticação real começa no fluxo SMUP e valida state antes da troca do código', () => {
+  assert.match(source, /entrarComSmup/);
+  assert.match(source, /smuploc_smup_oauth_state/);
+  assert.match(source, /stateRecebido !== stateEsperado/);
+  assert.match(source, /api\/auth\/smup\/exchange/);
+  assert.doesNotMatch(source, /auth\/bootstrap\/send-code|auth\/first-access/);
 });
 
-test('interface não contém senha administrativa embutida', () => {
-  assert.doesNotMatch(source, /password\s*[:=]\s*['"]admin['"]/i);
-  assert.match(source, /apiBaseUrl/);
-  assert.match(source, /auth\/first-access/);
+test('SMUPLOC não oferece login independente nem cadastro de administrador', () => {
+  assert.match(html, /auth-smup-login/);
+  assert.doesNotMatch(html, /auth-login-form|auth-first-access-form|auth-admin-email|auth-new-password/);
+  assert.doesNotMatch(source, /auth\/auth\/login|auth\/first-access/);
+});
+
+test('demonstração local só pode ser habilitada em localhost', () => {
+  assert.match(config, /allowLocalDemo: \['localhost', '127\.0\.0\.1', '\[::1\]'\]/);
+  assert.match(source, /allowLocalDemo !== true/);
+  assert.match(source, /allowLocalDemo !== true/);
+});
+
+test('não existe fallback inseguro para geração do state', () => {
+  assert.match(source, /crypto\.getRandomValues/);
+  assert.doesNotMatch(source, /Math\.random\(\).*state/);
 });
