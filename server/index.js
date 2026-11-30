@@ -1,7 +1,6 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import { readFile } from 'node:fs/promises';
