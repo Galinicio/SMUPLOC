@@ -181,6 +181,20 @@ test('segmento que cruza parede cadastrada é recusado; caminho livre continua v
   assert.equal(graph.intersectsObstacle({ x: 0, z: 3 }, { x: 10, z: 3 }, [wall]), false);
 });
 
+test('conexões que cruzam áreas restritas são recusadas mesmo sem parede desenhada', () => {
+  const restricted = [{
+    id: 'restricted-lab',
+    type: 'restricted',
+    geometry: {
+      type: 'Polygon',
+      coordinates: [[[4, -1], [6, -1], [6, 1], [4, 1], [4, -1]]]
+    }
+  }];
+  assert.equal(graph.intersectsRestrictedArea({ x: 0, z: 0 }, { x: 10, z: 0 }, restricted), true);
+  assert.equal(graph.intersectsRestrictedArea({ x: 0, z: 3 }, { x: 10, z: 3 }, restricted), false);
+  assert.equal(graph.intersectsRestrictedArea({ x: 5, z: 0 }, { x: 10, z: 0 }, restricted), true);
+});
+
 test('pontos, conexões e bloqueios mantêm identificadores e estados normalizados', () => {
   const input = {
     buildingId: 'building-a',
