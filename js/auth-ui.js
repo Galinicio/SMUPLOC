@@ -22,6 +22,7 @@ const AuthUI = {
     const demoButton = document.getElementById('auth-local-demo');
     if (demoButton) {
       demoButton.hidden = config.allowLocalDemo !== true;
+      demoButton.style.display = config.allowLocalDemo === true ? '' : 'none';
       if (config.allowLocalDemo === true) demoButton.addEventListener('click', () => this.entrarLocal());
     }
     document.getElementById('auth-logout')?.addEventListener('click', () => this.sair());
