@@ -10,7 +10,8 @@ const State = {
     equipamentos: 'smuploc_eqs',
     cantos: 'smuploc_cantos_mp',
     planta: 'smuploc_planta_img',
-    escala: 'smuploc_escala_mapa'
+    escala: 'smuploc_escala_mapa',
+    navegacao: 'smuploc_indoor_graphs_v1'
   },
 
   perfilAtual: 'cliente',
@@ -179,6 +180,7 @@ const State = {
     }
     if (typeof EnvironmentModule !== 'undefined') EnvironmentModule.atualizarSeletor();
     if (typeof SpatialEditor !== 'undefined') SpatialEditor.renderizarLista();
+    if (typeof IndoorGraph !== 'undefined') IndoorGraph.onEnvironmentChanged();
     return true;
   },
 
@@ -223,6 +225,9 @@ const State = {
       }
     }
     this.ativarAmbiente(ambiente.id);
+    if (dados.navegacaoEdificio && typeof IndoorGraph !== 'undefined') {
+      IndoorGraph.importBuildingGraph(ambiente, dados.navegacaoEdificio);
+    }
     return true;
   },
 
@@ -312,6 +317,7 @@ const State = {
     this.imgPlantaObj.onload = null;
     this.imgPlantaObj.onerror = null;
     this.imgPlantaObj.removeAttribute('src');
+    if (typeof IndoorGraph !== 'undefined') IndoorGraph.reset();
     Object.values(this.STORAGE_KEYS).forEach(chave => {
       try { localStorage.removeItem(chave); } catch (erro) {
         console.warn(`SMUPLOC: não foi possível remover "${chave}".`, erro);
