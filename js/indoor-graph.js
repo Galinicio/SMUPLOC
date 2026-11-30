@@ -759,10 +759,12 @@ const IndoorGraph = (() => {
       const target = targetFromSelection(graph, value);
       if (!target) return;
       const node = target.node || target;
-      if (!groups.has(node.id)) groups.set(node.id, { labels: [], selections: [] });
+      if (!groups.has(node.id)) groups.set(node.id, { labels: [], selections: [], approachDistance: 0 });
+      const group = groups.get(node.id);
       const label = target.asset ? (target.asset.nome || target.asset.id) : node.name;
-      groups.get(node.id).labels.push(texto(label, 100));
-      groups.get(node.id).selections.push(value);
+      group.labels.push(texto(label, 100));
+      group.selections.push(value);
+      group.approachDistance = Math.max(group.approachDistance, target.approachDistance || 0);
     });
     if (!groups.size) {
       const status = document.getElementById("indoor-visit-status");
@@ -778,7 +780,7 @@ const IndoorGraph = (() => {
       const route = result.legs[index];
       const horizontal = route.edges.reduce((sum, edge, edgeIndex) =>
         sum + (route.nodes[edgeIndex].floorId === route.nodes[edgeIndex + 1].floorId ? edge.cost : 0), 0);
-      group.horizontalDistance = horizontal;
+      group.horizontalDistance = horizontal + group.approachDistance + (index === 0 ? start.distance : 0);
     });
     renderVisitOrder(result, groups);
     const firstNodeId = result.sequence[0];
