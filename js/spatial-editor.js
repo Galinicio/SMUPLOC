@@ -192,18 +192,44 @@ const SpatialEditor = {
         ctx.fillStyle = palette.fill;
         ctx.lineWidth = expanded ? 2 : 1.3;
         ctx.setLineDash(space.type === "restricted" ? [6, 4] : []);
-        ctx.beginPath();
-        points.forEach((point, index) => {
-          const x = centerX + Number(point[0]) * scale;
-          const y = centerY + Number(point[1]) * scale;
-          if (index === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        if (space.geometry.type === "Polygon") {
+        if (space.geometry.type === "Point") {
+          const x = centerX + Number(points[0][0]) * scale;
+          const y = centerY + Number(points[0][1]) * scale;
+          const radius = expanded ? 6 : 3.5;
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          if (space.type === "elevator") {
+            ctx.rect(x - radius, y - radius, radius * 2, radius * 2);
+          } else if (space.type === "stair") {
+            ctx.moveTo(x, y - radius);
+            ctx.lineTo(x + radius, y + radius);
+            ctx.lineTo(x - radius, y + radius);
+            ctx.closePath();
+          } else if (space.type === "ramp") {
+            ctx.moveTo(x, y - radius);
+            ctx.lineTo(x + radius, y);
+            ctx.lineTo(x, y + radius);
+            ctx.lineTo(x - radius, y);
+            ctx.closePath();
+          } else {
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+          }
+          ctx.fillStyle = palette.stroke;
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          points.forEach((point, index) => {
+            const x = centerX + Number(point[0]) * scale;
+            const y = centerY + Number(point[1]) * scale;
+            if (index === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
           ctx.closePath();
           ctx.fill();
+          ctx.stroke();
         }
-        ctx.stroke();
         if (expanded) {
           const center = SpatialModel.centroid(space.geometry);
           if (center) {
