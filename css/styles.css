@@ -1747,3 +1747,30 @@ body.smuploc-demo-session:has(#device-detail-overlay:not([hidden])) #auth-sessio
 body.smuploc-demo-session:not(.smuploc-menu-open):not(.smuploc-camera-open) #auth-session-actions {
   opacity:.82;
 }
+
+
+/* Login mobile: não centralizar um cartão maior que a altura disponível.
+   O próprio painel de autenticação passa a rolar do topo ao rodapé. */
+@media (max-width: 650px) {
+  .auth-gate {
+    align-items: flex-start !important;
+    justify-content: center !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    padding-top: max(16px, env(safe-area-inset-top)) !important;
+    padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  }
+  .auth-card {
+    flex: 0 0 auto;
+    width: min(100%, 440px);
+    margin-block: auto;
+  }
+  .auth-brand { margin-bottom: 22px; }
+}
+
+@media (max-width: 650px) and (max-height: 560px) {
+  .auth-gate { justify-content: flex-start !important; }
+  .auth-card { margin-block: 0; }
+}
