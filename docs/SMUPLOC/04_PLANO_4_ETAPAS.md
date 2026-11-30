@@ -1,0 +1,131 @@
+# SMUPLOC — Plano de desenvolvimento em quatro etapas
+
+As etapas são sequenciais na definição dos contratos de dados, mas podem ser desenvolvidas por colaboradores diferentes em branches isoladas depois que as interfaces entre módulos forem aprovadas.
+
+## Etapa 1 — Inteligência espacial e mapas
+
+**Objetivo:** fazer o sistema representar corretamente a estrutura física do edifício.
+
+Escopo:
+- modelo de unidade, edifício e pavimento;
+- espaços e áreas com geometria;
+- camadas de visualização (planta, setores, portas, equipamentos, âncoras);
+- escala e coordenadas locais por pavimento;
+- importação de planta e vínculo com ambiente;
+- cadastro de corredor, sala, porta, escada e elevador;
+- busca de ambientes e identificação no mapa;
+- compatibilidade com cadastros locais atuais e importação/exportação JSON.
+
+Não faz parte desta etapa:
+- localização automática contínua;
+- reconstrução 3D automática;
+- alteração da autenticação;
+- integração não documentada com APIs da SMUP.
+
+Critérios de aceite:
+- dois ou mais pavimentos podem ser representados sem misturar coordenadas;
+- um ambiente tem ID estável, pavimento e geometria;
+- ativos existentes continuam associados ao ambiente correto;
+- abrir, editar e exportar/importar um mapa não destrói dados existentes;
+- interface utilizável em celular e desktop;
+- testes para validação de geometria, coordenadas e migração.
+
+## Etapa 2 — Navegação indoor
+
+**Objetivo:** calcular rotas por áreas realmente caminháveis.
+
+Escopo:
+- grafo de nós e conexões entre corredores, portas e espaços;
+- algoritmo A* ou Dijkstra sobre o grafo;
+- distância/custo das arestas;
+- restrições de acesso, bloqueios temporários e rotas acessíveis;
+- ligações entre pavimentos por elevador, escada ou rampa;
+- rotas passo a passo e estimativa de distância;
+- otimização de sequência de visitas de manutenção.
+
+Critérios de aceite:
+- rota nunca atravessa uma parede ou espaço marcado como não caminhável;
+- caminho alternativo é encontrado quando uma aresta é bloqueada;
+- rota entre pavimentos usa conector vertical cadastrado;
+- rota acessível respeita restrições definidas;
+- ausência de caminho é comunicada, sem desenhar uma linha enganosa;
+- testes determinísticos para rotas simples, bloqueios e pavimentos.
+
+Observação: o A* atual em grade pode ser aproveitado ou adaptado. Não presumir que a implementação atual já satisfaz o roteamento por grafo.
+
+## Etapa 3 — Localização indoor assistida
+
+**Objetivo:** melhorar a identificação de onde o técnico está, com precisão e limitações claramente apresentadas.
+
+Ordem recomendada:
+1. QR Code de ambiente como referência simples e barata.
+2. QR de âncora espacial com ID estável e posição conhecida.
+3. Reposicionamento manual e confirmação explícita.
+4. Teste de AprilTag/ArUco com processamento local, se houver ganho em relação ao QR.
+5. PDR por passos/orientação como estimativa complementar entre âncoras, sem prometer precisão.
+6. WebXR/AR apenas como modo opcional em dispositivos compatíveis.
+
+Critérios de aceite:
+- leitura de marcador leva a uma âncora válida dentro do pavimento correto;
+- códigos desconhecidos ou adulterados são recusados;
+- usuário entende se a posição é confirmada, manual ou estimada;
+- permissão de câmera/movimento é solicitada somente quando necessária;
+- fallback manual sempre disponível;
+- deriva do PDR é corrigida por nova âncora;
+- nenhum recurso exige rastreamento em nuvem para funcionar.
+
+Fora do escopo sem aprovação:
+- BLE/UWB/Wi-Fi RTT com compra ou instalação de hardware;
+- rastreamento de funcionários sem política, consentimento e autorização institucional;
+- prometer localização centimétrica por câmera ou sensores comuns.
+
+## Etapa 4 — Operação, offline e integração de dados
+
+**Objetivo:** tornar o SMUPLOC uma ferramenta operacional robusta para técnicos.
+
+Escopo:
+- PWA com manifesto, ícones e service worker;
+- cache versionado da aplicação, plantas e dados necessários;
+- IndexedDB para mapas/anexos maiores, se justificado;
+- filas locais de tarefas/inspeções/evidências;
+- sincronização quando a rede voltar, com estados pendente/sincronizado/conflito;
+- check-in/check-out por QR;
+- checklist e registro de ocorrência;
+- exportação de relatório;
+- gráficos e indicadores baseados em dados reais da SMUP;
+- consulta offline apenas dos dados já baixados e autorizados;
+- atualização e expiração de dados locais.
+
+Critérios de aceite:
+- app abre offline depois de carregamento prévio;
+- mapa e dados locais continuam acessíveis;
+- operações pendentes ficam identificadas e não são apresentadas como sincronizadas;
+- sincronização repetida não cria duplicatas;
+- conflitos são detectados e resolvidos por regra documentada;
+- logout/revogação remove ou bloqueia dados sensíveis conforme política;
+- nenhuma operação de controle de hardware é criada;
+- API valida sessão, organização e permissões no servidor.
+
+## Trabalho paralelo com outras IAs
+
+Cada colaborador deve receber:
+- este plano;
+- contexto geral;
+- estado atual;
+- regras obrigatórias;
+- arquitetura-alvo;
+- somente a especificação da etapa delegada.
+
+Desenvolvimento deve ocorrer em branch própria e PR separado. Etapas que alterem contratos compartilhados precisam primeiro propor o contrato; não implementar formatos incompatíveis em paralelo.
+
+## Definição de pronto comum
+
+- escopo atendido;
+- testes automatizados adicionados;
+- `npm run check` executado;
+- evidência de teste manual em desktop e mobile quando envolver interface;
+- acessibilidade básica de teclado/toque preservada;
+- sem segredo no frontend;
+- sem regressão nas funções existentes;
+- documentos atualizados;
+- PR aberto e não mesclado até revisão.
