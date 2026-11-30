@@ -170,7 +170,9 @@ const EnvironmentModule = {
       formato: 'SMUPLOC_ENVIRONMENT',
       versao: 1,
       exportadoEm: new Date().toISOString(),
-      ambiente
+      ambiente,
+      navegacaoEdificio: typeof IndoorGraph !== 'undefined'
+        ? IndoorGraph.exportForBuilding(ambiente) : null
     };
     const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
