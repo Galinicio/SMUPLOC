@@ -46,7 +46,7 @@ Esses pontos dependem de API, backend, banco, credenciais autorizadas ou testes 
 | \`js/state.js\` | Estado e dados locais compartilhados entre módulos. |
 | \`js/ui-shell.js\` | Monta o menu, os painéis e a disposição da interface. |
 | \`js/user-guide.js\` | Central de ajuda com explicações dos recursos. |
-| \`js/test-walkthrough.js\` | Tutorial interativo das etapas de teste. |
+| \`js/tutorial-testes-guiados.js\` | Tutorial interativo das etapas de teste. |
 | \`js/spatial-model.js\` | Modelo de prédios, pavimentos e espaços. |
 | \`js/indoor-graph.js\` | Rede de pontos e conexões usada para calcular rotas. |
 | \`js/indoor-routing.js\` | Controles e instruções de navegação interna. |
