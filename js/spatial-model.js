@@ -1,0 +1,303 @@
+/**
+ * Modelo espacial local do SMUPLOC.
+ * Coordenadas métricas locais: X/Z, independentes de latitude/longitude.
+ * Não faz chamadas de rede e não contém dados de autenticação.
+ */
+const SpatialModel = (() => {
+  const VERSION = 1;
+  const SPACE_TYPES = new Set(["room", "corridor", "area", "restricted", "door", "elevator", "stair", "ramp", "other"]);
+  const POINT_TYPES = new Set(["door", "elevator", "stair", "ramp"]);
+  const TYPE_LABELS = {
+    room: "Sala / ambiente",
+    corridor: "Corredor",
+    area: "Área",
+    restricted: "Área restrita",
+    door: "Porta / passagem",
+    elevator: "Elevador",
+    stair: "Escada",
+    ramp: "Rampa",
+    other: "Outro"
+  };
+
+  function cleanText(value, max = 120) {
+    return String(value == null ? "" : value).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
+  }
+
+  function safeId(value, fallback = "local") {
+    const id = cleanText(value, 120).replace(/[^a-zA-Z0-9_-]/g, "_");
+    return id || fallback;
+  }
+
+  function hash(value) {
+    let result = 2166136261;
+    const text = String(value);
+    for (let i = 0; i < text.length; i += 1) {
+      result ^= text.charCodeAt(i);
+      result = Math.imul(result, 16777619);
+    }
+    return (result >>> 0).toString(36);
+  }
+
+  function stableBuildingId(environment) {
+    const client = cleanText(environment && environment.cliente, 100).toLocaleLowerCase("pt-BR");
+    const building = cleanText(environment && environment.unidade, 100).toLocaleLowerCase("pt-BR");
+    if (!client && !building) return "building_local_" + safeId(environment && environment.id);
+    return "building_" + hash(client + "\u0000" + building);
+  }
+
+  function parseFloorLevel(label) {
+    const value = cleanText(label, 60).toLocaleLowerCase("pt-BR")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (!value) return null;
+    if (/\b(terreo|piso terreo|pavimento zero|andar zero)\b/.test(value)) return 0;
+
+    const subsolo = /\b(subsolo|subterraneo|ss)\b/.test(value);
+    const numbers = value.match(/-?\d+(?:[.,]\d+)?/);
+    if (subsolo) {
+      const level = numbers ? Math.abs(Number(numbers[0].replace(",", "."))) : 1;
+      return Number.isFinite(level) ? -level : null;
+    }
+    if (!numbers) return null;
+    const level = Number(numbers[0].replace(",", "."));
+    return Number.isFinite(level) ? level : null;
+  }
+
+  function point(value) {
+    const x = Array.isArray(value) ? Number(value[0]) : Number(value && value.x);
+    const z = Array.isArray(value) ? Number(value[1]) : Number(value && (value.z !== undefined ? value.z : value.y));
+    if (!Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > 100000 || Math.abs(z) > 100000) return null;
+    return [Number(x.toFixed(4)), Number(z.toFixed(4))];
+  }
+
+  function samePoint(a, b) {
+    return !!a && !!b && Math.abs(a[0] - b[0]) < 0.0001 && Math.abs(a[1] - b[1]) < 0.0001;
+  }
+
+  function normalizeGeometry(input) {
+    if (!input || typeof input !== "object") return null;
+    const type = String(input.type || "");
+    const coordinates = input.coordinates;
+    if (type === "Point") {
+      const p = point(coordinates);
+      return p ? { type: "Point", coordinates: p } : null;
+    }
+    if (type === "LineString") {
+      if (!Array.isArray(coordinates) || coordinates.length < 2 || coordinates.length > 500) return null;
+      const line = coordinates.map(point);
+      if (line.some(item => !item)) return null;
+      return { type: "LineString", coordinates: line };
+    }
+    if (type === "Polygon") {
+      if (!Array.isArray(coordinates) || !coordinates.length) return null;
+      const source = Array.isArray(coordinates[0]) && Array.isArray(coordinates[0][0]) ? coordinates[0] : coordinates;
+      if (source.length < 3 || source.length > 500) return null;
+      const ring = source.map(point);
+      if (ring.some(item => !item)) return null;
+      if (!samePoint(ring[0], ring[ring.length - 1])) ring.push([...ring[0]]);
+      if (ring.length < 4) return null;
+      let twiceArea = 0;
+      for (let i = 0; i < ring.length - 1; i += 1) {
+        twiceArea += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+      }
+      if (Math.abs(twiceArea) < 0.0001) return null;
+      return { type: "Polygon", coordinates: [ring] };
+    }
+    return null;
+  }
+
+  function normalizeSpace(input, environmentId, index = 0) {
+    if (!input || typeof input !== "object") return null;
+    const type = SPACE_TYPES.has(input.type) ? input.type : "area";
+    const geometry = normalizeGeometry(input.geometry);
+    if (!geometry) return null;
+    if (POINT_TYPES.has(type) && geometry.type !== "Point") return null;
+    const name = cleanText(input.name || input.nome, 100) || TYPE_LABELS[type];
+    const id = safeId(input.id, "space_" + hash(environmentId + ":" + name + ":" + index));
+    return {
+      id,
+      name,
+      type,
+      geometry,
+      source: input.source === "legacy-outline" ? "legacy-outline" : "local",
+      updatedAt: cleanText(input.updatedAt, 40) || null
+    };
+  }
+
+  function legacyOutline(environment) {
+    const corners = Array.isArray(environment.cantos) ? environment.cantos : [];
+    const geometry = normalizeGeometry({
+      type: "Polygon",
+      coordinates: [corners.map(item => [item && item.x, item && item.z])]
+    });
+    if (!geometry) return null;
+    return {
+      id: "legacy_outline_" + safeId(environment.id),
+      name: cleanText(environment.nome, 100) || "Área mapeada",
+      type: "area",
+      geometry,
+      source: "legacy-outline",
+      updatedAt: cleanText(environment.atualizadoEm, 40) || null
+    };
+  }
+
+  function normalizeEnvironment(environment, spatialInput) {
+    const env = environment && typeof environment === "object" ? environment : {};
+    const spatial = spatialInput && typeof spatialInput === "object"
+      ? spatialInput
+      : (env.spatial && typeof env.spatial === "object" ? env.spatial : {});
+    const buildingInput = spatial.building && typeof spatial.building === "object" ? spatial.building : {};
+    const floorInput = spatial.floor && typeof spatial.floor === "object" ? spatial.floor : {};
+    const coordinateInput = spatial.coordinateSystem && typeof spatial.coordinateSystem === "object"
+      ? spatial.coordinateSystem : {};
+    const floorName = cleanText(floorInput.name || env.andar, 60) || "Pavimento não identificado";
+    const rawScale = Number(env.escala);
+    const pixelsPerMeter = Number.isFinite(rawScale) && rawScale >= 4 && rawScale <= 100 ? rawScale : 22;
+    const spaces = Array.isArray(spatial.spaces)
+      ? spatial.spaces.map((item, index) => normalizeSpace(item, env.id, index)).filter(Boolean)
+      : [];
+    const outline = legacyOutline(env);
+    const withoutOldOutline = spaces.filter(item => item.source !== "legacy-outline");
+    if (outline) withoutOldOutline.push(outline);
+
+    return {
+      schemaVersion: VERSION,
+      building: {
+        id: safeId(buildingInput.id, stableBuildingId(env)),
+        name: cleanText(buildingInput.name || env.unidade, 100) || "Edifício não identificado",
+        siteName: cleanText(buildingInput.siteName || env.cliente, 100) || "Instituição não identificada"
+      },
+      floor: {
+        id: safeId(floorInput.id, "floor_" + safeId(env.id)),
+        name: floorName,
+        level: Number.isFinite(Number(floorInput.level)) ? Number(floorInput.level) : parseFloorLevel(floorName)
+      },
+      coordinateSystem: {
+        id: "local-metric-xz",
+        unit: "m",
+        axes: ["x", "z"],
+        origin: { x: 0, z: 0 },
+        pixelsPerMeter,
+        calibrated: coordinateInput.calibrated === true,
+        calibrationMethod: coordinateInput.calibrationMethod === "two-point-distance" ? "two-point-distance" : null,
+        calibratedAt: cleanText(coordinateInput.calibratedAt, 40) || null
+      },
+      spaces: withoutOldOutline,
+      layerVisibility: {
+        floorPlan: true,
+        spaces: true,
+        assets: true,
+        anchors: true
+      }
+    };
+  }
+
+  function groupEnvironments(environments) {
+    const groups = new Map();
+    (Array.isArray(environments) ? environments : []).forEach(environment => {
+      const spatial = normalizeEnvironment(environment, environment && environment.spatial);
+      const id = spatial.building.id;
+      if (!groups.has(id)) {
+        groups.set(id, {
+          id,
+          label: [spatial.building.siteName, spatial.building.name].filter(Boolean).join(" / "),
+          environments: []
+        });
+      }
+      groups.get(id).environments.push(environment);
+    });
+    return Array.from(groups.values()).map(group => ({
+      ...group,
+      environments: group.environments.slice().sort((a, b) => {
+        const sa = normalizeEnvironment(a, a && a.spatial).floor;
+        const sb = normalizeEnvironment(b, b && b.spatial).floor;
+        const la = sa.level;
+        const lb = sb.level;
+        if (Number.isFinite(la) && Number.isFinite(lb) && la !== lb) return la - lb;
+        return sa.name.localeCompare(sb.name, "pt-BR");
+      })
+    })).sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+  }
+
+  function geometryPoints(geometry) {
+    if (!geometry) return [];
+    if (geometry.type === "Point") return [geometry.coordinates];
+    if (geometry.type === "LineString") return geometry.coordinates || [];
+    if (geometry.type === "Polygon") return (geometry.coordinates && geometry.coordinates[0]) || [];
+    return [];
+  }
+
+  function centroid(geometry) {
+    const points = geometryPoints(geometry).filter((item, index, all) =>
+      !(geometry && geometry.type === "Polygon" && index === all.length - 1 && samePoint(item, all[0]))
+    );
+    if (!points.length) return null;
+    const sum = points.reduce((acc, item) => ({ x: acc.x + item[0], z: acc.z + item[1] }), { x: 0, z: 0 });
+    return { x: sum.x / points.length, z: sum.z / points.length };
+  }
+
+  function addSpace(environment, input) {
+    if (!environment || typeof environment !== "object") return { ok: false, reason: "Ambiente inválido." };
+    const spatial = normalizeEnvironment(environment, environment.spatial);
+    const normalized = normalizeSpace(input, environment.id, spatial.spaces.length);
+    if (!normalized) return { ok: false, reason: "Geometria inválida ou incompatível com o tipo selecionado." };
+    if (spatial.spaces.some(item => item.id === normalized.id)) return { ok: false, reason: "Já existe um espaço com este identificador." };
+    spatial.spaces.push(normalized);
+    environment.spatial = spatial;
+    return { ok: true, space: normalized };
+  }
+
+  function removeSpace(environment, id) {
+    if (!environment || !environment.spatial || !Array.isArray(environment.spatial.spaces)) return false;
+    const before = environment.spatial.spaces.length;
+    environment.spatial.spaces = environment.spatial.spaces.filter(item =>
+      item && item.source !== "legacy-outline" && String(item.id) !== String(id)
+    );
+    return environment.spatial.spaces.length !== before;
+  }
+
+  function registerCalibration(environment, pixelsPerMeter) {
+    if (!environment || typeof environment !== "object") return false;
+    const scale = Number(pixelsPerMeter);
+    if (!Number.isFinite(scale) || scale < 4 || scale > 100) return false;
+    const spatial = normalizeEnvironment(environment, environment.spatial);
+    spatial.coordinateSystem.pixelsPerMeter = scale;
+    spatial.coordinateSystem.calibrated = true;
+    spatial.coordinateSystem.calibrationMethod = "two-point-distance";
+    spatial.coordinateSystem.calibratedAt = new Date().toISOString();
+    environment.spatial = spatial;
+    return true;
+  }
+
+  function summary(environment) {
+    const spatial = normalizeEnvironment(environment, environment && environment.spatial);
+    return {
+      building: spatial.building.name,
+      site: spatial.building.siteName,
+      floor: spatial.floor.name,
+      level: spatial.floor.level,
+      pixelsPerMeter: spatial.coordinateSystem.pixelsPerMeter,
+      calibrated: spatial.coordinateSystem.calibrated,
+      spaces: spatial.spaces.length,
+      assets: Array.isArray(environment && environment.equipamentos) ? environment.equipamentos.length : 0
+    };
+  }
+
+  return Object.freeze({
+    VERSION,
+    SPACE_TYPES,
+    POINT_TYPES,
+    TYPE_LABELS,
+    cleanText,
+    parseFloorLevel,
+    normalizeGeometry,
+    normalizeSpace,
+    normalizeEnvironment,
+    groupEnvironments,
+    geometryPoints,
+    centroid,
+    addSpace,
+    removeSpace,
+    registerCalibration,
+    summary
+  });
+})();
