@@ -121,6 +121,8 @@
     painel.querySelector('#smuploc-test-next').textContent = indiceAtual === etapas.length - 1 ? 'Finalizar' : 'Próxima';
     painel.querySelector('#smuploc-test-back').disabled = indiceAtual === 0;
     painel.querySelector('#smuploc-test-report').hidden = true;
+    painel.querySelector('#smuploc-test-next').hidden = false;
+    painel.querySelector('#smuploc-test-back').hidden = false;
 
     if (etapa.seletor) {
       const alvo = document.querySelector(etapa.seletor);
