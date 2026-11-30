@@ -129,7 +129,11 @@ const MinimapModule = {
   desenharNavegacao(ctx, escala, cx, cy, expandido) {
     const destino = State.equipamentos.find(eq => String(eq.id) === String(State.destinoId) && eq.posicionado !== false);
     const usuario = State.posicaoUsuario;
-    if (typeof IndoorRouting !== 'undefined') {
+    if (typeof IndoorGraph !== 'undefined') {
+      IndoorGraph.desenhar(ctx, escala, ctx.canvas.width / 2, ctx.canvas.height / 2, expandido);
+    }
+    if (typeof IndoorRouting !== 'undefined' &&
+        !(typeof IndoorGraph !== 'undefined' && IndoorGraph.temDestinoSelecionado())) {
       IndoorRouting.desenhar(ctx, escala, ctx.canvas.width / 2, ctx.canvas.height / 2, expandido);
     }
     if (destino && usuario) {
