@@ -19,6 +19,7 @@ test('roteiro registra progresso, permite marcar bloqueios e exporta relatório'
   assert.match(roteiro, /nao-testado/);
   assert.match(roteiro, /relatorio-testes-smuploc\.json/);
   assert.match(roteiro, /geradoEm/);
+  assert.match(roteiro, /registrarAcaoDetectada/);
 });
 
 test('interface carrega o estilo e o roteiro guiado', () => {
