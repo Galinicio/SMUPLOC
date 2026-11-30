@@ -443,7 +443,7 @@ const IndoorGraph = (() => {
   function refresh() {
     atualizarInterface();
     calculateRoute();
-    renderMap();
+    refreshMapOnly();
     renderInstructions();
   }
 
@@ -703,14 +703,14 @@ const IndoorGraph = (() => {
   function setDestination(value) {
     destinoSelecionado = String(value || "");
     calculateRoute();
-    renderMap();
+    refreshMapOnly();
     renderInstructions();
   }
 
   function toggleAccessible(checked) {
     apenasAcessivel = checked === true;
     calculateRoute();
-    renderMap();
+    refreshMapOnly();
     renderInstructions();
   }
 
