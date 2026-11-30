@@ -214,7 +214,9 @@ app.post('/api/offline/sync', auth(['admin', 'technician']), async (req, res, ne
           continue;
         }
 
+        const operationLockKey = req.user.organizationId + ':operation:' + operation.operationId;
         const lockKey = req.user.organizationId + ':' + operation.entityType + ':' + operation.recordId;
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [operationLockKey]);
         await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey]);
 
         // Reconsulta idempotência depois do lock para resolver duas requisições simultâneas com a mesma chave.
@@ -241,6 +243,8 @@ app.post('/api/offline/sync', auth(['admin', 'technician']), async (req, res, ne
         }
 
         if (operation.entityType === 'field-event' && operation.payload.eventType === 'check-out') {
+          const checkinLockKey = req.user.organizationId + ':checkin:' + String(operation.payload.relatedEventId || '');
+          await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [checkinLockKey]);
           const related = await client.query(
             `SELECT 1 FROM offline_records
              WHERE organization_id=$1 AND entity_type='field-event' AND record_id=$2

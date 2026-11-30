@@ -51,3 +51,16 @@ Os endpoints só sincronizam tarefas e eventos de campo. Fotos e arquivos binár
 - Dados offline já baixados podem permanecer no dispositivo até limpeza do navegador ou política de retenção da organização. Não use dispositivos compartilhados sem controle de acesso.
 - Não há sincronização em segundo plano garantida pelo navegador. A sincronização ocorre quando o usuário abre o painel e solicita a ação.
 - Faça backup/exportação periódica dos dados pendentes.
+
+
+## 7. Sessão offline limitada
+
+Depois de uma autenticação online confirmada pela API, o aplicativo mantém no armazenamento de sessão somente o perfil mínimo e a validade do JWT, sem salvar senha. Se o aplicativo for reaberto sem rede e o navegador mantiver essa sessão, pode entrar em **Sessão offline limitada** até o vencimento original do token.
+
+- Essa sessão permite consultar e registrar trabalho local no dispositivo.
+- Nenhum token é renovado ou recriado offline.
+- A sincronização remota fica bloqueada enquanto a sessão estiver offline.
+- Quando a rede voltar, o aplicativo valida o token original novamente. Uma resposta 401 (expirado ou revogado) encerra a sessão e não mantém o fallback offline.
+- A persistência do armazenamento de sessão entre encerramentos do aplicativo depende do navegador e não é garantida em todos os perfis/modos privados.
+
+A sessão offline não autentica novamente a pessoa e não substitui o provedor oficial Telegram/SMUP. O prazo nunca ultrapassa a expiração já emitida pelo servidor.

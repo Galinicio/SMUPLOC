@@ -15,9 +15,11 @@ test('contrato usa versão otimista, trava por registro e chave idempotente', as
   const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
   assert.match(source, /expectedVersion/);
   assert.match(source, /pg_advisory_xact_lock/);
+  assert.match(source, /operationLockKey/);
+  assert.match(source, /checkinLockKey/);
   assert.match(source, /offline_operations WHERE organization_id=\$1 AND operation_id=\$2/);
   assert.match(source, /status: 'conflict'/);
-  assert.match(source, /status: 'duplicate'/);
+  assert.match(source, /status: stored\.status === 'accepted' \? 'duplicate' : stored\.status/);
 });
 
 test('schema isola registros e chaves idempotentes por organização', async () => {
@@ -34,4 +36,10 @@ test('payload offline é validado por tipo e não permite campos arbitrários', 
   assert.match(source, /offlineEventPayloadSchema/);
   assert.match(source, /\.strict\(\)/);
   assert.match(source, /express\.json\(\{ limit: '1mb' \}\)/);
+});
+
+test('operação repetida e dois check-outs concorrentes compartilham locks estáveis', async () => {
+  const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
+  assert.match(source, /operationLockKey = req\.user\.organizationId \+ ':operation:' \+ operation\.operationId/);
+  assert.match(source, /checkinLockKey = req\.user\.organizationId \+ ':checkin:' \+ String\(operation\.payload\.relatedEventId/);
 });

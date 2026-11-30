@@ -12,7 +12,11 @@ const AuthUI = {
       const duration = Math.max(60, Math.min(28800, Number(expiresIn) || 28800));
       let expiresAt = Date.now() + duration * 1000;
       try {
-        const payload = JSON.parse(atob(String(token || "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+        const encodedPayload = String(token || "").split(".")[1];
+        if (!encodedPayload) throw new Error("Token ausente.");
+        const normalizedPayload = encodedPayload.replace(/-/g, "+").replace(/_/g, "/");
+        const paddedPayload = normalizedPayload + "=".repeat((4 - normalizedPayload.length % 4) % 4);
+        const payload = JSON.parse(atob(paddedPayload));
         if (Number.isFinite(Number(payload.exp))) expiresAt = Math.min(expiresAt, Number(payload.exp) * 1000);
       } catch (_) {}
       sessionStorage.setItem("smuploc_offline_session", JSON.stringify({
