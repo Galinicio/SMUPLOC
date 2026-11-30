@@ -189,6 +189,51 @@
         </div>
         <p id="spatial-editor-status" role="status" aria-live="polite">Selecione o tipo e o nome de um espaço para começar.</p>
         <ul id="spatial-space-list" class="spatial-space-list" aria-label="Espaços cadastrados"></ul>
+        <details class="indoor-graph-editor">
+          <summary>Rede de caminhos e conexões entre pavimentos</summary>
+          <p class="indoor-graph-help">Cadastre pontos nos cruzamentos, portas e conectores. Depois ligue os pontos que realmente têm passagem livre entre si. O sistema não inventa corredores nem atravessa pavimentos sem uma conexão cadastrada.</p>
+          <div class="spatial-editor-fields">
+            <div>
+              <label for="indoor-node-type">Tipo do ponto</label>
+              <select id="indoor-node-type">
+                <option value="waypoint">Ponto de passagem</option>
+                <option value="door">Porta</option>
+                <option value="entrance">Entrada</option>
+                <option value="elevator">Elevador</option>
+                <option value="stair">Escada</option>
+                <option value="ramp">Rampa</option>
+              </select>
+            </div>
+            <div>
+              <label for="indoor-node-name">Identificação do ponto</label>
+              <input id="indoor-node-name" type="text" maxlength="100" placeholder="Ex.: Cruzamento corredor UTI">
+            </div>
+          </div>
+          <div class="spatial-editor-actions">
+            <button type="button" onclick="IndoorGraph.startNodeCapture()">＋ Marcar ponto no mapa</button>
+          </div>
+          <ul id="indoor-node-list" class="spatial-space-list" aria-label="Pontos de navegação"></ul>
+          <div class="indoor-graph-divider"></div>
+          <strong class="indoor-graph-subtitle">Conectar dois pontos</strong>
+          <div class="spatial-editor-fields">
+            <div><label for="indoor-edge-from">De</label><select id="indoor-edge-from"></select></div>
+            <div><label for="indoor-edge-to">Até</label><select id="indoor-edge-to"></select></div>
+            <div><label for="indoor-edge-type">Tipo da conexão</label>
+              <select id="indoor-edge-type">
+                <option value="walk">Caminho / corredor</option>
+                <option value="door">Passagem por porta</option>
+                <option value="elevator">Elevador (entre pavimentos)</option>
+                <option value="stair">Escada (entre pavimentos)</option>
+                <option value="ramp">Rampa (entre pavimentos)</option>
+              </select>
+            </div>
+            <div><label for="indoor-edge-width">Largura livre (m)</label><input id="indoor-edge-width" type="number" min="0.4" max="8" step="0.1" value="1.2"></div>
+          </div>
+          <label class="indoor-accessible-label"><input id="indoor-edge-accessible" type="checkbox" checked> Conexão acessível para cadeira de rodas</label>
+          <div class="spatial-editor-actions"><button type="button" onclick="IndoorGraph.addConnection()">Conectar pontos</button></div>
+          <ul id="indoor-edge-list" class="spatial-space-list" aria-label="Conexões da rede"></ul>
+          <p id="indoor-graph-status" role="status" aria-live="polite">Cadastre pontos no mapa e conecte os trechos caminháveis.</p>
+        </details>
       </section>
       <div id="ambiente-qr-area" hidden></div>
       <p class="aviso-sincronizacao">Modo local: os dados ficam neste dispositivo. Para compartilhar, exporte e importe o cadastro. A sincronização pela API própria do SMUPLOC só será ativada depois da publicação e dos testes do servidor. A API oficial SMUP não está integrada.</p>
@@ -198,6 +243,13 @@
       <canvas id="canvas-expandido" width="360" height="360"></canvas>
       <div id="navegacao-controles">
 <div id="navegacao-destino">Escolha um equipamento para definir o destino.</div>
+<div class="indoor-route-panel">
+  <label for="indoor-route-destination">Rota pela rede cadastrada</label>
+  <select id="indoor-route-destination"><option value="">Escolha um ponto ou equipamento</option></select>
+  <label class="indoor-accessible-label"><input id="indoor-accessible-only" type="checkbox"> Somente rota acessível</label>
+  <p id="indoor-route-status" role="status" aria-live="polite">A rota por rede exige pontos e conexões cadastrados.</p>
+  <ol id="indoor-route-steps" aria-label="Instruções da rota"></ol>
+</div>
 <div id="tracking-status" role="status">Sua posição ainda não foi definida.</div>
 <div class="acoes-navegacao">
 <button class="acao-principal" type="button" onclick="ScannerModule.marcarMinhaPosicao()">📍 Marcar onde estou</button>
@@ -343,6 +395,7 @@
   <script src="js/indoor-tracker.js"></script>
   <script src="js/spatial-anchors.js"></script>
   <script src="js/indoor-routing.js"></script>
+  <script src="js/indoor-graph.js"></script>
   <script src="js/spatial-editor.js"></script>
   <script src="js/ar-capabilities.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
