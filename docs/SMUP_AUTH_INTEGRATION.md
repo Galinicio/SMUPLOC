@@ -20,7 +20,7 @@ Não colocar tokens, chaves privadas, senhas ou segredos no frontend.
 1. O SMUPLOC redireciona para `smupLoginUrl` com `client=smuploc`, `redirect_uri` e `state`.
 2. O SMUP autentica a pessoa pelo fluxo oficial e redireciona para o `redirect_uri` com um código temporário de uso único (`smup_code`) e o mesmo `state`.
 3. O frontend confere o `state` e envia o código para `POST /api/auth/smup/exchange`.
-4. O backend valida o código diretamente com o serviço SMUP, valida o redirect URI, impede reutilização/expiração do código e devolve uma sessão opaca/token de curta duração.
+4. O backend valida o código diretamente com o serviço SMUP, valida o redirect URI, impede reutilização/expiração do código e devolve uma sessão de curta duração com permissões assinadas. Em produção, a sessão deverá ser entregue por cookie `HttpOnly`, `Secure` e `SameSite`, com proteção CSRF adequada.
 5. Resposta esperada:
 
 ```json
@@ -44,7 +44,9 @@ Não colocar tokens, chaves privadas, senhas ou segredos no frontend.
 - O frontend usa `state` para vincular o retorno à sessão de navegação.
 - O código de retorno deve ser de uso único e ter validade curta.
 - Somente HTTPS em produção.
-- A sessão é mantida em `sessionStorage`, não em `localStorage`.
+- A implementação atual do protótipo ainda usa token acessível ao JavaScript e não deve ser considerada pronta para produção. Antes da integração real, a sessão deverá migrar para cookie `HttpOnly`, `Secure` e `SameSite` com proteção CSRF adequada.
 - A integração está preparada, mas não funciona até que as URLs e o contrato backend acima sejam fornecidos/implementados pelo SMUP.
 - O protótipo reconhece administrador, gestor, técnico e cliente. O perfil gestor recebe uma interface-base sem privilégios administrativos locais; os recursos específicos devem ser liberados por permissões explícitas do SMUP. Perfis desconhecidos são bloqueados e nunca convertidos automaticamente em administrador.
-- O modo demonstração local permanece separado da autenticação oficial e não representa um usuário real.
+- O modo demonstração local é habilitado somente em `localhost`; permanece indisponível no domínio publicado e nunca representa um usuário real.
+- O backend não aceita mais login independente nem cadastro local de usuários. As rotas legadas respondem `410 Gone`.
+- O token federado deve carregar `permissions` emitidas pelo backend após validação com o SMUP. A API exige permissões por ação (`environment.read`, `environment.write`, `asset.read`, `asset.create`, `asset.update`, `asset.delete`). Esses identificadores são provisórios e precisam ser mapeados/confirmados com a equipe SMUP antes da integração.
