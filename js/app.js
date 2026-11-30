@@ -68,6 +68,10 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   canvasExp.addEventListener('pointerdown', evento => {
+    if (typeof IndoorGraph !== 'undefined' && IndoorGraph.registerCapture(evento)) {
+      MinimapModule.bloquearArraste = true;
+      return;
+    }
     if (typeof SpatialEditor !== 'undefined' && SpatialEditor.registrarToque(evento)) {
       MinimapModule.bloquearArraste = true;
       return;
