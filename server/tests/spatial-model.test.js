@@ -77,6 +77,12 @@ test('polígonos inválidos ou degenerados são recusados', () => {
   }), null);
 });
 
+test('coordenadas ausentes não são convertidas silenciosamente em zero', () => {
+  assert.equal(model.normalizeGeometry({ type: 'Point', coordinates: [null, null] }), null);
+  assert.equal(model.normalizeGeometry({ type: 'Point', coordinates: ['', ''] }), null);
+  assert.equal(model.normalizeGeometry({ type: 'Point', coordinates: [0, 0] }).coordinates[0], 0);
+});
+
 test('tipo de espaço exige a geometria correspondente', () => {
   const salaComoPonto = model.normalizeSpace({
     name: 'Sala inválida',
