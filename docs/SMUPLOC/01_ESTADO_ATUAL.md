@@ -101,7 +101,7 @@ A branch `docs/indoor-roadmap-context` agora contém a primeira entrega executá
 
 **Ainda não validado:** comportamento visual e de toque em aparelhos Android/iOS reais; organização por identificadores oficiais da SMUP; integração multiusuário/API; conversão automática de planta em geometrias. Os dados desta etapa continuam locais ao dispositivo.
 
-**Estado das próximas etapas:** Etapa 2 (grafo de caminhos e rotas entre pavimentos), Etapa 3 (localização assistida com âncoras) e Etapa 4 (PWA, offline e operação) permanecem pendentes. A navegação A* antiga continua disponível e não deve ser confundida com roteamento por grafo.
+**Estado naquele marco histórico:** Etapas 2, 3 e 4 ainda estavam pendentes. As implementações das Etapas 2 e 3 estão registradas abaixo. A navegação A* antiga continua disponível como fallback e não deve ser confundida com roteamento por grafo.
 
 ---
 
@@ -122,3 +122,21 @@ A branch também contém a primeira versão operacional do grafo de navegação:
 **Validação ainda necessária:** teste visual e de toque em desktop e aparelhos Android/iOS reais. O grafo permanece local; ainda não existe sincronização multiusuário. A distância reportada cobre trechos horizontais; não estima distância vertical. A topologia deve ser cadastrada manualmente e conferida por quem conhece o prédio.
 
 Guia operacional: `docs/SMUPLOC/06_GUIA_REDE_INDOOR.md`.
+
+
+---
+
+## Atualização de implementação — Etapa 3 (PR #34)
+
+A branch adiciona a primeira versão integrada da localização assistida:
+
+- `js/indoor-positioning.js`: núcleo testável para origem manual/QR, projeção de passos, orientação, suavização angular, margem de incerteza heurística e correção por âncora.
+- `js/indoor-tracker.js`: integra o núcleo aos sensores; a cada passo atualiza posição, distância acumulada e incerteza; nova referência QR reinicia a deriva.
+- `js/spatial-anchors.js`: resolve marcadores contra equipamentos fixos marcados como referência no ambiente atual. QR estruturado inclui versão, ambiente e ID estável da âncora; coordenadas vêm do cadastro local.
+- `js/equipments.js` e `index.html`: ação administrativa para gerar QR de referência e painel com origem/qualidade estimada da posição.
+- `js/scanner.js`: marcação manual reinicia a estimativa para não herdar deriva anterior.
+- Calibração por distância medida calcula o passo médio pela contagem e pelo percurso realmente medido.
+
+**Segurança e limites:** QR desconhecido, versão não suportada ou ambiente divergente não corrige a posição. QR legado continua compatível quando aponta para equipamento já cadastrado como referência no ambiente ativo. Os QR não possuem assinatura criptográfica e podem ser copiados; não servem como autenticação. A margem é heurística, PDR pode derivar e o rastreamento permanece local. Não houve validação visual/tátil em aparelho real nesta execução.
+
+Guia: `docs/SMUPLOC/07_GUIA_POSICIONAMENTO_ASSISTIDO.md`.

@@ -71,7 +71,9 @@ const EquipmentModule = {
         const referenciaBtn = this.criarBotao(eq.referenciaEspacial === true ? 'Remover referência' : 'Usar como referência', () => SpatialAnchors.definir(eq.id));
         referenciaBtn.disabled = eq.posicionado !== true;
         const excluir = this.criarBotao('Excluir', () => this.excluir(eq.id), 'btn-excluir-equipamento');
-        acoes.append(referenciaBtn, excluir);
+        acoes.append(referenciaBtn);
+        if (eq.referenciaEspacial === true) acoes.append(this.criarBotao('Gerar QR da referência', () => SpatialAnchors.gerarQR(eq.id)));
+        acoes.append(excluir);
       }
       card.append(titulo, meta, local, setor, referencia, acoes);
       lista.appendChild(card);

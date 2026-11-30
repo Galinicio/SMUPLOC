@@ -235,6 +235,7 @@ const ScannerModule = {
     if (this.aguardandoMarcoZero) {
       State.marcoZero = coordenada;
       State.posicaoUsuario = { ...coordenada };
+      if (typeof IndoorTracker !== 'undefined') IndoorTracker.definirPosicaoManual(coordenada);
       this.aguardandoMarcoZero = false;
       State.sincronizarAmbienteAtual();
       MinimapModule.renderExpandido();
@@ -247,6 +248,7 @@ const ScannerModule = {
       x: coordenada.x,
       z: coordenada.z
     };
+    if (typeof IndoorTracker !== 'undefined') IndoorTracker.definirPosicaoManual(coordenada);
     this.aguardandoPosicao = false;
     State.sincronizarAmbienteAtual();
     MinimapModule.renderExpandido();

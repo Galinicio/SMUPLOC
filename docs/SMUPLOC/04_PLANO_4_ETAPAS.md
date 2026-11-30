@@ -97,6 +97,24 @@ Fora do escopo sem aprovação:
 - rastreamento de funcionários sem política, consentimento e autorização institucional;
 - prometer localização centimétrica por câmera ou sensores comuns.
 
+### Registro de implementação — Etapa 3 (PR #34, em revisão)
+
+A branch implementa localização assistida local com:
+
+- QR do ambiente como marco zero, vinculado ao ID do cadastro/pavimento já importado no dispositivo;
+- QR de referência espacial com versão, ID de ambiente e ID estável da âncora; as coordenadas são resolvidas no cadastro local, não aceitas diretamente do QR;
+- geração do QR de referência para equipamentos fixos marcados por administrador;
+- rejeição de marcadores SMUPLOC desconhecidos, versões não suportadas e referências de outro ambiente;
+- compatibilidade legada para QR de equipamento quando o identificador corresponde a uma referência conhecida do ambiente ativo;
+- posição manual como fallback, reinicializando a estimativa;
+- núcleo determinístico em `js/indoor-positioning.js` para passos, projeção por orientação, suavização de bússola e correção por QR;
+- incerteza heurística que cresce com passos e é reduzida ao reconhecer uma âncora;
+- calibração do comprimento médio do passo pela contagem e distância real medida.
+
+**Limites:** PDR continua experimental e pode derivar; a margem exibida é heurística, não precisão estatística. QR é identificador local copiável, não assinatura criptográfica nem autenticação. Nenhum dado de rastreamento é enviado ao servidor. AprilTag/ArUco, BLE/UWB/Wi-Fi RTT e WebXR não foram adicionados sem validação de benefício e compatibilidade. Testes em aparelhos reais ainda são necessários.
+
+Guia operacional: `docs/SMUPLOC/07_GUIA_POSICIONAMENTO_ASSISTIDO.md`.
+
 ## Etapa 4 — Operação, offline e integração de dados
 
 **Objetivo:** tornar o SMUPLOC uma ferramenta operacional robusta para técnicos.
@@ -170,5 +188,5 @@ Implementação adicionada nesta branch:
 ### Etapas seguintes
 
 - **Etapa 2:** grafo de navegação por portas, corredores e conectores verticais. O editor da Etapa 1 registra a geometria; ainda não cria conexões navegáveis entre pavimentos.
-- **Etapa 3:** localização assistida com QR e marcadores, reaproveitando o modelo de coordenadas por pavimento.
+- **Etapa 3:** entregue nesta branch em revisão; ver registro de implementação acima.
 - **Etapa 4:** PWA, cache/offline, tarefas locais e sincronização segura, respeitando autenticação e permissões oficiais da SMUP.
