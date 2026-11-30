@@ -220,3 +220,23 @@ test('interface e integração carregam o grafo antes do controlador de eventos 
   assert.match(state, /importBuildingGraph/);
   assert.match(environments, /navegacaoEdificio/);
 });
+
+test('pontos com coordenadas ausentes ou vazias são recusados, sem convertê-las em origem', () => {
+  const input = {
+    buildingId: 'building-a',
+    nodes: [
+      node('valid', 'floor-0', 'waypoint', 0, 0),
+      { ...node('blank-x'), x: '' },
+      { ...node('null-z'), z: null }
+    ],
+    edges: []
+  };
+  const normalized = graph.normalizeGraph(input);
+  assert.deepEqual(Array.from(normalized.nodes.map(item => item.id)), ['valid']);
+});
+
+test('encaixe de aproximação no nó também respeita áreas restritas', async () => {
+  const source = await readFile(new URL('../../js/indoor-graph.js', import.meta.url), 'utf8');
+  assert.match(source, /!intersectsObstacle\(position, item\.node, obstacles\)/);
+  assert.match(source, /!intersectsRestrictedArea\(position, item\.node, spaces\)/);
+});

@@ -53,6 +53,9 @@ const IndoorGraph = (() => {
 
   function normalizeNode(input) {
     if (!input || typeof input !== "object") return null;
+    const hasCoordinate = value => value !== null && value !== undefined &&
+      !(typeof value === "string" && value.trim() === "") && Number.isFinite(Number(value));
+    if (!hasCoordinate(input.x) || !hasCoordinate(input.z)) return null;
     const x = Number(input.x);
     const z = Number(input.z);
     const type = String(input.type || "waypoint");
@@ -446,7 +449,12 @@ const IndoorGraph = (() => {
       .filter(item => item.distance <= maxDistance)
       .sort((a, b) => a.distance - b.distance);
     const obstacles = Array.isArray(environment.obstaculos) ? environment.obstaculos : [];
-    return candidates.find(item => !intersectsObstacle(position, item.node, obstacles)) || null;
+    const spaces = environment.spatial && Array.isArray(environment.spatial.spaces)
+      ? environment.spatial.spaces : [];
+    return candidates.find(item =>
+      !intersectsObstacle(position, item.node, obstacles) &&
+      !intersectsRestrictedArea(position, item.node, spaces)
+    ) || null;
   }
 
   function targetFromSelection(graph, selection) {
