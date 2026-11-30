@@ -61,7 +61,7 @@ A branch adiciona a primeira versão operacional da rede de navegação:
 - cadastro manual de pontos de passagem, portas, entradas, elevadores, escadas e rampas;
 - validação de conectores verticais: os dois pontos precisam representar o mesmo tipo de conector em pavimentos distintos;
 - cálculo Dijkstra em trechos cadastrados, com bloqueio temporário, sentido opcional e filtragem de acessibilidade;
-- recusa de conexões que cruzam obstáculos/paredes cadastrados no pavimento;
+- recusa de conexões que cruzam obstáculos/paredes ou polígonos marcados como área restrita no pavimento;
 - seleção de pontos e equipamentos como destino, com encaixe em nó da rede próximo;
 - instruções por trecho e conectores verticais, sem desenhar linhas diretas entre pavimentos;
 - sugestão gulosa de ordem para várias visitas, informando destinos sem caminho;
