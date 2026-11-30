@@ -231,7 +231,9 @@ const IndoorGraph = (() => {
       remaining.forEach((targetId, index) => {
         const route = shortestPath(graph, current, targetId, options);
         if (!route) return;
-        if (!best || route.score < best.route.score) best = { targetId, route, index };
+        const approach = Number(options.approachDistances && options.approachDistances[targetId]) || 0;
+        const score = route.score + approach;
+        if (!best || score < best.score) best = { targetId, route, index, score };
       });
       if (!best) {
         unreachable.push(...remaining);
@@ -239,7 +241,7 @@ const IndoorGraph = (() => {
       }
       sequence.push(best.targetId);
       legs.push(best.route);
-      totalScore += best.route.score;
+      totalScore += best.score;
       current = best.targetId;
       remaining.splice(best.index, 1);
     }
@@ -771,16 +773,21 @@ const IndoorGraph = (() => {
       if (status) status.textContent = "Selecione ao menos um ponto ou equipamento.";
       return;
     }
+    const approachDistances = {};
+    groups.forEach((group, nodeId) => { approachDistances[nodeId] = group.approachDistance; });
     const result = optimizeVisitSequence(graph, start.node.id, Array.from(groups.keys()), {
       accessibleOnly: apenasAcessivel,
-      edgeAllowed
+      edgeAllowed,
+      approachDistances
     });
+    let previousApproach = start.distance;
     result.sequence.forEach((nodeId, index) => {
       const group = groups.get(nodeId);
       const route = result.legs[index];
       const horizontal = route.edges.reduce((sum, edge, edgeIndex) =>
         sum + (route.nodes[edgeIndex].floorId === route.nodes[edgeIndex + 1].floorId ? edge.cost : 0), 0);
-      group.horizontalDistance = horizontal + group.approachDistance + (index === 0 ? start.distance : 0);
+      group.horizontalDistance = horizontal + previousApproach + group.approachDistance;
+      previousApproach = group.approachDistance;
     });
     renderVisitOrder(result, groups);
     const firstNodeId = result.sequence[0];
@@ -1077,6 +1084,7 @@ const IndoorGraph = (() => {
   function reset() {
     cache = {};
     destinoSelecionado = "";
+    selectedVisits.clear();
     rotaAtual = null;
     rotaErro = "";
     try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
