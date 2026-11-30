@@ -257,7 +257,7 @@ const SpatialModel = (() => {
     if (!environment || !environment.spatial || !Array.isArray(environment.spatial.spaces)) return false;
     const before = environment.spatial.spaces.length;
     environment.spatial.spaces = environment.spatial.spaces.filter(item =>
-      item && item.source !== "legacy-outline" && String(item.id) !== String(id)
+      item && String(item.id) !== String(id)
     );
     return environment.spatial.spaces.length !== before;
   }
