@@ -137,6 +137,44 @@ test('largura estreita ou tipo escada não é classificado como acessível', () 
   assert.equal(normalized.edges[0].accessible, false);
 });
 
+test('otimizador sugere sequência de visitas pelo menor próximo percurso conectado', () => {
+  const input = {
+    buildingId: 'building-a',
+    nodes: [
+      node('start', 'floor-0', 'waypoint', 0, 0),
+      node('near', 'floor-0', 'waypoint', 2, 0),
+      node('middle', 'floor-0', 'waypoint', 2, 3),
+      node('far', 'floor-0', 'waypoint', 10, 0)
+    ],
+    edges: [
+      edge('start-near', 'start', 'near'),
+      edge('near-middle', 'near', 'middle'),
+      edge('middle-far', 'middle', 'far'),
+      edge('start-far', 'start', 'far')
+    ]
+  };
+  const result = graph.optimizeVisitSequence(input, 'start', ['far', 'middle', 'near']);
+  assert.deepEqual(Array.from(result.sequence), ['near', 'middle', 'far']);
+  assert.equal(result.legs.length, 3);
+  assert.equal(result.unreachable.length, 0);
+  assert.equal(result.strategy, 'nearest-next');
+});
+
+test('otimizador separa destinos sem caminho em vez de fingir uma sequência completa', () => {
+  const input = {
+    buildingId: 'building-a',
+    nodes: [
+      node('start', 'floor-0', 'waypoint', 0, 0),
+      node('reachable', 'floor-0', 'waypoint', 2, 0),
+      node('isolated', 'floor-1', 'waypoint', 2, 0, '1º andar')
+    ],
+    edges: [edge('start-reachable', 'start', 'reachable')]
+  };
+  const result = graph.optimizeVisitSequence(input, 'start', ['reachable', 'isolated']);
+  assert.deepEqual(Array.from(result.sequence), ['reachable']);
+  assert.deepEqual(Array.from(result.unreachable), ['isolated']);
+});
+
 test('segmento que cruza parede cadastrada é recusado; caminho livre continua válido', () => {
   const wall = { x1: 5, z1: -1, x2: 5, z2: 1, largura: 0.2 };
   assert.equal(graph.intersectsObstacle({ x: 0, z: 0 }, { x: 10, z: 0 }, [wall]), true);
@@ -161,7 +199,7 @@ test('interface e integração carregam o grafo antes do controlador de eventos 
   const state = await readFile(new URL('../../js/state.js', import.meta.url), 'utf8');
   const environments = await readFile(new URL('../../js/environments.js', import.meta.url), 'utf8');
   assert.ok(html.indexOf('js/indoor-graph.js') < html.indexOf('js/app.js'));
-  for (const id of ['indoor-node-name', 'indoor-node-list', 'indoor-edge-from', 'indoor-edge-to', 'indoor-route-destination', 'indoor-route-steps']) {
+  for (const id of ['indoor-node-name', 'indoor-node-list', 'indoor-edge-from', 'indoor-edge-to', 'indoor-route-destination', 'indoor-route-steps', 'indoor-visit-target-list', 'indoor-visit-order']) {
     assert.ok(html.includes('id="' + id + '"'), 'ID ausente: ' + id);
   }
   assert.match(state, /navegacao:\s*['"]smuploc_indoor_graphs_v1['"]/);
