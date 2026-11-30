@@ -424,6 +424,20 @@ const IndoorGraph = (() => {
     route.edges.forEach((edge, index) => {
       if (route.nodes[index].floorId === route.nodes[index + 1].floorId) horizontalDistance += edge.cost;
     });
+    const destinationEnvironment = destination.environment || environmentForNode(destinationNode);
+    const destinationPosition = destination.asset
+      ? { x: Number(destination.asset.x), z: Number(destination.asset.z) }
+      : { x: destinationNode.x, z: destinationNode.z };
+    const instructions = directions(route);
+    if (destination.asset) {
+      instructions.push({
+        type: "arrival",
+        text: "Do ponto " + destinationNode.name + ", siga " + approachEnd.toFixed(1) +
+          " m até o equipamento " + texto(destination.asset.nome || destination.asset.id, 100) + ".",
+        distance: approachEnd,
+        floorName: destinationNode.floorName
+      });
+    }
     rotaAtual = {
       ...route,
       buildingId: graph.buildingId,
@@ -431,11 +445,13 @@ const IndoorGraph = (() => {
       startEnvironmentId: firstEnv.id,
       destinationNode,
       destinationAsset: destination.asset || null,
+      destinationEnvironmentId: destinationEnvironment ? destinationEnvironment.id : destinationNode.environmentId,
+      destinationPosition,
       horizontalDistance,
       verticalTransitions: route.edges.filter((edge, index) =>
         route.nodes[index].floorId !== route.nodes[index + 1].floorId
       ).length,
-      instructions: directions(route)
+      instructions
     };
     return rotaAtual;
   }
@@ -773,7 +789,7 @@ const IndoorGraph = (() => {
       }
     });
 
-    const route = rotaAtual || calculateRoute();
+    const route = calculateRoute();
     if (route) {
       ctx.setLineDash([]);
       ctx.strokeStyle = "#f4bc04";
@@ -805,6 +821,19 @@ const IndoorGraph = (() => {
         ctx.fillStyle = "#f4bc04";
         ctx.arc(centerX + route.destinationNode.x * scale, centerY + route.destinationNode.z * scale, expanded ? 7 : 4, 0, Math.PI * 2);
         ctx.fill();
+        if (route.destinationAsset && route.destinationEnvironmentId === environment.id) {
+          const target = route.destinationPosition;
+          ctx.beginPath();
+          ctx.strokeStyle = "#f4bc04";
+          ctx.lineWidth = expanded ? 2 : 1.2;
+          ctx.moveTo(centerX + route.destinationNode.x * scale, centerY + route.destinationNode.z * scale);
+          ctx.lineTo(centerX + target.x * scale, centerY + target.z * scale);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.fillStyle = "#ff3b5c";
+          ctx.arc(centerX + target.x * scale, centerY + target.z * scale, expanded ? 6 : 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
     ctx.restore();
