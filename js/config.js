@@ -6,5 +6,7 @@
  */
 window.SMUPLOC_CONFIG = Object.freeze({
   smupLoginUrl: '',
-  smupApiBaseUrl: ''
+  smupApiBaseUrl: '',
+  // Demonstração local disponível somente em localhost; nunca no domínio publicado.
+  allowLocalDemo: ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
 });
