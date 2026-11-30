@@ -2051,3 +2051,30 @@ body.smuploc-demo-session:not(.smuploc-menu-open):not(.smuploc-camera-open) #aut
   font-weight: 700;
 }
 
+
+/* O painel de instruções fica abaixo do mapa e acompanha a rolagem do modal. */
+#canvas-expandido-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+#canvas-expandido {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  max-width: min(100%, min(38vh, 360px));
+  max-height: none;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+}
+#navegacao-controles {
+  position: static;
+  flex: 0 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
