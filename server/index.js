@@ -114,7 +114,11 @@ function auth(requiredRoles = []) {
   return (req, res, next) => {
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     try {
-      const payload = jwt.verify(token, jwtSecret);
+      const payload = jwt.verify(token, jwtSecret, {
+        issuer: 'smuploc-api',
+        audience: 'smuploc-client',
+        algorithms: ['HS256']
+      });
       if (!payload.sub || !payload.org || !payload.role) return res.status(401).json({ error: 'Token inválido.' });
       if (requiredRoles.length && !requiredRoles.includes(payload.role)) return res.status(403).json({ error: 'Permissão insuficiente.' });
       req.user = { id: payload.sub, organizationId: payload.org, role: payload.role };

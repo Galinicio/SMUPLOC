@@ -62,3 +62,21 @@ test('converte snapshot remoto em tarefa sincronizada', () => {
   assert.equal(item.syncStatus, 'synced');
   assert.equal(item.title, 'Revisar freezer');
 });
+
+test('fotos da criação de tarefa e de tarefa existente usam campos independentes', async () => {
+  const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+  const ops = await readFile(new URL('../../js/offline-ops.js', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="offline-new-task-evidence"'));
+  assert.ok(html.includes('id="offline-evidence-input"'));
+  assert.ok(html.includes('id="offline-evidence-attach-button"'));
+  assert.match(ops, /offline-new-task-evidence/);
+  assert.match(ops, /offline-evidence-attach-button/);
+  assert.doesNotMatch(ops, /offline-evidence-input.*addEventListener\("change"/);
+});
+
+test('sessão API valida issuer, audience e algoritmo do JWT', async () => {
+  const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
+  assert.match(source, /issuer: 'smuploc-api'/);
+  assert.match(source, /audience: 'smuploc-client'/);
+  assert.match(source, /algorithms: \['HS256'\]/);
+});

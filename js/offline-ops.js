@@ -132,7 +132,7 @@ const OfflineOps = {
 
   async init() {
     document.getElementById("offline-task-form")?.addEventListener("submit", event => this.criarTarefa(event));
-    document.getElementById("offline-evidence-input")?.addEventListener("change", event => this.anexarArquivos(event));
+    document.getElementById("offline-evidence-attach-button")?.addEventListener("click", () => this.anexarArquivos());
     document.getElementById("offline-sync-button")?.addEventListener("click", () => this.sincronizar());
     document.getElementById("offline-report-button")?.addEventListener("click", () => this.exportarRelatorio());
     document.getElementById("offline-checkin-button")?.addEventListener("click", () => this.aguardarMarcador("check-in"));
@@ -215,7 +215,8 @@ const OfflineOps = {
     if (!result.ok) return this.status(result.reason, true);
     const task = result.task;
     task.syncStatus = "pending";
-    const files = Array.from(document.getElementById("offline-evidence-input").files || []);
+    const newEvidenceInput = document.getElementById("offline-new-task-evidence");
+    const files = Array.from(newEvidenceInput?.files || []);
     const operation = await this.enfileirarTarefa(task);
     try {
       await this.salvarPacote(task, operation);
@@ -250,19 +251,23 @@ const OfflineOps = {
       });
     }
     if (files.length > novos.length) this.status("Limite de quatro imagens por tarefa atingido.", true);
-    document.getElementById("offline-evidence-input").value = "";
   },
 
-  async anexarArquivos(event) {
+  async anexarArquivos() {
+    const input = document.getElementById("offline-evidence-input");
     const taskId = String(document.getElementById("offline-evidence-task").value || "");
+    const files = Array.from(input?.files || []);
     if (!taskId) {
-      this.status("Crie ou selecione uma tarefa antes de anexar evidências.", true);
-      event.target.value = "";
+      this.status("Selecione uma tarefa antes de anexar evidências.", true);
+      if (input) input.value = "";
       return;
     }
+    if (!files.length) return this.status("Selecione ao menos uma imagem para anexar.", true);
     try {
-      await this.salvarEvidencias(taskId, Array.from(event.target.files || []));
+      await this.salvarEvidencias(taskId, files);
+      if (input) input.value = "";
       await this.renderizar();
+      this.status("Evidência anexada à tarefa local.");
     } catch (error) { this.status(error.message, true); }
   },
 

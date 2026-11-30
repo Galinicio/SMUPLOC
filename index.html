@@ -266,8 +266,8 @@
           <textarea id="offline-task-notes" maxlength="4000" placeholder="Registre o serviço, contexto e observações…"></textarea>
           <label for="offline-task-checklist">Checklist (um item por linha)</label>
           <textarea id="offline-task-checklist" placeholder="Conferir etiqueta QR&#10;Verificar posição no mapa&#10;Registrar condição do equipamento"></textarea>
-          <label for="offline-evidence-input">Evidências fotográficas (até 4 imagens de 5 MB cada)</label>
-          <input id="offline-evidence-input" type="file" accept="image/*" capture="environment" multiple>
+          <label for="offline-new-task-evidence">Fotos da nova tarefa (até 4 imagens de 5 MB cada)</label>
+          <input id="offline-new-task-evidence" type="file" accept="image/*" capture="environment" multiple>
           <div class="offline-form-actions"><button type="submit">Salvar tarefa neste dispositivo</button></div>
         </form>
         <div class="offline-form-actions">
@@ -283,8 +283,13 @@
         <div class="offline-divider"></div>
         <strong>Check-ins e check-outs</strong>
         <div id="offline-event-list" class="offline-event-list"></div>
-        <label for="offline-evidence-task">Adicionar evidência a uma tarefa existente</label>
+        <div class="offline-divider"></div>
+        <strong>Adicionar fotos a uma tarefa existente</strong>
+        <label for="offline-evidence-task">Tarefa</label>
         <select id="offline-evidence-task"></select>
+        <label for="offline-evidence-input">Fotos (até 4 no total por tarefa)</label>
+        <input id="offline-evidence-input" type="file" accept="image/*" capture="environment" multiple>
+        <div class="offline-form-actions"><button id="offline-evidence-attach-button" type="button">Anexar à tarefa selecionada</button></div>
       </details>
     </section></details>
 
