@@ -5,6 +5,7 @@ import fs from 'node:fs';
 const source = fs.readFileSync(new URL('../../js/auth-ui.js', import.meta.url), 'utf8');
 const config = fs.readFileSync(new URL('../../js/config.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+const server = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8');
 
 test('autenticação real começa no fluxo SMUP e valida state antes da troca do código', () => {
   assert.match(source, /entrarComSmup/);
@@ -29,4 +30,17 @@ test('demonstração local só pode ser habilitada em localhost', () => {
 test('não existe fallback inseguro para geração do state', () => {
   assert.match(source, /crypto\.getRandomValues/);
   assert.doesNotMatch(source, /Math\.random\(\).*state/);
+});
+
+test('backend bloqueia login local e cadastro de usuários', () => {
+  assert.match(server, /api\/auth\/login',[\s\S]*?status\(410\)/);
+  assert.match(server, /api\/users',[\s\S]*?status\(410\)/);
+  assert.doesNotMatch(server, /BOOTSTRAP_ADMIN_EMAIL|BOOTSTRAP_ADMIN_PASSWORD|bcrypt\.compare/);
+});
+
+test('API exige permissões explícitas emitidas no token SMUP', () => {
+  assert.match(server, /Array\.isArray\(payload\.permissions\)/);
+  assert.match(server, /payload\.permissions\.includes\(permission\)/);
+  assert.match(server, /auth\(\['environment\.read'\]\)/);
+  assert.match(server, /auth\(\['asset\.delete'\]\)/);
 });
