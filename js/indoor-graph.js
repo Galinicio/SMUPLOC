@@ -1073,10 +1073,12 @@ const IndoorGraph = (() => {
     const current = graphFor(environment);
     const nodeMap = new Map(current.nodes.map(node => [node.id, node]));
     incoming.nodes.forEach(node => nodeMap.set(node.id, node));
+    const edgeMap = new Map(current.edges.map(edge => [edge.id, edge]));
+    incoming.edges.forEach(edge => edgeMap.set(edge.id, edge));
     const merged = normalizeGraph({
       buildingId: expectedId,
       nodes: Array.from(nodeMap.values()),
-      edges: [...current.edges, ...incoming.edges.filter(edge => !current.edges.some(item => item.id === edge.id))]
+      edges: Array.from(edgeMap.values())
     }, expectedId);
     return saveGraph(merged);
   }
