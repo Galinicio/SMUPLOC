@@ -249,7 +249,7 @@ const IndoorRouting = {
     return true;
   },
 
-  desenhar(ctx, escala, cx, cy, expandido) {
+  desenhar(ctx, escala, cx, cy, expandido, options = {}) {
     const obstaculos = Array.isArray(State.obstaculos) ? State.obstaculos : [];
     ctx.save();
     obstaculos.forEach(o => {
@@ -261,7 +261,7 @@ const IndoorRouting = {
       ctx.lineTo(cx + Number(o.x2) * escala, cy + Number(o.z2) * escala);
       ctx.stroke();
     });
-    const rota = this.calcularRota();
+    const rota = options.includeRoute === false ? null : this.calcularRota();
     if (rota && rota.length > 1) {
       ctx.strokeStyle = expandido ? '#e7f0f6' : '#f2f5f7';
       ctx.lineWidth = expandido ? 3.5 : 2.2;
