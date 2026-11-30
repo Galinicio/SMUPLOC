@@ -143,3 +143,36 @@ test('índice carrega o modelo antes do estado e o editor antes do controlador d
     assert.ok(html.includes('id="' + id + '"'), 'ID ausente: ' + id);
   }
 });
+
+test('marcadores de portas e conectores verticais são desenhados no minimapa', async () => {
+  const editorSource = await readFile(new URL('../../js/spatial-editor.js', import.meta.url), 'utf8');
+  const environment = {
+    id: 'mapa-a',
+    spatial: {
+      layerVisibility: { spaces: true },
+      spaces: [{
+        id: 'elevador-1',
+        name: 'Elevador principal',
+        type: 'elevator',
+        geometry: { type: 'Point', coordinates: [2, 3] },
+        source: 'local'
+      }]
+    }
+  };
+  const editorContext = {
+    State: { ambienteAtualId: 'mapa-a', obterAmbienteAtual: () => environment },
+    SpatialModel: model,
+    document: { addEventListener() {} }
+  };
+  vm.runInNewContext(editorSource + '\\n globalThis.__editor = SpatialEditor;', editorContext);
+  const calls = [];
+  const canvas = {
+    save() {}, restore() {}, setLineDash() {}, beginPath() {},
+    rect() { calls.push('rect'); }, arc() { calls.push('arc'); },
+    moveTo() {}, lineTo() {}, closePath() {}, fill() {},
+    stroke() {}, fillRect() {}, fillText() {},
+    measureText() { return { width: 40 }; }
+  };
+  editorContext.__editor.desenhar(canvas, 8, 60, 60, false);
+  assert.ok(calls.includes('rect'), 'o elevador deve ter um marcador visível no minimapa');
+});
