@@ -169,7 +169,7 @@ const SpatialModel = (() => {
       floor: {
         id: safeId(floorInput.id, "floor_" + safeId(env.id)),
         name: floorName,
-        level: Number.isFinite(Number(floorInput.level)) ? Number(floorInput.level) : parseFloorLevel(floorName)
+        level: typeof floorInput.level === "number" && Number.isFinite(floorInput.level) ? floorInput.level : parseFloorLevel(floorName)
       },
       coordinateSystem: {
         id: "local-metric-xz",
