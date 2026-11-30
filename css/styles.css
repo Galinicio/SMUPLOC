@@ -2078,3 +2078,63 @@ body.smuploc-demo-session:not(.smuploc-menu-open):not(.smuploc-camera-open) #aut
   width: 100%;
   box-sizing: border-box;
 }
+
+.indoor-visit-target-list {
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.indoor-visit-target-list li {
+  justify-content: flex-start;
+  padding: 5px 7px;
+}
+
+.indoor-visit-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  color: var(--text-primary, #172b3d);
+  cursor: pointer;
+}
+
+.indoor-visit-option input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: #045c94;
+}
+
+.indoor-visit-option span {
+  min-width: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#indoor-visit-status {
+  color: var(--text-secondary, #607080);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+#indoor-visit-order {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 21px;
+  color: var(--text-primary, #172b3d);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+#indoor-visit-order li::marker {
+  color: #f4bc04;
+  font-weight: 800;
+}
+
+#indoor-visit-order li[data-step-type="blocked"] {
+  color: #b43232;
+  font-weight: 700;
+}
