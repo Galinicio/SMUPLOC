@@ -164,7 +164,7 @@ test('interface e integração carregam o grafo antes do controlador de eventos 
   for (const id of ['indoor-node-name', 'indoor-node-list', 'indoor-edge-from', 'indoor-edge-to', 'indoor-route-destination', 'indoor-route-steps']) {
     assert.ok(html.includes('id="' + id + '"'), 'ID ausente: ' + id);
   }
-  assert.match(state, /navegacao:s*['"]smuploc_indoor_graphs_v1['"]/);
+  assert.match(state, /navegacao:\s*['"]smuploc_indoor_graphs_v1['"]/);
   assert.match(state, /importBuildingGraph/);
   assert.match(environments, /navegacaoEdificio/);
 });
