@@ -164,7 +164,7 @@ test('marcadores de portas e conectores verticais são desenhados no minimapa', 
     SpatialModel: model,
     document: { addEventListener() {} }
   };
-  vm.runInNewContext(editorSource + '\\n globalThis.__editor = SpatialEditor;', editorContext);
+  vm.runInNewContext(editorSource + ';globalThis.__editor = SpatialEditor;', editorContext);
   const calls = [];
   const canvas = {
     save() {}, restore() {}, setLineDash() {}, beginPath() {},
