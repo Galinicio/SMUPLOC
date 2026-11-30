@@ -1,0 +1,85 @@
+# SMUPLOC — Estado atual auditado
+
+> Auditoria documental inicial da branch `main`. Não equivale a teste visual em celular nem a uma validação de produção.
+
+## O que já existe no frontend
+
+### Mapa e cadastro espacial
+- Renderização de minimapa e planta em elementos `canvas` pelo módulo `js/minimap.js`.
+- Importação/uso de imagem de planta e posicionamento manual de equipamentos.
+- Calibração manual da escala em pixels por metro e ferramentas de mapeamento de contorno.
+- Cadastro de ambientes e equipamentos no estado local.
+- Desenho manual de obstáculos/segmentos para apoiar o roteamento.
+- Referências espaciais cadastradas a partir de equipamentos fixos.
+
+### QR e câmera
+- Biblioteca `jsQR` carregada no HTML para leitura de QR.
+- Biblioteca de geração de QR carregada no HTML.
+- Módulo `js/qr-scanner.js` para leitura de códigos.
+- QR de ambiente contém identificador e referência/âncora espacial.
+- QR de referência pode reposicionar o usuário no ponto cadastrado, se o identificador corresponder a uma âncora conhecida.
+- A câmera precisa de contexto seguro (HTTPS ou localhost) e permissão do usuário.
+
+### Navegação e localização
+- `js/indoor-routing.js` implementa busca A* em uma grade 2D com obstáculos cadastrados.
+- Quando não há obstáculos, a implementação atual pode retornar uma linha direta entre origem e destino. Portanto, isso ainda não equivale a uma rede real de corredores, portas e áreas caminháveis.
+- `js/indoor-tracker.js` tenta estimar deslocamento por passos e orientação do dispositivo depois de uma posição inicial.
+- O próprio código descreve o rastreamento como experimental e sujeito a deriva.
+- `js/spatial-anchors.js` corrige a posição ao reconhecer uma referência QR cadastrada.
+- `js/ar-capabilities.js` verifica câmera, sensores, WebGL 2 e suporte a WebXR; diagnóstico não significa que AR esteja funcionando em todos os aparelhos.
+
+### Análise visual e AR
+- `js/plan-analysis.js` destaca bordas/contrastes da imagem da planta. Não reconhece automaticamente paredes, portas ou cômodos.
+- O HTML carrega A-Frame e MindAR e possui cena AR de demonstração com alvo visual.
+- Há recursos de busca/ficha de equipamentos e guia interativo.
+
+### Persistência
+- `js/state.js` persiste dados no `localStorage`.
+- Exportação/importação JSON permite transportar cadastros entre dispositivos.
+- Não há sincronização multiusuário comprovada nessa implementação.
+- Para grandes plantas, imagens e anexos, avaliar IndexedDB em vez de ampliar indefinidamente o localStorage.
+- Não foi validado neste levantamento um fluxo completo de PWA/offline com manifesto, service worker e reconciliação de dados.
+
+## Backend e autenticação — situação que exige atenção
+
+- O repositório possui backend Express e schema PostgreSQL.
+- A implementação atual da `main` contém modelo local de usuários, senhas e papéis próprios, além de endpoints de login/cadastro legados.
+- Isso não representa a decisão final de autenticação do produto.
+- O cliente `js/api-client.js` ainda contém chamadas legadas de e-mail/senha.
+- A interface da `main` consultada ainda exibe login e configuração inicial de administrador.
+- O PR #33 (`feat/smup-telegram-auth-adapter`) está aberto e não mesclado nesta auditoria. Ele prepara a adaptação Telegram/SMUP, mas declara expressamente que a integração real ainda não existe e não deve ser tratada como autenticação pronta para produção.
+- Antes de qualquer deploy de autenticação, confirmar o contrato oficial de integração com a equipe SMUP, mover sessão para cookie seguro gerenciado pelo backend, validar código temporário contra SMUP e revisar autorização/isolamento por organização.
+
+## Dependências externas atualmente carregadas no HTML
+
+- A-Frame
+- MindAR
+- jsQR
+- qrcodejs
+- PDF.js
+- Leaflet
+- fontes via Google Fonts
+
+Qualquer nova dependência deve ser justificada por benefício, tamanho, manutenção, licença e alternativa nativa. Não adicionar outra biblioteca para fazer algo já coberto pelo projeto sem necessidade.
+
+## Principais lacunas identificadas
+
+1. Modelo espacial normalizado para edifício, pavimento, espaço, corredor, porta e conector vertical.
+2. Rede caminhável de navegação, em vez de depender apenas de linhas/obstáculos desenhados.
+3. Roteamento real entre pavimentos, incluindo escadas e elevadores.
+4. Mecanismo consistente para QR de salas e QR de equipamentos, com IDs estáveis e validação.
+5. Localização contínua confiável: ainda não existe sem infraestrutura adicional; PDR é apenas estimativa.
+6. Gestão de permissões oficial baseada nos dados fornecidos pela SMUP.
+7. Sincronização segura entre dispositivos e tratamento de conflitos.
+8. Validação de isolamento dos dados por organização no backend.
+9. Estratégia completa de PWA/offline e testes em aparelhos reais.
+10. Integração de leitura dos dados de monitoramento da SMUP, conforme contrato oficial ainda a ser fornecido.
+
+## Regra para interpretar este documento
+
+“Existe no código” não significa “está pronto para uso operacional”. Toda função deve ser classificada como:
+- implementada e testada;
+- implementada, mas não validada em aparelhos reais;
+- protótipo/experimental;
+- preparada para integração;
+- pendente.
