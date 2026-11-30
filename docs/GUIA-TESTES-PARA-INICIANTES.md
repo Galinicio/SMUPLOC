@@ -1,6 +1,6 @@
 # SMUPLOC — roteiro de testes para iniciantes
 
-Este guia acompanha o botão **▶ Roteiro de testes** dentro de **Configurações**. Ele foi pensado como um tutorial: cada etapa mostra o que fazer, destaca o controle quando ele existe e só permite avançar depois de reconhecer a ação ou de você confirmar uma verificação manual.
+Este guia acompanha o botão **▶ Roteiro de testes** dentro de **Configurações**. Ele foi pensado como um tutorial: cada etapa mostra o que fazer, destaca o controle quando ele existe e só permite avançar depois de reconhecer a ação e você confirmar que o resultado visual está correto, ou de você confirmar uma verificação manual.
 
 ## Antes de começar
 
