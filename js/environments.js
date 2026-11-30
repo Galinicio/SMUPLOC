@@ -59,8 +59,6 @@ const EnvironmentModule = {
     if (typeof SpatialEditor !== 'undefined') SpatialEditor.renderizarLista();
   },
 
-  },
-
   selecionar(id) {
     if (id === State.ambienteAtualId) return;
     if (!State.ativarAmbiente(id)) {
