@@ -132,9 +132,11 @@ const MinimapModule = {
     if (typeof IndoorGraph !== 'undefined') {
       IndoorGraph.desenhar(ctx, escala, ctx.canvas.width / 2, ctx.canvas.height / 2, expandido);
     }
-    if (typeof IndoorRouting !== 'undefined' &&
-        !(typeof IndoorGraph !== 'undefined' && IndoorGraph.temDestinoSelecionado())) {
-      IndoorRouting.desenhar(ctx, escala, ctx.canvas.width / 2, ctx.canvas.height / 2, expandido);
+    if (typeof IndoorRouting !== 'undefined') {
+      IndoorRouting.desenhar(
+        ctx, escala, ctx.canvas.width / 2, ctx.canvas.height / 2, expandido,
+        { includeRoute: !(typeof IndoorGraph !== 'undefined' && IndoorGraph.temDestinoSelecionado()) }
+      );
     }
     if (destino && usuario) {
       const ux = ctx.canvas.width / 2 + Number(usuario.x) * escala;
