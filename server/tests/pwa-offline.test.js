@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, access } from 'node:fs/promises';
+import { constants } from 'node:fs';
 
 test('manifesto PWA informa nome, escopo, modo standalone e ícone', async () => {
   const raw = await readFile(new URL('../../manifest.webmanifest', import.meta.url), 'utf8');
@@ -27,4 +28,22 @@ test('interface inclui tarefas, check-in QR, exportação e registro do service 
   }
   assert.ok(html.includes('manifest.webmanifest'));
   assert.match(pwa, /serviceWorker\.register/);
+});
+
+test('sintaxe do Service Worker é válida e todos os recursos do shell existem', async () => {
+  const worker = await readFile(new URL('../../service-worker.js', import.meta.url), 'utf8');
+  assert.doesNotThrow(() => new Function(worker), 'service-worker.js');
+  const shellMatch = worker.match(/const SHELL = \[([\s\S]*?)\];/);
+  assert.ok(shellMatch, 'lista SHELL não encontrada');
+  const resources = Array.from(shellMatch[1].matchAll(/"([^"]+)"/g), match => match[1]);
+  assert.ok(resources.includes('/'), 'raiz da aplicação precisa estar no cache');
+  for (const resource of resources.filter(item => item !== '/')) {
+    await access(new URL('../../' + resource.replace(/^\//, ''), import.meta.url), constants.R_OK);
+  }
+});
+
+test('o cache não inclui respostas autenticadas nem endpoints da API', async () => {
+  const worker = await readFile(new URL('../../service-worker.js', import.meta.url), 'utf8');
+  assert.match(worker, /if \(url\.pathname\.startsWith\("\/api\/"\)\) return fetch\(request\)/);
+  assert.doesNotMatch(worker, /cache\.put\(request, response\.clone\(\)\)[\s\S]{0,80}\/api\//);
 });
