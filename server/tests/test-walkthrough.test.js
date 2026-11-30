@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const roteiro = await readFile(new URL('../../js/test-walkthrough.js', import.meta.url), 'utf8');
+const roteiro = await readFile(new URL('../../js/tutorial-testes-guiados.js', import.meta.url), 'utf8');
 const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
 const worker = await readFile(new URL('../../service-worker.js', import.meta.url), 'utf8');
 
@@ -23,10 +23,10 @@ test('roteiro registra progresso, permite marcar bloqueios e exporta relatório'
 
 test('interface carrega o estilo e o roteiro guiado', () => {
   assert.ok(html.includes('css/test-walkthrough.css'));
-  assert.ok(html.includes('js/test-walkthrough.js'));
+  assert.ok(html.includes('js/tutorial-testes-guiados.js'));
 });
 
 test('service worker inclui os arquivos do tutorial no cache offline', () => {
   assert.ok(worker.includes('"/css/test-walkthrough.css"'));
-  assert.ok(worker.includes('"/js/test-walkthrough.js"'));
+  assert.ok(worker.includes('"/js/tutorial-testes-guiados.js"'));
 });
