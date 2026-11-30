@@ -601,6 +601,8 @@ const IndoorGraph = (() => {
       }
       destinoSelecionado = destinationSelect.value;
     }
+    renderNodeList(graph);
+    renderEdgeList(graph);
   }
 
   function renderNodeList(graph) {
@@ -683,6 +685,13 @@ const IndoorGraph = (() => {
     });
     if (!added.ok) {
       setStatus(added.reason);
+      return;
+    }
+    const nodes = new Map(added.graph.nodes.map(node => [node.id, node]));
+    const first = nodes.get(added.edge.from);
+    const second = nodes.get(added.edge.to);
+    if (!edgeAllowed(added.edge, first, second)) {
+      setStatus("A conexão atravessa uma parede/obstáculo cadastrado. Ajuste os pontos ou a planta antes de conectar.");
       return;
     }
     if (saveGraph(added.graph)) {
