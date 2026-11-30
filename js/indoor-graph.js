@@ -30,6 +30,7 @@ const IndoorGraph = (() => {
   let rotaErro = "";
   let destinoSelecionado = "";
   let apenasAcessivel = false;
+  const selectedVisits = new Set();
 
   function texto(value, max = 120) {
     return String(value == null ? "" : value).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
@@ -215,6 +216,36 @@ const IndoorGraph = (() => {
     };
   }
 
+  function optimizeVisitSequence(graphInput, startId, targetIds, options = {}) {
+    const graph = normalizeGraph(graphInput, graphInput && graphInput.buildingId);
+    const remaining = Array.from(new Set((Array.isArray(targetIds) ? targetIds : []).map(String)))
+      .filter(id => id !== String(startId) && graph.nodes.some(node => node.id === id));
+    const sequence = [];
+    const legs = [];
+    const unreachable = [];
+    let current = String(startId);
+    let totalScore = 0;
+
+    while (remaining.length) {
+      let best = null;
+      remaining.forEach((targetId, index) => {
+        const route = shortestPath(graph, current, targetId, options);
+        if (!route) return;
+        if (!best || route.score < best.route.score) best = { targetId, route, index };
+      });
+      if (!best) {
+        unreachable.push(...remaining);
+        break;
+      }
+      sequence.push(best.targetId);
+      legs.push(best.route);
+      totalScore += best.route.score;
+      current = best.targetId;
+      remaining.splice(best.index, 1);
+    }
+    return { sequence, legs, unreachable, totalScore, strategy: "nearest-next" };
+  }
+
   function directions(route) {
     if (!route || !Array.isArray(route.nodes) || !route.nodes.length) return [];
     if (route.nodes.length === 1) return [{ type: "arrival", text: "Você já está no ponto de destino." }];
@@ -363,14 +394,14 @@ const IndoorGraph = (() => {
     return candidates.find(item => !intersectsObstacle(position, item.node, obstacles)) || null;
   }
 
-  function destinationFromSelection(graph) {
-    if (!destinoSelecionado) return null;
-    if (destinoSelecionado.startsWith("node:")) {
-      const id = destinoSelecionado.slice(5);
+  function targetFromSelection(graph, selection) {
+    const value = String(selection || "");
+    if (value.startsWith("node:")) {
+      const id = value.slice(5);
       return graph.nodes.find(node => node.id === id) || null;
     }
-    if (destinoSelecionado.startsWith("asset:")) {
-      const parts = destinoSelecionado.split(":");
+    if (value.startsWith("asset:")) {
+      const parts = value.split(":");
       const environmentId = parts[1];
       const assetId = parts.slice(2).join(":");
       const environment = (State.ambientes || []).find(item => item.id === environmentId);
@@ -380,6 +411,10 @@ const IndoorGraph = (() => {
       return nearest ? { node: nearest.node, approachDistance: nearest.distance, asset, environment } : null;
     }
     return null;
+  }
+
+  function destinationFromSelection(graph) {
+    return targetFromSelection(graph, destinoSelecionado);
   }
 
   function calculateRoute() {
@@ -603,6 +638,7 @@ const IndoorGraph = (() => {
     }
     renderNodeList(graph);
     renderEdgeList(graph);
+    renderVisitTargets(graph);
   }
 
   function renderNodeList(graph) {
@@ -629,6 +665,126 @@ const IndoorGraph = (() => {
       item.append(label, remove);
       list.appendChild(item);
     });
+  }
+
+  function renderVisitTargets(graph) {
+    const list = document.getElementById("indoor-visit-target-list");
+    if (!list) return;
+    list.replaceChildren();
+    const targets = [];
+    graph.nodes.forEach(node => targets.push({
+      value: "node:" + node.id,
+      label: node.name + " · " + node.floorName
+    }));
+    environmentsForBuilding(graph.buildingId).forEach(environment => {
+      const floor = floorInfo(environment);
+      (environment.equipamentos || []).filter(asset => asset && asset.posicionado !== false &&
+        Number.isFinite(Number(asset.x)) && Number.isFinite(Number(asset.z))).forEach(asset => {
+        targets.push({
+          value: "asset:" + environment.id + ":" + String(asset.id),
+          label: (asset.nome || asset.id) + " · " + floor.name
+        });
+      });
+    });
+    if (!targets.length) {
+      const empty = document.createElement("li");
+      empty.className = "spatial-space-empty";
+      empty.textContent = "Cadastre pontos ou posicione equipamentos para montar uma sequência.";
+      list.appendChild(empty);
+      return;
+    }
+    targets.forEach(target => {
+      const item = document.createElement("li");
+      const label = document.createElement("label");
+      label.className = "indoor-visit-option";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = selectedVisits.has(target.value);
+      checkbox.disabled = !profileCanEdit();
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) selectedVisits.add(target.value);
+        else selectedVisits.delete(target.value);
+      });
+      const name = document.createElement("span");
+      name.textContent = target.label;
+      label.append(checkbox, name);
+      item.appendChild(label);
+      list.appendChild(item);
+    });
+  }
+
+  function renderVisitOrder(result, groups) {
+    const list = document.getElementById("indoor-visit-order");
+    const status = document.getElementById("indoor-visit-status");
+    if (!list) return;
+    list.replaceChildren();
+    if (!result) {
+      if (status) status.textContent = "Marque pelo menos dois destinos e calcule a ordem sugerida.";
+      return;
+    }
+    result.sequence.forEach((nodeId, index) => {
+      const node = result.legs[index].nodes[result.legs[index].nodes.length - 1];
+      const group = groups.get(nodeId);
+      const item = document.createElement("li");
+      item.textContent = (group ? group.labels.join(" + ") : node.name) + " · " + node.floorName;
+      list.appendChild(item);
+    });
+    if (result.unreachable.length) {
+      const item = document.createElement("li");
+      item.textContent = result.unreachable.length + " destino(s) sem caminho conectado.";
+      item.dataset.stepType = "blocked";
+      list.appendChild(item);
+    }
+    if (status) {
+      status.textContent = result.sequence.length + " parada(s) ordenada(s) pela heurística de menor próximo percurso. " +
+        (result.unreachable.length ? result.unreachable.length + " não alcançável(is)." : "Confira a sequência antes de iniciar a primeira rota.");
+    }
+  }
+
+  function optimizeVisits() {
+    const environment = currentEnvironment();
+    if (!environment) return;
+    const graph = graphFor(environment);
+    const start = nearestNode(graph, environment, State.posicaoUsuario, 12);
+    if (!start) {
+      const message = "Marque sua posição a até 12 m de um ponto da rede para otimizar as visitas.";
+      const status = document.getElementById("indoor-visit-status");
+      if (status) status.textContent = message;
+      return;
+    }
+    const groups = new Map();
+    selectedVisits.forEach(value => {
+      const target = targetFromSelection(graph, value);
+      if (!target) return;
+      const node = target.node || target;
+      if (!groups.has(node.id)) groups.set(node.id, { labels: [], selections: [] });
+      const label = target.asset ? (target.asset.nome || target.asset.id) : node.name;
+      groups.get(node.id).labels.push(texto(label, 100));
+      groups.get(node.id).selections.push(value);
+    });
+    if (!groups.size) {
+      const status = document.getElementById("indoor-visit-status");
+      if (status) status.textContent = "Selecione ao menos um ponto ou equipamento.";
+      return;
+    }
+    const result = optimizeVisitSequence(graph, start.node.id, Array.from(groups.keys()), {
+      accessibleOnly: apenasAcessivel,
+      edgeAllowed
+    });
+    result.sequence.forEach((nodeId, index) => {
+      const group = groups.get(nodeId);
+      const route = result.legs[index];
+      const horizontal = route.edges.reduce((sum, edge, edgeIndex) =>
+        sum + (route.nodes[edgeIndex].floorId === route.nodes[edgeIndex + 1].floorId ? edge.cost : 0), 0);
+      group.horizontalDistance = horizontal;
+    });
+    renderVisitOrder(result, groups);
+    const firstNodeId = result.sequence[0];
+    if (firstNodeId) {
+      const firstGroup = groups.get(firstNodeId);
+      const firstSelection = firstGroup && firstGroup.selections[0];
+      if (firstSelection) setDestination(firstSelection);
+    }
   }
 
   function renderEdgeList(graph) {
@@ -947,6 +1103,8 @@ const IndoorGraph = (() => {
     startNodeCapture,
     addConnection,
     setDestination,
+    otimizarVisitas: optimizeVisits,
+    optimizeVisitSequence,
     selecionarEquipamento: selectAssetDestination,
     toggleAccessible,
     refresh,
