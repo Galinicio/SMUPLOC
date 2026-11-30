@@ -11,7 +11,7 @@ const IndoorPositioning = (() => {
     manual: "posição marcada manualmente",
     pdr: "estimativa por passos"
   };
-  const valid = value => Number.isFinite(Number(value));
+  const valid = value => value !== null && value !== undefined && !(typeof value === 'string' && value.trim() === '') && Number.isFinite(Number(value));
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const round = (value, places = 3) => Number(Number(value).toFixed(places));
 
