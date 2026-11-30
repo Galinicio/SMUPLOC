@@ -1,117 +1,151 @@
 /**
- * SMUPLOC Auth UI — interface preparada para API.
- * Sem API configurada, somente modo local de demonstração (perfil cliente).
- * Verificação de e-mail e autenticação dependem exclusivamente da API; nenhum código é validado no navegador.
+ * Autenticação federada SMUP.
+ * O SMUP/Telegram autentica a pessoa; o SMUP é a fonte de perfil, hierarquia e permissões.
+ * O navegador recebe apenas um código temporário e troca esse código por sessão no backend.
  */
 const AuthUI = {
   usuario: null,
   modoLocal: false,
+
   mensagem(texto, erro = false) {
     const el = document.getElementById('auth-message');
     if (!el) return;
     el.textContent = texto;
     el.dataset.state = erro ? 'error' : 'info';
   },
+
+  init() {
+    const gate = document.getElementById('auth-gate');
+    if (!gate) return;
+    document.getElementById('auth-smup-login')?.addEventListener('click', () => this.entrarComSmup());
+    const config = window.SMUPLOC_CONFIG || {};
+    const demoButton = document.getElementById('auth-local-demo');
+    if (demoButton) {
+      demoButton.hidden = config.allowLocalDemo !== true;
+      demoButton.style.display = config.allowLocalDemo === true ? '' : 'none';
+      if (config.allowLocalDemo === true) demoButton.addEventListener('click', () => this.entrarLocal());
+    }
+    document.getElementById('auth-logout')?.addEventListener('click', () => this.sair());
+    this.alternar('login');
+    gate.hidden = false;
+    document.body.classList.add('auth-locked');
+    this.processarRetornoSmup();
+    const status = document.getElementById('auth-api-status');
+    if (status) status.textContent = config.smupLoginUrl && config.smupApiBaseUrl
+      ? 'Autenticação SMUP preparada'
+      : 'Aguardando configuração da integração SMUP';
+    if (config.smupApiBaseUrl && this.tokenPresente()) this.restaurarSessao(config.smupApiBaseUrl);
+  },
+
   alternar(tela) {
     document.querySelectorAll('[data-auth-view]').forEach(el => { el.hidden = el.dataset.authView !== tela; });
     this.mensagem('');
   },
-  init() {
-    const gate = document.getElementById('auth-gate');
-    if (!gate) return;
-    const config = window.SMUPLOC_CONFIG || {};
-    const api = String(config.apiBaseUrl || '').trim();
-    const status = document.getElementById('auth-api-status');
-    if (status) status.textContent = api ? 'API configurada · aguardando autenticação' : 'Modo protegido · API ainda não conectada';
-    document.getElementById('auth-login-form')?.addEventListener('submit', e => this.entrar(e));
-    document.getElementById('auth-first-access-form')?.addEventListener('submit', e => this.primeiroAcesso(e));
-    document.getElementById('auth-show-first')?.addEventListener('click', () => this.alternar('first'));
-    document.getElementById('auth-back-login')?.addEventListener('click', () => this.alternar('login'));
-    document.getElementById('auth-local-demo')?.addEventListener('click', () => this.entrarLocal());
-    document.getElementById('auth-logout')?.addEventListener('click', () => this.sair());
-    document.getElementById('auth-send-code')?.addEventListener('click', () => this.enviarCodigo());
-    this.alternar('login');
-    gate.hidden = false;
-    document.body.classList.add('auth-locked');
-    if (api && this.tokenPresente()) this.restaurarSessao(api);
+
+  tokenPresente() {
+    try { return !!sessionStorage.getItem('smuploc_api_token'); } catch (_) { return false; }
   },
-  tokenPresente() { try { return !!sessionStorage.getItem('smuploc_api_token'); } catch (_) { return false; } },
-  async restaurarSessao(api) {
+
+  async entrarComSmup() {
+    const config = window.SMUPLOC_CONFIG || {};
+    if (!config.smupLoginUrl || !config.smupApiBaseUrl) {
+      return this.mensagem('A integração oficial ainda aguarda a URL de autenticação do SMUP e a URL da API de troca de código. Nenhuma credencial foi solicitada ou armazenada.', true);
+    }
+    try {
+      if (!window.isSecureContext && !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) throw new Error('A autenticação exige uma conexão segura.');
+      if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') throw new Error('Este navegador não oferece geração criptográfica segura.');
+      const bytes = new Uint8Array(32);
+      window.crypto.getRandomValues(bytes);
+      const state = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      sessionStorage.setItem('smuploc_smup_oauth_state', state);
+      const retorno = new URL(window.location.href);
+      retorno.search = '';
+      retorno.hash = '';
+      const destino = new URL(config.smupLoginUrl);
+      const apiUrl = new URL(config.smupApiBaseUrl);
+      const localHosts = ['localhost', '127.0.0.1', '[::1]'];
+      if (destino.protocol !== 'https:' && !(destino.protocol === 'http:' && localHosts.includes(destino.hostname))) throw new Error('A URL de autenticação do SMUP deve usar HTTPS.');
+      if (apiUrl.protocol !== 'https:' && !(apiUrl.protocol === 'http:' && localHosts.includes(apiUrl.hostname))) throw new Error('A API de autenticação deve usar HTTPS.');
+      destino.searchParams.set('client', 'smuploc');
+      destino.searchParams.set('redirect_uri', retorno.toString());
+      destino.searchParams.set('state', state);
+      window.location.assign(destino.toString());
+    } catch (error) {
+      this.mensagem(error.message || 'Não foi possível iniciar a autenticação do SMUP. Verifique a configuração da integração.', true);
+    }
+  },
+
+  async processarRetornoSmup() {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('smup_code');
+    if (!code) return;
+    const stateRecebido = params.get('state');
+    let stateEsperado = null;
+    try {
+      stateEsperado = sessionStorage.getItem('smuploc_smup_oauth_state');
+      sessionStorage.removeItem('smuploc_smup_oauth_state');
+    } catch (_) {}
+    window.history.replaceState({}, document.title, window.location.pathname);
+    if (!stateEsperado || !stateRecebido || stateRecebido !== stateEsperado) {
+      return this.mensagem('Retorno de autenticação inválido ou expirado. Inicie o acesso novamente.', true);
+    }
+    const config = window.SMUPLOC_CONFIG || {};
+    const base = String(config.smupApiBaseUrl || '').replace(/\/+$/, '');
+    if (!base) return this.mensagem('A API do SMUP ainda não está configurada.', true);
+    try {
+      const response = await fetch(base + '/api/auth/smup/exchange', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, redirectUri: window.location.origin + window.location.pathname })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.token || !data.user) throw new Error(data.error || 'O SMUP não confirmou a autenticação.');
+      const role = String(data.user.role || data.user.perfil || '').toLowerCase();
+      const roleMap = { admin: 'admin', administrador: 'admin', manager: 'gestor', gestor: 'gestor', technician: 'tecnico', tecnico: 'tecnico', client: 'cliente', cliente: 'cliente' };
+      if (!roleMap[role]) throw new Error('O SMUP autenticou a conta, mas retornou um perfil ainda não reconhecido pelo SMUPLOC.');
+      sessionStorage.setItem('smuploc_api_token', data.token);
+      if (window.SmupLocApi) {
+        SmupLocApi.token = data.token;
+        SmupLocApi.baseUrl = base;
+      }
+      this.ativarSessao({ ...data.user, role, permissions: data.permissions || data.user.permissions || [], hierarchy: data.hierarchy || data.user.hierarchy || null }, false);
+    } catch (error) {
+      this.mensagem(error.message || 'Falha ao concluir a autenticação federada.', true);
+    }
+  },
+
+  async restaurarSessao(base) {
     try {
       const token = sessionStorage.getItem('smuploc_api_token');
-      const response = await fetch(api.replace(/\/+$/, '') + '/api/me', { headers: { Authorization: 'Bearer ' + token } });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.user) throw new Error('Sessão expirada. Entre novamente.');
-      if (window.SmupLocApi) { SmupLocApi.token = token; SmupLocApi.baseUrl = api.replace(/\/+$/, ''); }
-      this.ativarSessao(data.user, false);
-    } catch (_) { try { sessionStorage.removeItem('smuploc_api_token'); } catch (e) {} }
-  },
-  async entrar(evento) {
-    evento.preventDefault();
-    const api = String((window.SMUPLOC_CONFIG || {}).apiBaseUrl || '').trim().replace(/\/+$/, '');
-    if (!api) return this.mensagem('A autenticação real será liberada quando a API HTTPS estiver publicada. Use a demonstração local apenas para testar a interface.', true);
-    const username = document.getElementById('auth-username').value.trim();
-    const password = document.getElementById('auth-password').value;
-    if (!username || !password) return this.mensagem('Informe usuário e senha.', true);
-    try {
-      const response = await fetch(api + '/api/auth/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
+      const response = await fetch(String(base).replace(/\/+$/, '') + '/api/me', {
+        headers: { Authorization: 'Bearer ' + token }
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.token || !data.user) throw new Error(data.error || 'Não foi possível autenticar.');
-      sessionStorage.setItem('smuploc_api_token', data.token);
-      if (window.SmupLocApi) { SmupLocApi.token = data.token; SmupLocApi.baseUrl = api; }
-      this.ativarSessao(data.user, false);
-    } catch (error) { this.mensagem(error.message || 'Falha de conexão com a API.', true); }
+      if (!response.ok || !data.user) throw new Error('Sessão expirada.');
+      const role = String(data.user.role || data.user.perfil || '').toLowerCase();
+      if (!['admin','administrador','manager','gestor','technician','tecnico','client','cliente'].includes(role)) throw new Error('Perfil não reconhecido.');
+      if (window.SmupLocApi) { SmupLocApi.token = token; SmupLocApi.baseUrl = String(base).replace(/\/+$/, ''); }
+      this.ativarSessao({ ...data.user, role, permissions: data.permissions || data.user.permissions || [], hierarchy: data.hierarchy || data.user.hierarchy || null }, false);
+    } catch (_) {
+      try { sessionStorage.removeItem('smuploc_api_token'); } catch (e) {}
+    }
   },
-  async enviarCodigo() {
-    const api = String((window.SMUPLOC_CONFIG || {}).apiBaseUrl || '').trim().replace(/\/+$/, '');
-    const email = document.getElementById('auth-admin-email').value.trim().toLowerCase();
-    if (!api) return this.mensagem('A API segura ainda não está conectada. Nenhum código foi enviado.', true);
-    try {
-      const response = await fetch(api + '/api/auth/bootstrap/send-code', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Não foi possível enviar o código.');
-      this.mensagem('Se o endereço estiver autorizado, o código de verificação foi enviado. Confira sua caixa de entrada e o spam.');
-    } catch (error) { this.mensagem(error.message || 'Falha ao solicitar código.', true); }
-  },
-  async primeiroAcesso(evento) {
-    evento.preventDefault();
-    const email = document.getElementById('auth-admin-email').value.trim().toLowerCase();
-    const code = document.getElementById('auth-email-code').value.trim();
-    const username = document.getElementById('auth-new-username').value.trim();
-    const password = document.getElementById('auth-new-password').value;
-    const confirmacao = document.getElementById('auth-confirm-password').value;
-    if (!/^\\d{6}$/.test(code)) return this.mensagem('Informe o código de verificação de 6 dígitos.', true);
-    if (!/^[a-zA-Z0-9._-]{4,40}$/.test(username)) return this.mensagem('O usuário deve ter de 4 a 40 caracteres: letras, números, ponto, hífen ou underline.', true);
-    if (password.length < 12) return this.mensagem('Crie uma senha com pelo menos 12 caracteres.', true);
-    if (password !== confirmacao) return this.mensagem('As senhas não coincidem.', true);
-    const api = String((window.SMUPLOC_CONFIG || {}).apiBaseUrl || '').trim().replace(/\/+$/, '');
-    if (!api) return this.mensagem('Cadastro ainda indisponível: a API segura não foi conectada. Seus dados não foram enviados nem salvos.', true);
-    try {
-      const response = await fetch(api + '/api/auth/first-access', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bootstrapUsername: 'admin', bootstrapPassword: document.getElementById('auth-bootstrap-password').value, email, emailCode: code, username, password })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Não foi possível concluir o primeiro acesso.');
-      this.mensagem('Administrador configurado. Entre com o novo usuário e senha.');
-      this.alternar('login');
-    } catch (error) { this.mensagem(error.message || 'Falha ao configurar administrador.', true); }
-  },
+
   entrarLocal() {
+    if ((window.SMUPLOC_CONFIG || {}).allowLocalDemo !== true) {
+      return this.mensagem('A demonstração local está desabilitada neste ambiente. Entre pelo fluxo oficial do SMUP/Telegram.', true);
+    }
     this.modoLocal = true;
-    this.ativarSessao({ name: 'Demonstração local', role: 'client' }, true);
+    this.ativarSessao({ name: 'Demonstração local', role: 'client', permissions: [] }, true);
   },
+
   ativarSessao(usuario, local) {
     this.usuario = usuario;
     this.modoLocal = local;
     document.body.classList.toggle('smuploc-demo-session', !!local);
-    const papel = local ? 'cliente' : ({ admin: 'admin', technician: 'tecnico', client: 'cliente' }[usuario.role] || 'cliente');
+    const role = String(usuario.role || '').toLowerCase();
+    const papel = local ? 'cliente' : ({ admin: 'admin', administrador: 'admin', manager: 'gestor', gestor: 'gestor', technician: 'tecnico', tecnico: 'tecnico', client: 'cliente', cliente: 'cliente' }[role]);
+    if (!papel) return this.mensagem('Perfil não autorizado ou não reconhecido. Solicite ao gestor do SMUP a revisão do seu acesso.', true);
     if (window.State) State.setPerfil(papel);
     document.getElementById('auth-gate').hidden = true;
     document.body.classList.remove('auth-locked');
@@ -122,8 +156,12 @@ const AuthUI = {
     const selector = document.getElementById('perfil-select');
     if (selector) selector.disabled = true;
   },
+
   sair() {
-    try { sessionStorage.removeItem('smuploc_api_token'); } catch (_) {}
+    try {
+      sessionStorage.removeItem('smuploc_api_token');
+      sessionStorage.removeItem('smuploc_smup_oauth_state');
+    } catch (_) {}
     if (window.SmupLocApi) SmupLocApi.logout();
     this.usuario = null;
     this.modoLocal = false;
