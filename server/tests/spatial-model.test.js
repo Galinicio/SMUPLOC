@@ -77,6 +77,14 @@ test('polígonos inválidos ou degenerados são recusados', () => {
   }), null);
 });
 
+test('tipo de espaço exige a geometria correspondente', () => {
+  const salaComoPonto = model.normalizeSpace({
+    name: 'Sala inválida',
+    type: 'room',
+    geometry: { type: 'Point', coordinates: [1, 2] }
+  }, 'mapa-a');
+  assert.equal(salaComoPonto, null);
+});
 test('pontos de porta e elevador são armazenados sem depender de serviço externo', () => {
   const door = model.normalizeSpace({
     id: 'door-1',
