@@ -185,7 +185,7 @@ const OfflineOps = {
   async enfileirarTarefa(task) {
     const queue = await this.filaDoContexto();
     const preceding = queue.filter(item => item.entityType === "maintenance-task" &&
-      item.recordId === task.id && item.status !== "conflict").length;
+      item.recordId === task.id && item.status === "pending").length;
     const expectedVersion = Math.max(0, Number(task.remoteVersion) || 0) + preceding;
     return this.enfileirar("maintenance-task", task.id, {
       id: task.id,
@@ -424,8 +424,8 @@ const OfflineOps = {
     const button = document.getElementById("offline-sync-button");
     if (button) button.disabled = true;
     try {
-      const snapshot = await SmupLocApi.listarOperacoesOffline(environment.id);
-      await this.integrarSnapshot(snapshot.items || []);
+      // Envia a fila idempotente primeiro: se uma resposta anterior se perdeu,
+      // o servidor devolve "duplicate" e confirma a versão sem criar falso conflito.
       let queue = (await this.filaDoContexto()).filter(item => item.status === "pending");
       while (queue.length) {
         const batch = queue.slice(0, 20);
@@ -437,6 +437,8 @@ const OfflineOps = {
         queue = (await this.filaDoContexto()).filter(item => item.status === "pending");
         if ((response.results || []).every(result => result.status === "conflict")) break;
       }
+      const snapshot = await SmupLocApi.listarOperacoesOffline(environment.id);
+      await this.integrarSnapshot(snapshot.items || []);
       await this.renderizar();
       this.status("Sincronização concluída. Confira itens pendentes ou conflitos antes de encerrar o trabalho.");
     } catch (error) {

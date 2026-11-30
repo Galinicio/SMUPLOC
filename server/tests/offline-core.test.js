@@ -80,3 +80,12 @@ test('sessão API valida issuer, audience e algoritmo do JWT', async () => {
   assert.match(source, /audience: 'smuploc-client'/);
   assert.match(source, /algorithms: \['HS256'\]/);
 });
+
+test('fila de sincronização reenvia operações idempotentes antes de baixar snapshot', async () => {
+  const source = await readFile(new URL('../../js/offline-ops.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async sincronizar()');
+  const end = source.indexOf('async integrarSnapshot(', start);
+  const body = source.slice(start, end);
+  assert.ok(body.indexOf('sincronizarOperacoesOffline') < body.indexOf('listarOperacoesOffline'));
+  assert.match(source, /item\.status === "pending"\)\.length/);
+});
