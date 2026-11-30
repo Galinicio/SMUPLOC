@@ -53,6 +53,24 @@ Critérios de aceite:
 
 Observação: o A* atual em grade pode ser aproveitado ou adaptado. Não presumir que a implementação atual já satisfaz o roteamento por grafo.
 
+### Registro de implementação — Etapa 2 (em revisão)
+
+A branch adiciona a primeira versão operacional da rede de navegação:
+
+- grafo local por edifício, com nós por pavimento e conexões entre pontos;
+- cadastro manual de pontos de passagem, portas, entradas, elevadores, escadas e rampas;
+- validação de conectores verticais: os dois pontos precisam representar o mesmo tipo de conector em pavimentos distintos;
+- cálculo Dijkstra em trechos cadastrados, com bloqueio temporário, sentido opcional e filtragem de acessibilidade;
+- recusa de conexões que cruzam obstáculos/paredes cadastrados no pavimento;
+- seleção de pontos e equipamentos como destino, com encaixe em nó da rede próximo;
+- instruções por trecho e conectores verticais, sem desenhar linhas diretas entre pavimentos;
+- sugestão gulosa de ordem para várias visitas, informando destinos sem caminho;
+- persistência local por edifício e inclusão do grafo na exportação/importação JSON de pavimento.
+
+**Limites:** o grafo é manual e local; não é reconstruído automaticamente da planta nem sincronizado entre usuários. O encaixe à rede procura ponto em até 12 m. A distância exibida soma trechos horizontais e não estima a distância vertical de elevadores/escadas/rampas. A heurística de visitas não garante ótimo global. Ainda falta validação visual e de toque em Android/iOS reais.
+
+O procedimento de configuração está em `docs/SMUPLOC/06_GUIA_REDE_INDOOR.md`.
+
 ## Etapa 3 — Localização indoor assistida
 
 **Objetivo:** melhorar a identificação de onde o técnico está, com precisão e limitações claramente apresentadas.
