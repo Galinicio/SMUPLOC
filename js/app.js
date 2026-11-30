@@ -68,6 +68,10 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   canvasExp.addEventListener('pointerdown', evento => {
+    if (typeof SpatialEditor !== 'undefined' && SpatialEditor.registrarToque(evento)) {
+      MinimapModule.bloquearArraste = true;
+      return;
+    }
     if (typeof IndoorRouting !== 'undefined' && IndoorRouting.ativo && IndoorRouting.registrarToque(evento)) {
       // Bloqueia também os eventos compatíveis mousedown/touchstart deste mesmo toque.
       MinimapModule.bloquearArraste = true;
