@@ -65,8 +65,12 @@ const SpatialModel = (() => {
 
   function point(value) {
     if (!value || typeof value !== "object") return null;
-    const x = Array.isArray(value) ? Number(value[0]) : Number(value.x);
-    const z = Array.isArray(value) ? Number(value[1]) : Number(value.z !== undefined ? value.z : value.y);
+    const rawX = Array.isArray(value) ? value[0] : value.x;
+    const rawZ = Array.isArray(value) ? value[1] : (value.z !== undefined ? value.z : value.y);
+    if (rawX === null || rawX === undefined || rawZ === null || rawZ === undefined ||
+        (typeof rawX === "string" && !rawX.trim()) || (typeof rawZ === "string" && !rawZ.trim())) return null;
+    const x = Number(rawX);
+    const z = Number(rawZ);
     if (!Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > 100000 || Math.abs(z) > 100000) return null;
     return [Number(x.toFixed(4)), Number(z.toFixed(4))];
   }
