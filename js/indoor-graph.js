@@ -732,6 +732,32 @@ const IndoorGraph = (() => {
     renderInstructions();
   }
 
+  function selectAssetDestination(environmentId, assetId) {
+    const environment = (State.ambientes || []).find(item => item.id === String(environmentId));
+    if (!environment) return false;
+    const graph = graphFor(environment);
+    // Mantém o roteador legado enquanto este edifício ainda não possui uma rede conectada.
+    if (!graph.edges.length) return false;
+    const value = "asset:" + environment.id + ":" + String(assetId);
+    destinoSelecionado = value;
+    const select = document.getElementById("indoor-route-destination");
+    if (select && Array.from(select.options).some(option => option.value === value)) select.value = value;
+    setDestination(value);
+    return true;
+  }
+
+  function updateEdgeAccessibility() {
+    const type = document.getElementById("indoor-edge-type");
+    const width = document.getElementById("indoor-edge-width");
+    const accessible = document.getElementById("indoor-edge-accessible");
+    if (!accessible) return;
+    const allowed = !!type && type.value !== "stair" && Number(width && width.value) >= 0.9;
+    accessible.disabled = !allowed;
+    if (!allowed) accessible.checked = false;
+    else if (accessible.dataset.autoDisabled === "true") accessible.checked = true;
+    accessible.dataset.autoDisabled = allowed ? "false" : "true";
+  }
+
   function toggleAccessible(checked) {
     apenasAcessivel = checked === true;
     calculateRoute();
@@ -860,6 +886,11 @@ const IndoorGraph = (() => {
     const accessibleInput = document.getElementById("indoor-accessible-only");
     if (destinationSelect) destinationSelect.addEventListener("change", event => setDestination(event.target.value));
     if (accessibleInput) accessibleInput.addEventListener("change", event => toggleAccessible(event.target.checked));
+    const edgeType = document.getElementById("indoor-edge-type");
+    const edgeWidth = document.getElementById("indoor-edge-width");
+    if (edgeType) edgeType.addEventListener("change", updateEdgeAccessibility);
+    if (edgeWidth) edgeWidth.addEventListener("input", updateEdgeAccessibility);
+    updateEdgeAccessibility();
     refresh();
   }
 
@@ -916,6 +947,7 @@ const IndoorGraph = (() => {
     startNodeCapture,
     addConnection,
     setDestination,
+    selecionarEquipamento: selectAssetDestination,
     toggleAccessible,
     refresh,
     atualizarInterface: refreshSelectors,
