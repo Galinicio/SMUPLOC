@@ -29,7 +29,7 @@ Selecione os pontos inicial e final e escolha o tipo da conexão:
 
 Para conectar pavimentos, cadastre um ponto do mesmo conector em cada andar. Exemplo: um ponto do elevador no térreo e outro ponto do mesmo elevador no 1º andar. Selecione os dois e escolha **Elevador**. Os dois pontos precisam ter o tipo correspondente ao conector escolhido.
 
-Cada conexão é um segmento reto entre dois pontos. Em corredores com curvas, crie pontos intermediários para representar a trajetória real. Conexões que cruzam uma parede/obstáculo cadastrado no pavimento são recusadas. Uma porta precisa estar representada por uma abertura real na parede desenhada; não atravesse uma parede contínua com uma conexão.
+Cada conexão é um segmento reto entre dois pontos. Em corredores com curvas, crie pontos intermediários para representar a trajetória real. Conexões que cruzam uma parede/obstáculo cadastrado ou uma área marcada como **Área restrita** no pavimento são recusadas. Uma porta precisa estar representada por uma abertura real na parede desenhada; não atravesse uma parede contínua nem uma área restrita com uma conexão.
 
 A largura livre é registrada na conexão. Trechos estreitos com menos de 0,9 m e escadas não são classificados como acessíveis para cadeira de rodas. A opção **Somente rota acessível** remove esses trechos da busca.
 
