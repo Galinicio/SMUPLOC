@@ -181,6 +181,7 @@ const State = {
     if (typeof EnvironmentModule !== 'undefined') EnvironmentModule.atualizarSeletor();
     if (typeof SpatialEditor !== 'undefined') SpatialEditor.renderizarLista();
     if (typeof IndoorGraph !== 'undefined') IndoorGraph.onEnvironmentChanged();
+    if (typeof OfflineOps !== 'undefined') OfflineOps.renderizar().catch(() => {});
     return true;
   },
 

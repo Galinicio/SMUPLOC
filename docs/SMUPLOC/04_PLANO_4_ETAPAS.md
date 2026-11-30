@@ -142,6 +142,25 @@ Critérios de aceite:
 - nenhuma operação de controle de hardware é criada;
 - API valida sessão, organização e permissões no servidor.
 
+### Registro de implementação — Etapa 4 (PR #34, em revisão)
+
+A branch adiciona a primeira versão de operação offline-first:
+
+- `manifest.webmanifest`, ícone próprio, registro do Service Worker e instalação PWA;
+- shell versionado em Cache Storage, fallback offline e atualização/limpeza de versões antigas;
+- cache de recursos estáticos same-origin; respostas de `/api/`, tokens e dados autenticados nunca são armazenados pelo Service Worker;
+- preparo opcional de bibliotecas externas de câmera/QR para uso offline, após ação explícita do usuário;
+- `js/offline-ops.js` e `js/offline-core.js`: tarefas locais, checklist, ocorrência, check-in/out por QR e evidências no IndexedDB;
+- exportação JSON de tarefas/eventos e metadados das evidências; imagens podem ser baixadas separadamente;
+- sincronização API preparada para tarefas e eventos, com chave idempotente por operação, versionamento otimista, isolamento por organização, log de auditoria e resolução explícita de conflitos;
+- feature gate duplo no servidor (`ENABLE_OFFLINE_SYNC` e `SMUPLOC_SYNC_AUTH_APPROVED`), ambas desabilitadas por padrão.
+
+**Limites e segurança:** fotos permanecem no IndexedDB local e não são enviadas à API nesta entrega. O relatório JSON inclui metadados, não os binários. O logout bloqueia a sessão de acesso às operações, mas preserva o trabalho não sincronizado; IndexedDB não é criptografado em repouso. A sincronização remota só deve ser habilitada depois da integração e revisão da autenticação institucional oficial; o JWT próprio legado do repositório não deve ser tratado como provedor oficial SMUP. O Service Worker não garante sincronização em segundo plano; a ação é manual e depende de rede.
+
+Guia operacional: `docs/SMUPLOC/08_GUIA_OPERACAO_OFFLINE.md`.
+
+**Validação pendente:** execução de CI desta etapa e teste manual em desktop/Android/iOS, incluindo primeiro carregamento online, reabertura offline, câmera/QR, persistência e atualização do Service Worker.
+
 ## Trabalho paralelo com outras IAs
 
 Cada colaborador deve receber:
@@ -189,4 +208,4 @@ Implementação adicionada nesta branch:
 
 - **Etapa 2:** grafo de navegação por portas, corredores e conectores verticais. O editor da Etapa 1 registra a geometria; ainda não cria conexões navegáveis entre pavimentos.
 - **Etapa 3:** entregue nesta branch em revisão; ver registro de implementação acima.
-- **Etapa 4:** PWA, cache/offline, tarefas locais e sincronização segura, respeitando autenticação e permissões oficiais da SMUP.
+- **Etapa 4:** primeira versão implementada nesta branch em revisão; ver registro de implementação acima. Sincronização remota segue bloqueada até aprovação da autenticação institucional.

@@ -6,6 +6,33 @@
 const AuthUI = {
   usuario: null,
   modoLocal: false,
+  offlineOnly: false,
+  salvarSessaoOffline(usuario, expiresIn = 28800, token = null) {
+    try {
+      const duration = Math.max(60, Math.min(28800, Number(expiresIn) || 28800));
+      let expiresAt = Date.now() + duration * 1000;
+      try {
+        const payload = JSON.parse(atob(String(token || "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (Number.isFinite(Number(payload.exp))) expiresAt = Math.min(expiresAt, Number(payload.exp) * 1000);
+      } catch (_) {}
+      sessionStorage.setItem("smuploc_offline_session", JSON.stringify({
+        user: {
+          id: usuario.id,
+          organizationId: usuario.organizationId || usuario.organization_id || "",
+          role: usuario.role,
+          name: usuario.name || usuario.displayName || usuario.email || "Usuário"
+        },
+        expiresAt
+      }));
+    } catch (_) {}
+  },
+  lerSessaoOffline() {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem("smuploc_offline_session") || "null");
+      if (!cached || !cached.user || !cached.user.id || Number(cached.expiresAt) <= Date.now()) return null;
+      return cached;
+    } catch (_) { return null; }
+  },
   mensagem(texto, erro = false) {
     const el = document.getElementById('auth-message');
     if (!el) return;
@@ -33,6 +60,9 @@ const AuthUI = {
     this.alternar('login');
     gate.hidden = false;
     document.body.classList.add('auth-locked');
+    if (api) window.addEventListener("online", () => {
+      if (this.offlineOnly && this.tokenPresente()) this.restaurarSessao(api);
+    });
     if (api && this.tokenPresente()) this.restaurarSessao(api);
   },
   tokenPresente() { try { return !!sessionStorage.getItem('smuploc_api_token'); } catch (_) { return false; } },
@@ -41,10 +71,30 @@ const AuthUI = {
       const token = sessionStorage.getItem('smuploc_api_token');
       const response = await fetch(api.replace(/\/+$/, '') + '/api/me', { headers: { Authorization: 'Bearer ' + token } });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.user) throw new Error('Sessão expirada. Entre novamente.');
+      if (response.status === 401) {
+        this.sair();
+        this.mensagem('Sessão expirada ou revogada. Entre novamente quando houver conexão.', true);
+        return;
+      }
+      if (!response.ok || !data.user) throw new Error('A API não confirmou a sessão.');
       if (window.SmupLocApi) { SmupLocApi.token = token; SmupLocApi.baseUrl = api.replace(/\/+$/, ''); }
+      this.salvarSessaoOffline(data.user, 28800, token);
       this.ativarSessao(data.user, false);
-    } catch (_) { try { sessionStorage.removeItem('smuploc_api_token'); } catch (e) {} }
+    } catch (error) {
+      const cached = this.lerSessaoOffline();
+      const networkUnavailable = typeof navigator !== "undefined" && navigator.onLine === false;
+      if ((networkUnavailable || error instanceof TypeError) && cached) {
+        this.ativarSessao({ ...cached.user, offlineOnly: true }, false);
+        this.mensagem("Sessão offline limitada · é possível consultar e registrar trabalho local até a validade da sessão anterior.");
+        return;
+      }
+      if (!cached || Number(cached.expiresAt) <= Date.now()) {
+        try {
+          sessionStorage.removeItem('smuploc_api_token');
+          sessionStorage.removeItem('smuploc_offline_session');
+        } catch (_) {}
+      }
+    }
   },
   async entrar(evento) {
     evento.preventDefault();
@@ -61,6 +111,7 @@ const AuthUI = {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.token || !data.user) throw new Error(data.error || 'Não foi possível autenticar.');
       sessionStorage.setItem('smuploc_api_token', data.token);
+      this.salvarSessaoOffline(data.user, data.expiresIn || 28800, data.token);
       if (window.SmupLocApi) { SmupLocApi.token = data.token; SmupLocApi.baseUrl = api; }
       this.ativarSessao(data.user, false);
     } catch (error) { this.mensagem(error.message || 'Falha de conexão com a API.', true); }
@@ -110,6 +161,8 @@ const AuthUI = {
   ativarSessao(usuario, local) {
     this.usuario = usuario;
     this.modoLocal = local;
+    this.offlineOnly = !local && usuario.offlineOnly === true;
+    if (typeof OfflineOps !== 'undefined') OfflineOps.ativarContexto(usuario, local);
     document.body.classList.toggle('smuploc-demo-session', !!local);
     const papel = local ? 'cliente' : ({ admin: 'admin', technician: 'tecnico', client: 'cliente' }[usuario.role] || 'cliente');
     if (window.State) State.setPerfil(papel);
@@ -117,13 +170,18 @@ const AuthUI = {
     document.body.classList.remove('auth-locked');
     document.getElementById('auth-session-label').textContent = local
       ? 'Modo demonstração'
-      : (usuario.name || usuario.username || usuario.email || 'Usuário');
+      : (this.offlineOnly ? 'Sessão offline limitada · ' : '') + (usuario.name || usuario.username || usuario.email || 'Usuário');
     document.getElementById('auth-session-actions').hidden = false;
     const selector = document.getElementById('perfil-select');
     if (selector) selector.disabled = true;
   },
   sair() {
-    try { sessionStorage.removeItem('smuploc_api_token'); } catch (_) {}
+    if (typeof OfflineOps !== 'undefined') OfflineOps.bloquear();
+    this.offlineOnly = false;
+    try {
+      sessionStorage.removeItem('smuploc_api_token');
+      sessionStorage.removeItem('smuploc_offline_session');
+    } catch (_) {}
     if (window.SmupLocApi) SmupLocApi.logout();
     this.usuario = null;
     this.modoLocal = false;

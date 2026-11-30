@@ -124,6 +124,7 @@ const OfflineOps = {
   podeSincronizar() {
     const config = window.SMUPLOC_CONFIG || {};
     return !!(navigator.onLine && !this.context?.localDemo &&
+      !(window.AuthUI && AuthUI.offlineOnly) &&
       config.offlineSyncEnabled === true &&
       this.context && ["admin", "technician"].includes(this.context.role) &&
       window.SmupLocApi && SmupLocApi.configurado() && SmupLocApi.autenticado());
@@ -214,11 +215,11 @@ const OfflineOps = {
     if (!result.ok) return this.status(result.reason, true);
     const task = result.task;
     task.syncStatus = "pending";
+    const files = Array.from(document.getElementById("offline-evidence-input").files || []);
     const operation = await this.enfileirarTarefa(task);
     try {
       await this.salvarPacote(task, operation);
       form.reset();
-      const files = Array.from(document.getElementById("offline-evidence-input").files || []);
       if (files.length) await this.salvarEvidencias(task.id, files);
       await this.renderizar();
       this.status("Tarefa salva neste dispositivo. Ela permanece pendente até uma sincronização autorizada.");
@@ -506,6 +507,20 @@ const OfflineOps = {
       });
       return;
     }
+    if (result.status === "invalid-environment" || result.status === "invalid-checkin") {
+      operation.status = "blocked";
+      await this.salvar("outbox", operation);
+      const storeName = operation.entityType === "maintenance-task" ? "tasks" : "events";
+      const record = await this.obter(storeName, operation.recordId);
+      if (record) {
+        record.syncStatus = "blocked";
+        record.syncError = result.status === "invalid-environment"
+          ? "O ambiente não existe mais no servidor."
+          : "O check-out não possui check-in remoto válido ou já foi finalizado.";
+        await this.salvar(storeName, record);
+      }
+      return;
+    }
     if (result.status === "conflict" && operation.entityType === "maintenance-task") {
       const task = await this.obter("tasks", operation.recordId);
       if (task) {
@@ -616,7 +631,10 @@ const OfflineOps = {
       const card = document.createElement("article"); card.className = "offline-task-card";
       const title = document.createElement("strong"); title.textContent = task.title;
       const meta = document.createElement("p");
-      meta.textContent = task.status.replace("_", " ") + " · " + (task.syncStatus === "synced" ? "sincronizada" : task.syncStatus === "conflict" ? "conflito" : "somente neste dispositivo / pendente");
+      meta.textContent = task.status.replace("_", " ") + " · " +
+        (task.syncStatus === "synced" ? "sincronizada" : task.syncStatus === "conflict" ? "conflito" :
+          task.syncStatus === "blocked" ? "bloqueada · " + (task.syncError || "verifique os dados") :
+          "somente neste dispositivo / pendente");
       card.append(title, meta);
       if (task.notes) { const notes = document.createElement("p"); notes.className = "offline-task-notes"; notes.textContent = task.notes; card.appendChild(notes); }
       const checklist = document.createElement("div"); checklist.className = "offline-checklist";

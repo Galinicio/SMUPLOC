@@ -217,6 +217,18 @@ app.post('/api/offline/sync', auth(['admin', 'technician']), async (req, res, ne
         const lockKey = req.user.organizationId + ':' + operation.entityType + ':' + operation.recordId;
         await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey]);
 
+        // Reconsulta idempotência depois do lock para resolver duas requisições simultâneas com a mesma chave.
+        const duplicateAfterLock = await client.query(
+          'SELECT result_json FROM offline_operations WHERE organization_id=$1 AND operation_id=$2',
+          [req.user.organizationId, operation.operationId]
+        );
+        if (duplicateAfterLock.rowCount) {
+          const stored = duplicateAfterLock.rows[0].result_json;
+          await client.query('COMMIT');
+          results.push({ ...stored, status: stored.status === 'accepted' ? 'duplicate' : stored.status });
+          continue;
+        }
+
         const environmentId = operation.payload.environmentId;
         const environment = await client.query(
           'SELECT 1 FROM environments WHERE organization_id=$1 AND id=$2',
@@ -226,6 +238,26 @@ app.post('/api/offline/sync', auth(['admin', 'technician']), async (req, res, ne
           await client.query('ROLLBACK');
           results.push({ operationId: operation.operationId, status: 'invalid-environment' });
           continue;
+        }
+
+        if (operation.entityType === 'field-event' && operation.payload.eventType === 'check-out') {
+          const related = await client.query(
+            `SELECT 1 FROM offline_records
+             WHERE organization_id=$1 AND entity_type='field-event' AND record_id=$2
+               AND environment_id=$3 AND payload->>'eventType'='check-in'`,
+            [req.user.organizationId, operation.payload.relatedEventId, environmentId]
+          );
+          const alreadyClosed = await client.query(
+            `SELECT 1 FROM offline_records
+             WHERE organization_id=$1 AND entity_type='field-event' AND environment_id=$2
+               AND payload->>'eventType'='check-out' AND payload->>'relatedEventId'=$3`,
+            [req.user.organizationId, environmentId, operation.payload.relatedEventId]
+          );
+          if (!related.rowCount || alreadyClosed.rowCount) {
+            await client.query('ROLLBACK');
+            results.push({ operationId: operation.operationId, status: 'invalid-checkin' });
+            continue;
+          }
         }
 
         const current = await client.query(

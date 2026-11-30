@@ -18,6 +18,13 @@ const CDN_HOSTS = new Set([
   "aframe.io", "cdn.jsdelivr.net", "cdnjs.cloudflare.com", "unpkg.com",
   "fonts.googleapis.com", "fonts.gstatic.com"
 ]);
+const EXTERNAL_PRELOAD_URLS = [
+  "https://aframe.io/releases/1.4.0/aframe.min.js",
+  "https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js",
+  "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
+];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -89,4 +96,24 @@ self.addEventListener("fetch", event => {
 
 self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+  if (event.data && event.data.type === "CACHE_EXTERNAL_RESOURCES") {
+    const replyTo = event.source;
+    event.waitUntil((async () => {
+      const cache = await caches.open(RUNTIME_CACHE);
+      let saved = 0;
+      let failed = 0;
+      for (const url of EXTERNAL_PRELOAD_URLS) {
+        try {
+          const request = new Request(url, { method: "GET", mode: "no-cors", credentials: "omit" });
+          if (await cache.match(request)) continue;
+          const response = await fetch(request);
+          if (response && (response.ok || response.type === "opaque")) {
+            await cache.put(request, response.clone());
+            saved += 1;
+          } else failed += 1;
+        } catch (_) { failed += 1; }
+      }
+      if (replyTo) replyTo.postMessage({ type: "EXTERNAL_CACHE_COMPLETE", saved, failed });
+    })());
+  }
 });

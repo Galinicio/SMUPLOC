@@ -140,3 +140,25 @@ A branch adiciona a primeira versão integrada da localização assistida:
 **Segurança e limites:** QR desconhecido, versão não suportada ou ambiente divergente não corrige a posição. QR legado continua compatível quando aponta para equipamento já cadastrado como referência no ambiente ativo. Os QR não possuem assinatura criptográfica e podem ser copiados; não servem como autenticação. A margem é heurística, PDR pode derivar e o rastreamento permanece local. Não houve validação visual/tátil em aparelho real nesta execução.
 
 Guia: `docs/SMUPLOC/07_GUIA_POSICIONAMENTO_ASSISTIDO.md`.
+
+
+---
+
+## Atualização de implementação — Etapa 4 (PR #34)
+
+A branch adiciona a primeira versão de operação offline-first:
+
+- PWA com manifesto, ícone, Service Worker, shell versionado e tela de fallback offline.
+- Cache de arquivos locais e recursos estáticos; o Service Worker ignora integralmente `/api/` para não armazenar respostas autenticadas.
+- Botão opcional para guardar bibliotecas de câmera/QR de CDNs depois do carregamento inicial.
+- IndexedDB para tarefas de campo, checklist, ocorrências, check-ins/check-outs e evidências fotográficas.
+- Eventos de check-in/out vinculados a QR reconhecido no cadastro local. Check-out exige check-in aberto no mesmo ambiente.
+- Relatório JSON exporta tarefas, eventos e metadados de evidências; as imagens são baixadas à parte e não são embutidas no relatório.
+- Endpoints `/api/offline/records` e `/api/offline/sync` com autenticação JWT, papel, isolamento por organização, idempotência, versionamento otimista, bloqueio de concorrência e auditoria.
+- Feature gate exige simultaneamente `ENABLE_OFFLINE_SYNC=true` e `SMUPLOC_SYNC_AUTH_APPROVED=true`; por padrão, a sincronização remota fica desabilitada. O frontend também exige `SMUPLOC_CONFIG.offlineSyncEnabled=true`.
+
+**Limites:** fotos/evidências binárias permanecem locais e não são enviadas ao servidor nesta entrega. O Service Worker não armazena respostas de API. O navegador não garante sincronização em segundo plano; o envio é manual quando a rede volta. O logout bloqueia o contexto local da aplicação mas preserva trabalho pendente; IndexedDB não é criptografado em repouso. A sincronização só deve ser habilitada depois da integração/revisão da autenticação oficial SMUP/Telegram; a autenticação JWT de e-mail/senha antiga da API própria não equivale ao provedor oficial.
+
+Guia: `docs/SMUPLOC/08_GUIA_OPERACAO_OFFLINE.md`.
+
+**Validação pendente:** CI desta etapa e teste visual/tátil real em desktop e Android/iOS. A implementação não foi publicada no Render.
