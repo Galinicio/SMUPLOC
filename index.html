@@ -232,6 +232,13 @@
           <label class="indoor-accessible-label"><input id="indoor-edge-accessible" type="checkbox" checked> Conexão acessível para cadeira de rodas</label>
           <div class="spatial-editor-actions"><button type="button" onclick="IndoorGraph.addConnection()">Conectar pontos</button></div>
           <ul id="indoor-edge-list" class="spatial-space-list" aria-label="Conexões da rede"></ul>
+          <div class="indoor-graph-divider"></div>
+          <strong class="indoor-graph-subtitle">Otimizar sequência de visitas</strong>
+          <p class="indoor-graph-help">Marque os pontos ou equipamentos que precisa visitar. A sugestão usa o menor próximo percurso cadastrado e respeita a opção de acessibilidade.</p>
+          <ul id="indoor-visit-target-list" class="spatial-space-list indoor-visit-target-list" aria-label="Destinos da visita"></ul>
+          <div class="spatial-editor-actions"><button type="button" onclick="IndoorGraph.otimizarVisitas()">Otimizar ordem das visitas</button></div>
+          <p id="indoor-visit-status" role="status" aria-live="polite">Marque dois ou mais destinos para sugerir uma sequência.</p>
+          <ol id="indoor-visit-order" aria-label="Ordem sugerida das visitas"></ol>
           <p id="indoor-graph-status" role="status" aria-live="polite">Cadastre pontos no mapa e conecte os trechos caminháveis.</p>
         </details>
       </section>
