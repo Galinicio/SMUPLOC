@@ -12,7 +12,7 @@ const SHELL = [
   "/js/indoor-positioning.js", "/js/indoor-tracker.js", "/js/spatial-anchors.js",
   "/js/indoor-routing.js", "/js/indoor-graph.js", "/js/spatial-editor.js",
   "/js/ar-capabilities.js", "/js/external-map.js", "/js/mapear.js", "/js/ui-shell.js",
-  "/js/offline-core.js", "/js/offline-ops.js", "/js/pwa.js", "/js/app.js", "/js/user-guide.js", "/js/test-walkthrough.js"
+  "/js/offline-core.js", "/js/offline-ops.js", "/js/pwa.js", "/js/app.js", "/js/user-guide.js", "/js/tutorial-testes-guiados.js"
 ];
 const CDN_HOSTS = new Set([
   "aframe.io", "cdn.jsdelivr.net", "cdnjs.cloudflare.com", "unpkg.com",
