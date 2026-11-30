@@ -129,3 +129,28 @@ Desenvolvimento deve ocorrer em branch própria e PR separado. Etapas que altere
 - sem regressão nas funções existentes;
 - documentos atualizados;
 - PR aberto e não mesclado até revisão.
+
+---
+
+## Registro de implementação
+
+### Etapa 1 — base espacial inicial
+
+Implementação adicionada nesta branch:
+
+- módulo local versionado `js/spatial-model.js`, com edifício, pavimento, sistema de coordenadas X/Z em metros e espaços;
+- agrupamento dos mapas por instituição e edifício, com seleção dos pavimentos no seletor existente;
+- identificação de níveis conhecidos (subsolo, térreo e andares numerados), sem atribuir nível quando o nome é ambíguo;
+- migração não destrutiva do contorno legado de `cantos` para uma área espacial identificada como `legacy-outline`;
+- editor no próprio mapa para desenhar salas, corredores e áreas como polígonos e marcar portas, elevadores, escadas e rampas como pontos;
+- desenho das geometrias no canvas do minimapa e do mapa expandido;
+- registro explícito da calibração métrica quando o usuário conclui a calibração por dois pontos;
+- persistência no cadastro local existente e transporte no JSON de exportação/importação, sem criar servidor adicional.
+
+**Limites desta entrega:** os mapas continuam locais a cada dispositivo; o agrupamento de edifício usa os campos locais de instituição/unidade e não substitui um identificador oficial de organização da SMUP. A geometria dos espaços não é inferida automaticamente da imagem da planta. A validação visual em celulares reais ainda precisa ser feita.
+
+### Etapas seguintes
+
+- **Etapa 2:** grafo de navegação por portas, corredores e conectores verticais. O editor da Etapa 1 registra a geometria; ainda não cria conexões navegáveis entre pavimentos.
+- **Etapa 3:** localização assistida com QR e marcadores, reaproveitando o modelo de coordenadas por pavimento.
+- **Etapa 4:** PWA, cache/offline, tarefas locais e sincronização segura, respeitando autenticação e permissões oficiais da SMUP.
