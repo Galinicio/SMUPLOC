@@ -282,6 +282,58 @@ const IndoorGraph = (() => {
     return result;
   }
 
+  function pointInPolygon(point, ring) {
+    if (!Array.isArray(ring) || ring.length < 4) return false;
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = Number(ring[i] && ring[i][0]), zi = Number(ring[i] && ring[i][1]);
+      const xj = Number(ring[j] && ring[j][0]), zj = Number(ring[j] && ring[j][1]);
+      if (![xi, zi, xj, zj].every(Number.isFinite)) continue;
+      const intersects = ((zi > point.z) !== (zj > point.z)) &&
+        (point.x < (xj - xi) * (point.z - zi) / ((zj - zi) || Number.EPSILON) + xi);
+      if (intersects) inside = !inside;
+    }
+    return inside;
+  }
+
+  function orientation(a, b, c) {
+    return (b.z - a.z) * (c.x - b.x) - (b.x - a.x) * (c.z - b.z);
+  }
+
+  function onSegment(a, b, p) {
+    return p.x <= Math.max(a.x, b.x) + 1e-8 && p.x >= Math.min(a.x, b.x) - 1e-8 &&
+      p.z <= Math.max(a.z, b.z) + 1e-8 && p.z >= Math.min(a.z, b.z) - 1e-8;
+  }
+
+  function segmentsIntersect(a, b, c, d) {
+    const o1 = orientation(a, b, c);
+    const o2 = orientation(a, b, d);
+    const o3 = orientation(c, d, a);
+    const o4 = orientation(c, d, b);
+    if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) &&
+        ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) return true;
+    return (Math.abs(o1) < 1e-8 && onSegment(a, b, c)) ||
+      (Math.abs(o2) < 1e-8 && onSegment(a, b, d)) ||
+      (Math.abs(o3) < 1e-8 && onSegment(c, d, a)) ||
+      (Math.abs(o4) < 1e-8 && onSegment(c, d, b));
+  }
+
+  function intersectsRestrictedArea(a, b, spaces) {
+    if (!Array.isArray(spaces) || !spaces.length) return false;
+    for (const space of spaces) {
+      if (!space || space.type !== "restricted" || !space.geometry || space.geometry.type !== "Polygon") continue;
+      const ring = space.geometry.coordinates && space.geometry.coordinates[0];
+      if (!Array.isArray(ring) || ring.length < 4) continue;
+      if (pointInPolygon(a, ring) || pointInPolygon(b, ring)) return true;
+      for (let index = 0; index < ring.length - 1; index += 1) {
+        const first = { x: Number(ring[index][0]), z: Number(ring[index][1]) };
+        const second = { x: Number(ring[index + 1][0]), z: Number(ring[index + 1][1]) };
+        if (segmentsIntersect(a, b, first, second)) return true;
+      }
+    }
+    return false;
+  }
+
   function intersectsObstacle(a, b, obstacles) {
     if (!Array.isArray(obstacles) || !obstacles.length) return false;
     const length = Math.hypot(b.x - a.x, b.z - a.z);
@@ -379,7 +431,8 @@ const IndoorGraph = (() => {
     if (a.floorId === b.floorId) {
       const env = environmentForNode(a);
       const obstacles = env && Array.isArray(env.obstaculos) ? env.obstaculos : [];
-      return !intersectsObstacle(a, b, obstacles);
+      const spaces = env && env.spatial && Array.isArray(env.spatial.spaces) ? env.spatial.spaces : [];
+      return !intersectsObstacle(a, b, obstacles) && !intersectsRestrictedArea(a, b, spaces);
     }
     return VERTICAL_TYPES.has(edge.type) && a.type === edge.type && b.type === edge.type;
   }
@@ -1128,6 +1181,7 @@ const IndoorGraph = (() => {
     shortestPath,
     directions,
     intersectsObstacle,
+    intersectsRestrictedArea,
     graphFor,
     calculateRoute,
     exportForBuilding,
