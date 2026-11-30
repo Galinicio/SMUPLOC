@@ -2,10 +2,8 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
-import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 
@@ -42,7 +40,6 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '1mb' }));
 
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
 const idSchema = z.string().trim().min(1).max(120);
 const environmentSchema = z.object({
   id: idSchema,
@@ -70,14 +67,14 @@ const assetSchema = z.object({
   metadata: z.record(z.string(), z.unknown()).optional().default({})
 });
 
-function auth(requiredRoles = []) {
+function auth(requiredPermissions = []) {
   return (req, res, next) => {
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     try {
       const payload = jwt.verify(token, jwtSecret);
-      if (!payload.sub || !payload.org || !payload.role) return res.status(401).json({ error: 'Token inválido.' });
-      if (requiredRoles.length && !requiredRoles.includes(payload.role)) return res.status(403).json({ error: 'Permissão insuficiente.' });
-      req.user = { id: payload.sub, organizationId: payload.org, role: payload.role };
+      if (!payload.sub || !payload.org || !payload.role || !Array.isArray(payload.permissions)) return res.status(401).json({ error: 'Token inválido ou sem permissões SMUP.' });
+      if (requiredPermissions.length && !requiredPermissions.every(permission => payload.permissions.includes(permission))) return res.status(403).json({ error: 'Permissão insuficiente.' });
+      req.user = { id: payload.sub, organizationId: payload.org, role: payload.role, permissions: payload.permissions };
       next();
     } catch {
       return res.status(401).json({ error: 'Autenticação necessária.' });
@@ -101,63 +98,15 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-app.post('/api/auth/login', loginLimiter, async (req, res, next) => {
-  try {
-    const input = z.object({ email: z.string().email().max(200), password: z.string().min(1).max(200) }).parse(req.body);
-    const result = await pool.query(
-      'SELECT id, organization_id, email, password_hash, display_name, role, active FROM users WHERE lower(email)=lower($1) LIMIT 1',
-      [input.email]
-    );
-    const user = result.rows[0];
-    if (!user || !user.active || !(await bcrypt.compare(input.password, user.password_hash))) {
-      return res.status(401).json({ error: 'E-mail ou senha inválidos.' });
-    }
-    const token = jwt.sign({ org: user.organization_id, role: user.role }, jwtSecret, { subject: user.id, expiresIn: '8h', issuer: 'smuploc-api', audience: 'smuploc-client' });
-    res.json({ token, expiresIn: 28800, user: { id: user.id, email: user.email, name: user.display_name, role: user.role } });
-  } catch (error) { next(error); }
-});
+// Login independente por e-mail/senha removido: autenticação real será exclusivamente federada pelo SMUP/Telegram.
+app.post('/api/auth/login', (_req, res) => res.status(410).json({ error: 'Login local desativado. Use o fluxo oficial SMUP/Telegram.' }));
 
 app.get('/api/me', auth(), (req, res) => res.json({ user: req.user }));
 
-app.get('/api/users', auth(['admin']), async (req, res, next) => {
-  try {
-    const result = await pool.query(
-      'SELECT id, email, display_name AS "displayName", role, active, created_at AS "createdAt" FROM users WHERE organization_id=$1 ORDER BY display_name, email',
-      [req.user.organizationId]
-    );
-    res.json({ items: result.rows });
-  } catch (error) { next(error); }
-});
+// Cadastro/gestão local de usuários removido: perfis e vínculos são mantidos no SMUP.
+app.post('/api/users', (_req, res) => res.status(410).json({ error: 'Cadastro local desativado. Usuários e permissões são geridos pelo SMUP.' }));
 
-app.post('/api/users', auth(['admin']), async (req, res, next) => {
-  const parsed = z.object({
-    email: z.string().email().max(200),
-    password: z.string().min(12).max(200),
-    displayName: z.string().trim().min(1).max(100),
-    role: z.enum(['admin', 'technician', 'client'])
-  }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Dados de usuário inválidos. A senha inicial deve ter ao menos 12 caracteres.', details: parsed.error.flatten() });
-  const v = parsed.data;
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const id = randomUUID();
-    const passwordHash = await bcrypt.hash(v.password, 12);
-    await client.query(
-      'INSERT INTO users (id, organization_id, email, password_hash, display_name, role) VALUES ($1,$2,lower($3),$4,$5,$6)',
-      [id, req.user.organizationId, v.email, passwordHash, v.displayName, v.role]
-    );
-    await audit(client, req.user, 'user.created', 'user', id, { role: v.role });
-    await client.query('COMMIT');
-    res.status(201).json({ user: { id, email: v.email.toLowerCase(), name: v.displayName, role: v.role } });
-  } catch (error) {
-    await client.query('ROLLBACK');
-    if (error.code === '23505') return res.status(409).json({ error: 'Este e-mail já está cadastrado no SMUPLOC.' });
-    next(error);
-  } finally { client.release(); }
-});
-
-app.get('/api/environments', auth(), async (req, res, next) => {
+app.get('/api/environments', auth(['environment.read']), async (req, res, next) => {
   try {
     const result = await pool.query(
       'SELECT id, name, client_name AS "clientName", unit_name AS "unitName", building, floor, sector, plan_metadata AS "planMetadata", updated_at AS "updatedAt" FROM environments WHERE organization_id=$1 ORDER BY name',
@@ -167,7 +116,7 @@ app.get('/api/environments', auth(), async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.post('/api/environments', auth(['admin', 'technician']), async (req, res, next) => {
+app.post('/api/environments', auth(['environment.write']), async (req, res, next) => {
   const parsed = environmentSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Dados de ambiente inválidos.', details: parsed.error.flatten() });
   const v = parsed.data;
@@ -189,7 +138,7 @@ app.post('/api/environments', auth(['admin', 'technician']), async (req, res, ne
   finally { client.release(); }
 });
 
-app.get('/api/environments/:environmentId/assets', auth(), async (req, res, next) => {
+app.get('/api/environments/:environmentId/assets', auth(['asset.read']), async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT id, environment_id AS "environmentId", name, category, manufacturer, model,
@@ -202,7 +151,7 @@ app.get('/api/environments/:environmentId/assets', auth(), async (req, res, next
   } catch (error) { next(error); }
 });
 
-app.post('/api/assets', auth(['admin', 'technician']), async (req, res, next) => {
+app.post('/api/assets', auth(['asset.create']), async (req, res, next) => {
   const parsed = assetSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Dados do ativo inválidos.', details: parsed.error.flatten() });
   const v = parsed.data;
@@ -231,7 +180,7 @@ app.post('/api/assets', auth(['admin', 'technician']), async (req, res, next) =>
   } finally { client.release(); }
 });
 
-app.patch('/api/assets/:assetId', auth(['admin', 'technician']), async (req, res, next) => {
+app.patch('/api/assets/:assetId', auth(['asset.update']), async (req, res, next) => {
   const parsed = assetSchema.partial().omit({ id: true, environmentId: true }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Atualização inválida.', details: parsed.error.flatten() });
   const fields = {
@@ -262,7 +211,7 @@ app.patch('/api/assets/:assetId', auth(['admin', 'technician']), async (req, res
   finally { client.release(); }
 });
 
-app.delete('/api/assets/:assetId', auth(['admin']), async (req, res, next) => {
+app.delete('/api/assets/:assetId', auth(['asset.delete']), async (req, res, next) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -286,34 +235,7 @@ app.use((error, _req, res, _next) => {
 async function bootstrap() {
   const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
   await pool.query(schema);
-  const email = process.env.BOOTSTRAP_ADMIN_EMAIL;
-  const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
-  if (Boolean(email) !== Boolean(password)) throw new Error('Configure BOOTSTRAP_ADMIN_EMAIL e BOOTSTRAP_ADMIN_PASSWORD juntos.');
-  if (password && password.length < 12) throw new Error('BOOTSTRAP_ADMIN_PASSWORD deve ter pelo menos 12 caracteres.');
-  if (process.env.NODE_ENV === 'production' && !email) throw new Error('Configure a conta administrativa inicial antes de iniciar em produção.');
-  if (email && password) {
-    z.string().email().parse(email);
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      // Evita duas instâncias criarem organizações iniciais em paralelo.
-      await client.query('SELECT pg_advisory_xact_lock(72419021)');
-      const exists = await client.query('SELECT id FROM users LIMIT 1');
-      if (!exists.rowCount) {
-        const orgId = randomUUID();
-        const userId = randomUUID();
-        const hash = await bcrypt.hash(password, 12);
-        await client.query('INSERT INTO organizations (id,name) VALUES ($1,$2)', [orgId, process.env.BOOTSTRAP_ORG_NAME || 'Organização SMUPLOC']);
-        await client.query(
-          'INSERT INTO users (id,organization_id,email,password_hash,display_name,role) VALUES ($1,$2,lower($3),$4,$5,$6)',
-          [userId, orgId, email, hash, process.env.BOOTSTRAP_ADMIN_NAME || 'Administrador', 'admin']
-        );
-        console.log('Conta administrativa inicial criada.');
-      }
-      await client.query('COMMIT');
-    } catch (error) { await client.query('ROLLBACK'); throw error; }
-    finally { client.release(); }
-  }
+  // Nenhuma conta local é criada no bootstrap. A identidade vem do SMUP/Telegram.
   const server = app.listen(port, '0.0.0.0', () => console.log(`SMUPLOC API ouvindo na porta ${port}`));
   process.once('SIGTERM', () => server.close(async () => { await pool.end(); process.exit(0); }));
   process.once('SIGINT', () => server.close(async () => { await pool.end(); process.exit(0); }));
