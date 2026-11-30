@@ -242,6 +242,7 @@ const ScannerModule = {
     MinimapModule.renderExpandido();
     MinimapModule.renderPequeno();
     this.atualizarPainelDestino();
+    if (typeof IndoorGraph !== 'undefined') IndoorGraph.refresh();
     return true;
   },
 
