@@ -7,6 +7,7 @@ const SpatialModel = (() => {
   const VERSION = 1;
   const SPACE_TYPES = new Set(["room", "corridor", "area", "restricted", "door", "elevator", "stair", "ramp", "other"]);
   const POINT_TYPES = new Set(["door", "elevator", "stair", "ramp"]);
+  const AREA_TYPES = new Set(["room", "corridor", "area", "restricted", "other"]);
   const TYPE_LABELS = {
     room: "Sala / ambiente",
     corridor: "Corredor",
@@ -111,6 +112,7 @@ const SpatialModel = (() => {
     const geometry = normalizeGeometry(input.geometry);
     if (!geometry) return null;
     if (POINT_TYPES.has(type) && geometry.type !== "Point") return null;
+    if (AREA_TYPES.has(type) && geometry.type !== "Polygon") return null;
     const name = cleanText(input.name || input.nome, 100) || TYPE_LABELS[type];
     const id = safeId(input.id, "space_" + hash(environmentId + ":" + name + ":" + index));
     return {
