@@ -181,6 +181,7 @@ const QRScannerModule = {
   },
 
   processarPayload(payload) {
+    if (typeof OfflineOps !== 'undefined' && OfflineOps.processarQr(payload)) return;
     if (typeof SpatialAnchors !== 'undefined' && SpatialAnchors.reconhecer(payload)) {
       const toastInfo = document.getElementById('toast-info');
       const toastTitle = document.getElementById('toast-title');

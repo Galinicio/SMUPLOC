@@ -72,6 +72,12 @@ const SmupLocApi = {
   },
   async excluirAtivo(id) {
     return this.requisitar('/api/assets/' + encodeURIComponent(id), { method: 'DELETE' });
+  },
+  async listarOperacoesOffline(environmentId) {
+    return this.requisitar('/api/offline/records?environmentId=' + encodeURIComponent(environmentId));
+  },
+  async sincronizarOperacoesOffline(operations) {
+    return this.requisitar('/api/offline/sync', { method: 'POST', body: JSON.stringify({ operations }) });
   }
 };
 

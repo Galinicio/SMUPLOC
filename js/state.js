@@ -10,7 +10,8 @@ const State = {
     equipamentos: 'smuploc_eqs',
     cantos: 'smuploc_cantos_mp',
     planta: 'smuploc_planta_img',
-    escala: 'smuploc_escala_mapa'
+    escala: 'smuploc_escala_mapa',
+    navegacao: 'smuploc_indoor_graphs_v1'
   },
 
   perfilAtual: 'cliente',
@@ -54,7 +55,7 @@ const State = {
   },
 
   criarRegistroAmbiente(dados = {}) {
-    return {
+    const registro = {
       id: String(dados.id || this.gerarId()).slice(0, 120),
       nome: String(dados.nome || 'Novo ambiente').slice(0, 100),
       cliente: String(dados.cliente || '').slice(0, 100),
@@ -73,6 +74,11 @@ const State = {
         ? Number(dados.escala) : 22,
       atualizadoEm: dados.atualizadoEm || new Date().toISOString()
     };
+    if (typeof SpatialModel !== 'undefined') {
+      registro.spatial = SpatialModel.normalizeEnvironment(registro, dados.spatial);
+    }
+    return registro;
+
   },
 
   init() {
@@ -130,6 +136,9 @@ const State = {
     ambiente.planta = this.plantaImageBase64;
     ambiente.escala = (typeof MapearModule !== 'undefined' && MapearModule.escalaPxPorMetro) || ambiente.escala || 22;
     ambiente.atualizadoEm = new Date().toISOString();
+    if (typeof SpatialModel !== 'undefined') {
+      ambiente.spatial = SpatialModel.normalizeEnvironment(ambiente, ambiente.spatial);
+    }
     return this.salvarAmbientes();
   },
 
@@ -170,6 +179,9 @@ const State = {
       MinimapModule.renderExpandido();
     }
     if (typeof EnvironmentModule !== 'undefined') EnvironmentModule.atualizarSeletor();
+    if (typeof SpatialEditor !== 'undefined') SpatialEditor.renderizarLista();
+    if (typeof IndoorGraph !== 'undefined') IndoorGraph.onEnvironmentChanged();
+    if (typeof OfflineOps !== 'undefined') OfflineOps.renderizar().catch(() => {});
     return true;
   },
 
@@ -214,6 +226,9 @@ const State = {
       }
     }
     this.ativarAmbiente(ambiente.id);
+    if (dados.navegacaoEdificio && typeof IndoorGraph !== 'undefined') {
+      IndoorGraph.importBuildingGraph(ambiente, dados.navegacaoEdificio);
+    }
     return true;
   },
 
@@ -303,6 +318,7 @@ const State = {
     this.imgPlantaObj.onload = null;
     this.imgPlantaObj.onerror = null;
     this.imgPlantaObj.removeAttribute('src');
+    if (typeof IndoorGraph !== 'undefined') IndoorGraph.reset();
     Object.values(this.STORAGE_KEYS).forEach(chave => {
       try { localStorage.removeItem(chave); } catch (erro) {
         console.warn(`SMUPLOC: não foi possível remover "${chave}".`, erro);

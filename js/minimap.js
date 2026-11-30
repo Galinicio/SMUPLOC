@@ -129,8 +129,14 @@ const MinimapModule = {
   desenharNavegacao(ctx, escala, cx, cy, expandido) {
     const destino = State.equipamentos.find(eq => String(eq.id) === String(State.destinoId) && eq.posicionado !== false);
     const usuario = State.posicaoUsuario;
+    if (typeof IndoorGraph !== 'undefined') {
+      IndoorGraph.desenhar(ctx, escala, ctx.canvas.width / 2, ctx.canvas.height / 2, expandido);
+    }
     if (typeof IndoorRouting !== 'undefined') {
-      IndoorRouting.desenhar(ctx, escala, ctx.canvas.width / 2, ctx.canvas.height / 2, expandido);
+      IndoorRouting.desenhar(
+        ctx, escala, ctx.canvas.width / 2, ctx.canvas.height / 2, expandido,
+        { includeRoute: !(typeof IndoorGraph !== 'undefined' && IndoorGraph.temDestinoSelecionado()) }
+      );
     }
     if (destino && usuario) {
       const ux = ctx.canvas.width / 2 + Number(usuario.x) * escala;
@@ -211,6 +217,7 @@ const MinimapModule = {
     ctx.clearRect(0, 0, w, h);
     this.desenharFundo(ctx, w, h, true);
     this.desenharCantos(ctx, escala, cx, cy, false);
+    if (typeof SpatialEditor !== 'undefined') SpatialEditor.desenhar(ctx, escala, cx, cy, false);
 
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
@@ -238,6 +245,7 @@ const MinimapModule = {
     ctx.clearRect(0, 0, w, h);
     this.desenharFundo(ctx, w, h, false);
     this.desenharCantos(ctx, escala, cx, cy, true);
+    if (typeof SpatialEditor !== 'undefined') SpatialEditor.desenhar(ctx, escala, cx, cy, true);
 
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();

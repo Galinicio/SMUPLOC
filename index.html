@@ -6,6 +6,10 @@
   <title>SMUPLOC</title>
   <link rel="icon" type="image/svg+xml" href="assets/smup-logo.svg">
   <meta name="theme-color" content="#045c94">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/pwa-icon.svg">
   
   <!-- Libs Externas -->
   <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
@@ -22,6 +26,8 @@
   <!-- CSS Modular -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/indoor-positioning.css">
+  <link rel="stylesheet" href="css/offline-ops.css">
   <link rel="stylesheet" href="css/user-guide.css">
 </head>
 <body>
@@ -121,7 +127,7 @@
 
   <!-- Minimapa Clicável -->
   <div id="mapa-container" role="button" tabindex="0" aria-label="Abrir menu do ambiente" onclick="UIShell.abrirPainel()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UIShell.abrirPainel()}">
-    <div id="mapa-header"><span>SMUPLOC</span><span class="minimap-live"><i></i> LOCAL</span></div>
+    <div id="mapa-header"><span>SMUPLOC</span><span class="minimap-live"><i></i><span id="pwa-mini-status">LOCAL</span></span></div>
     <canvas id="mapa-canvas" width="180" height="180"></canvas>
     <div class="minimap-compass" aria-hidden="true">N</div>
     <div class="minimap-hint" aria-hidden="true">TOQUE PARA ABRIR</div>
@@ -156,15 +162,150 @@
       <button type="button" onclick="EnvironmentModule.exportar()">Exportar cadastro</button>
       <label class="btn-importar-ambiente">Importar cadastro<input id="input-importar-ambiente" type="file" accept="application/json,.json" hidden></label>
       <div id="ambiente-atual-label" aria-live="polite"></div>
+      <p id="spatial-model-summary" class="spatial-model-summary" aria-live="polite"></p>
+      <section id="spatial-editor-panel" class="spatial-editor" aria-labelledby="spatial-editor-title">
+        <div class="spatial-editor-heading">
+          <strong id="spatial-editor-title">Estrutura espacial do pavimento</strong>
+          <span>Cadastre salas e corredores como áreas; portas, elevadores, escadas e rampas como pontos.</span>
+        </div>
+        <div class="spatial-editor-fields">
+          <div>
+            <label for="spatial-space-type">Tipo de espaço</label>
+            <select id="spatial-space-type">
+              <option value="room">Sala / ambiente (área)</option>
+              <option value="corridor">Corredor (área)</option>
+              <option value="area">Área geral</option>
+              <option value="restricted">Área restrita</option>
+              <option value="door">Porta / passagem (ponto)</option>
+              <option value="elevator">Elevador (ponto)</option>
+              <option value="stair">Escada (ponto)</option>
+              <option value="ramp">Rampa (ponto)</option>
+              <option value="other">Outro (área)</option>
+            </select>
+          </div>
+          <div>
+            <label for="spatial-space-name">Nome</label>
+            <input id="spatial-space-name" type="text" maxlength="100" placeholder="Ex.: Corredor da UTI">
+          </div>
+        </div>
+        <div class="spatial-editor-actions">
+          <button type="button" onclick="SpatialEditor.iniciar()">Marcar no mapa</button>
+          <button type="button" onclick="SpatialEditor.concluir()">Concluir área</button>
+          <button type="button" onclick="SpatialEditor.cancelar()">Cancelar</button>
+        </div>
+        <p id="spatial-editor-status" role="status" aria-live="polite">Selecione o tipo e o nome de um espaço para começar.</p>
+        <ul id="spatial-space-list" class="spatial-space-list" aria-label="Espaços cadastrados"></ul>
+        <details class="indoor-graph-editor">
+          <summary>Rede de caminhos e conexões entre pavimentos</summary>
+          <p class="indoor-graph-help">Cadastre pontos nos cruzamentos, portas e conectores. Depois ligue os pontos que realmente têm passagem livre entre si. O sistema não inventa corredores nem atravessa pavimentos sem uma conexão cadastrada.</p>
+          <div class="spatial-editor-fields">
+            <div>
+              <label for="indoor-node-type">Tipo do ponto</label>
+              <select id="indoor-node-type">
+                <option value="waypoint">Ponto de passagem</option>
+                <option value="door">Porta</option>
+                <option value="entrance">Entrada</option>
+                <option value="elevator">Elevador</option>
+                <option value="stair">Escada</option>
+                <option value="ramp">Rampa</option>
+              </select>
+            </div>
+            <div>
+              <label for="indoor-node-name">Identificação do ponto</label>
+              <input id="indoor-node-name" type="text" maxlength="100" placeholder="Ex.: Cruzamento corredor UTI">
+            </div>
+          </div>
+          <div class="spatial-editor-actions">
+            <button type="button" onclick="IndoorGraph.startNodeCapture()">＋ Marcar ponto no mapa</button>
+          </div>
+          <ul id="indoor-node-list" class="spatial-space-list" aria-label="Pontos de navegação"></ul>
+          <div class="indoor-graph-divider"></div>
+          <strong class="indoor-graph-subtitle">Conectar dois pontos</strong>
+          <div class="spatial-editor-fields">
+            <div><label for="indoor-edge-from">De</label><select id="indoor-edge-from"></select></div>
+            <div><label for="indoor-edge-to">Até</label><select id="indoor-edge-to"></select></div>
+            <div><label for="indoor-edge-type">Tipo da conexão</label>
+              <select id="indoor-edge-type">
+                <option value="walk">Caminho / corredor</option>
+                <option value="door">Passagem por porta</option>
+                <option value="elevator">Elevador (entre pavimentos)</option>
+                <option value="stair">Escada (entre pavimentos)</option>
+                <option value="ramp">Rampa (entre pavimentos)</option>
+              </select>
+            </div>
+            <div><label for="indoor-edge-width">Largura livre (m)</label><input id="indoor-edge-width" type="number" min="0.4" max="8" step="0.1" value="1.2"></div>
+          </div>
+          <label class="indoor-accessible-label"><input id="indoor-edge-accessible" type="checkbox" checked> Conexão acessível para cadeira de rodas</label>
+          <div class="spatial-editor-actions"><button type="button" onclick="IndoorGraph.addConnection()">Conectar pontos</button></div>
+          <ul id="indoor-edge-list" class="spatial-space-list" aria-label="Conexões da rede"></ul>
+          <div class="indoor-graph-divider"></div>
+          <strong class="indoor-graph-subtitle">Otimizar sequência de visitas</strong>
+          <p class="indoor-graph-help">Marque os pontos ou equipamentos que precisa visitar. A sugestão usa o menor próximo percurso cadastrado e respeita a opção de acessibilidade.</p>
+          <ul id="indoor-visit-target-list" class="spatial-space-list indoor-visit-target-list" aria-label="Destinos da visita"></ul>
+          <div class="spatial-editor-actions"><button type="button" onclick="IndoorGraph.otimizarVisitas()">Otimizar ordem das visitas</button></div>
+          <p id="indoor-visit-status" role="status" aria-live="polite">Marque dois ou mais destinos para sugerir uma sequência.</p>
+          <ol id="indoor-visit-order" aria-label="Ordem sugerida das visitas"></ol>
+          <p id="indoor-graph-status" role="status" aria-live="polite">Cadastre pontos no mapa e conecte os trechos caminháveis.</p>
+        </details>
+      </section>
       <div id="ambiente-qr-area" hidden></div>
-      <p class="aviso-sincronizacao">Modo local: os dados ficam neste dispositivo. Para compartilhar, exporte e importe o cadastro. A sincronização pela API própria do SMUPLOC só será ativada depois da publicação e dos testes do servidor. A API oficial SMUP não está integrada.</p>
+      <p class="aviso-sincronizacao">Mapas e cadastros são locais neste piloto. A sincronização institucional depende da autenticação oficial e do contrato da API SMUP.</p>
+      <details class="offline-ops">
+        <summary>Operação de campo · disponível offline</summary>
+        <p class="offline-ops-intro">Crie tarefas, marque checklists, registre ocorrências e faça check-in/out por QR mesmo sem internet. Os dados ficam neste dispositivo até uma sincronização autorizada.</p>
+        <div class="offline-pwa-actions">
+          <span id="pwa-status" aria-live="polite">Preparando modo offline…</span>
+          <button id="pwa-install-button" type="button" hidden>Instalar SMUPLOC</button>
+          <button id="pwa-cache-externals-button" type="button" disabled>Preparar câmera e QR offline</button>
+        </div>
+        <form id="offline-task-form" class="offline-task-form">
+          <strong>Nova tarefa de campo</strong>
+          <label for="offline-task-title">Identificação da tarefa *</label>
+          <input id="offline-task-title" maxlength="140" required placeholder="Ex.: Verificar sensores da CAF">
+          <label for="offline-task-notes">Descrição / observações</label>
+          <textarea id="offline-task-notes" maxlength="4000" placeholder="Registre o serviço, contexto e observações…"></textarea>
+          <label for="offline-task-checklist">Checklist (um item por linha)</label>
+          <textarea id="offline-task-checklist" placeholder="Conferir etiqueta QR&#10;Verificar posição no mapa&#10;Registrar condição do equipamento"></textarea>
+          <label for="offline-new-task-evidence">Fotos da nova tarefa (até 4 imagens de 5 MB cada)</label>
+          <input id="offline-new-task-evidence" type="file" accept="image/*" capture="environment" multiple>
+          <div class="offline-form-actions"><button type="submit">Salvar tarefa neste dispositivo</button></div>
+        </form>
+        <div class="offline-form-actions">
+          <button id="offline-checkin-button" type="button">Check-in por QR</button>
+          <button id="offline-checkout-button" type="button">Check-out por QR</button>
+          <button id="offline-report-button" type="button">Exportar relatório local</button>
+          <button id="offline-sync-button" type="button" disabled>Sincronizar pendências</button>
+        </div>
+        <p id="offline-ops-status" class="offline-ops-status" role="status" aria-live="polite">Aguardando sessão.</p>
+        <div class="offline-divider"></div>
+        <strong>Tarefas deste ambiente</strong>
+        <div id="offline-task-list" class="offline-task-list"></div>
+        <div class="offline-divider"></div>
+        <strong>Check-ins e check-outs</strong>
+        <div id="offline-event-list" class="offline-event-list"></div>
+        <div class="offline-divider"></div>
+        <strong>Adicionar fotos a uma tarefa existente</strong>
+        <label for="offline-evidence-task">Tarefa</label>
+        <select id="offline-evidence-task"></select>
+        <label for="offline-evidence-input">Fotos (até 4 no total por tarefa)</label>
+        <input id="offline-evidence-input" type="file" accept="image/*" capture="environment" multiple>
+        <div class="offline-form-actions"><button id="offline-evidence-attach-button" type="button">Anexar à tarefa selecionada</button></div>
+      </details>
     </section></details>
 
     <div id="canvas-expandido-container">
       <canvas id="canvas-expandido" width="360" height="360"></canvas>
       <div id="navegacao-controles">
 <div id="navegacao-destino">Escolha um equipamento para definir o destino.</div>
+<div class="indoor-route-panel">
+  <label for="indoor-route-destination">Rota pela rede cadastrada</label>
+  <select id="indoor-route-destination"><option value="">Escolha um ponto ou equipamento</option></select>
+  <label class="indoor-accessible-label"><input id="indoor-accessible-only" type="checkbox"> Somente rota acessível</label>
+  <p id="indoor-route-status" role="status" aria-live="polite">A rota por rede exige pontos e conexões cadastrados.</p>
+  <ol id="indoor-route-steps" aria-label="Instruções da rota"></ol>
+</div>
 <div id="tracking-status" role="status">Sua posição ainda não foi definida.</div>
+<p id="indoor-position-quality" class="indoor-position-quality" aria-live="polite">Aguardando QR do ambiente, QR de referência ou marcação manual.</p>
 <div class="acoes-navegacao">
 <button class="acao-principal" type="button" onclick="ScannerModule.marcarMinhaPosicao()">📍 Marcar onde estou</button>
 <button type="button" onclick="IndoorTracker.iniciar()">▶ Começar a orientação</button>
@@ -173,6 +314,7 @@
 <details class="opcoes-secundarias"><summary>Mais opções</summary>
 <button type="button" onclick="IndoorTracker.calibrarDirecaoMapa()">Ajustar direção da planta</button>
 <button type="button" onclick="IndoorTracker.recalibrarPasso()">Ajustar tamanho do passo</button>
+<button type="button" onclick="IndoorTracker.calibrarPassoComDistancia()">Calibrar passo com distância medida</button>
 <button type="button" onclick="ScannerModule.limparDestino()">Limpar destino</button>
 <button type="button" onclick="ScannerModule.definirMarcoZero()">Definir marco zero (admin)</button>
 <div class="obstaculo-config">
@@ -192,6 +334,7 @@
         <button type="button" class="btn-fechar-painel" onclick="EquipmentModule.fechar()">Fechar lista</button>
       </div>
       <span id="spatial-anchor-count" aria-live="polite"></span>
+      <div id="spatial-anchor-qr" class="spatial-anchor-qr" hidden></div>
       <div id="lista-equipamentos" class="lista-equipamentos"></div>
     </section>
 
@@ -296,6 +439,7 @@
   <!-- Scripts Modulares -->
   <script src="js/api-client.js"></script>
   <script src="js/auth-ui.js"></script>
+  <script src="js/spatial-model.js"></script>
   <script src="js/state.js"></script>
   <script src="js/environments.js"></script>
   <script src="js/equipments.js"></script>
@@ -305,9 +449,12 @@
   <script src="js/minimap.js"></script>
   <script src="js/plan-analysis.js"></script>
   <script src="js/scanner.js"></script>
+  <script src="js/indoor-positioning.js"></script>
   <script src="js/indoor-tracker.js"></script>
   <script src="js/spatial-anchors.js"></script>
   <script src="js/indoor-routing.js"></script>
+  <script src="js/indoor-graph.js"></script>
+  <script src="js/spatial-editor.js"></script>
   <script src="js/ar-capabilities.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="js/external-map.js"></script>
@@ -315,5 +462,8 @@
   <script src="js/ui-shell.js"></script>
   <script src="js/app.js"></script>
   <script src="js/user-guide.js"></script>
+  <script src="js/offline-core.js"></script>
+  <script src="js/offline-ops.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

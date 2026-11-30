@@ -93,6 +93,9 @@ const MapearModule = {
         return;
       }
       this.escalaPxPorMetro = novaEscala;
+      if (typeof SpatialModel !== 'undefined') {
+        SpatialModel.registerCalibration(State.obterAmbienteAtual(), novaEscala);
+      }
       try { localStorage.setItem('smuploc_escala_mapa', String(novaEscala)); } catch (erro) {}
       State.sincronizarAmbienteAtual();
       this.atualizarInstrucoes();

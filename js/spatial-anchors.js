@@ -12,6 +12,28 @@ const SpatialAnchors = {
     );
   },
 
+  payloadQR(eq) {
+    if (!eq || !eq.id || !State.ambienteAtualId) return '';
+    return JSON.stringify({ type: 'smuploc-spatial-anchor', version: 1, environmentId: String(State.ambienteAtualId), anchorId: String(eq.id) });
+  },
+
+  gerarQR(id) {
+    if (State.perfilAtual !== 'admin') { alert('Somente administrador pode gerar QR de referência espacial.'); return; }
+    const eq = this.listar().find(item => String(item.id) === String(id));
+    const area = document.getElementById('spatial-anchor-qr');
+    if (!eq || !area) return;
+    area.hidden = false;
+    area.replaceChildren();
+    const title = document.createElement('strong'); title.textContent = 'QR de referência espacial';
+    const description = document.createElement('p');
+    description.textContent = 'Imprima e fixe este QR no equipamento cadastrado. A posição vem do cadastro local deste ambiente; o QR não transporta coordenadas editáveis.';
+    const qr = document.createElement('div'); qr.id = 'spatial-anchor-qr-render';
+    const code = document.createElement('code'); code.textContent = String(eq.id);
+    area.append(title, description, qr, code);
+    if (typeof QRCode !== 'function') { qr.textContent = 'Biblioteca de QR indisponível. Verifique a conexão com a internet.'; return; }
+    new QRCode(qr, { text: this.payloadQR(eq), width: 180, height: 180, colorDark: '#07192b', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  },
+
   definir(id) {
     const eq = State.equipamentos.find(item => String(item.id) === String(id));
     if (!eq) return;
@@ -39,39 +61,47 @@ const SpatialAnchors = {
   },
 
   reconhecer(payload) {
-    const id = this.extrairId(payload);
-    if (!id) return false;
-    const eq = this.listar().find(item => String(item.id) === id);
-    if (!eq) return false;
+    const reading = this.interpretarPayload(payload);
+    if (!reading || !reading.id) return false;
+    if (reading.environmentId && reading.environmentId !== String(State.ambienteAtualId || '')) return false;
+    const eq = this.listar().find(item => String(item.id) === reading.id);
+    if (!eq || eq.posicionado !== true || !Number.isFinite(Number(eq.x)) || !Number.isFinite(Number(eq.z))) return false;
 
-    State.posicaoUsuario = { x: Number(eq.x), z: Number(eq.z) };
-    State.marcoZero = {
-      x: Number(eq.x), z: Number(eq.z),
-      headingOffset: Number(State.marcoZero && State.marcoZero.headingOffset) || 0
-    };
-    State.sincronizarAmbienteAtual();
     if (typeof IndoorTracker !== 'undefined') {
-      IndoorTracker.reiniciarNaReferencia(eq);
+      if (!IndoorTracker.reiniciarNaReferencia({ ...eq, id: eq.id })) return false;
+    } else {
+      State.posicaoUsuario = { x: Number(eq.x), z: Number(eq.z) };
+      State.sincronizarAmbienteAtual();
     }
     if (typeof MinimapModule !== 'undefined') {
       MinimapModule.renderExpandido();
       MinimapModule.renderPequeno();
     }
     if (typeof ScannerModule !== 'undefined') ScannerModule.atualizarPainelDestino();
-    this.atualizarStatus('Referência reconhecida: ' + String(eq.nome || eq.id) + '. Posição corrigida para o ponto cadastrado.');
+    this.atualizarStatus('Referência reconhecida: ' + String(eq.nome || eq.id) + '. Posição corrigida para o ponto cadastrado (' + (reading.legacy ? 'QR compatível legado' : 'QR SMUPLOC') + ').');
     return true;
   },
 
-  extrairId(payload) {
-    const bruto = String(payload || '').trim();
-    if (!bruto) return '';
+  interpretarPayload(payload) {
+    const raw = String(payload || '').trim();
+    if (!raw || raw.length > 1000) return null;
     try {
-      const dados = JSON.parse(bruto);
-      if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return bruto;
-      return String(dados.id || dados.tag || dados.codigo || dados.serial || '').trim();
-    } catch (erro) {
-      return bruto;
-    }
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return { id: raw, legacy: true };
+      if (Object.prototype.hasOwnProperty.call(data, 'type')) {
+        if (data.type !== 'smuploc-spatial-anchor' || data.version !== 1) return null;
+        const id = String(data.anchorId || '').trim();
+        const environmentId = String(data.environmentId || '').trim();
+        return id && environmentId ? { id, environmentId, legacy: false } : null;
+      }
+      const id = String(data.id || data.tag || data.codigo || data.serial || '').trim();
+      return id ? { id, legacy: true } : null;
+    } catch (error) { return { id: raw, legacy: true }; }
+  },
+
+  extrairId(payload) {
+    const reading = this.interpretarPayload(payload);
+    return reading ? reading.id : '';
   },
 
   atualizarStatus(mensagem) {

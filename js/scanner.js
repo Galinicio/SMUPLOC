@@ -159,6 +159,9 @@ const ScannerModule = {
     if (typeof MapaExternoModule !== 'undefined') MapaExternoModule.mostrarInterno();
     MinimapModule.abrirModal();
     this.atualizarPainelDestino();
+    if (typeof IndoorGraph !== 'undefined') {
+      IndoorGraph.selecionarEquipamento(State.ambienteAtualId, eq.id);
+    }
     MinimapModule.renderPequeno();
     MinimapModule.renderExpandido();
     if (!State.posicaoUsuario) {
@@ -173,7 +176,13 @@ const ScannerModule = {
     if (painel) {
       if (!eq) painel.textContent = 'Escolha um equipamento para definir o destino.';
       else if (!State.posicaoUsuario) painel.textContent = 'Destino: ' + (eq.nome || eq.id) + ' · falta marcar sua posição.';
-      else {
+      else if (typeof IndoorGraph !== 'undefined' && IndoorGraph.temDestinoSelecionado()) {
+        const rotaGrafo = IndoorGraph.obterRota();
+        painel.textContent = 'Destino: ' + (eq.nome || eq.id) + ' · ' +
+          (rotaGrafo
+            ? 'rota pela rede: ' + rotaGrafo.horizontalDistance.toFixed(1) + ' m em trechos horizontais'
+            : 'sem rota conectada na rede cadastrada');
+      } else {
         const rota = typeof IndoorRouting !== 'undefined' ? IndoorRouting.calcularRota() : null;
         const distanciaRota = rota && rota.length > 1
           ? rota.reduce((total, ponto, indice) => indice
@@ -204,6 +213,7 @@ const ScannerModule = {
         status.dataset.active = 'false';
       }
     }
+    if (typeof IndoorGraph !== 'undefined') IndoorGraph.refresh();
   },
 
   marcarMinhaPosicao() {
@@ -225,6 +235,7 @@ const ScannerModule = {
     if (this.aguardandoMarcoZero) {
       State.marcoZero = coordenada;
       State.posicaoUsuario = { ...coordenada };
+      if (typeof IndoorTracker !== 'undefined') IndoorTracker.definirPosicaoManual(coordenada);
       this.aguardandoMarcoZero = false;
       State.sincronizarAmbienteAtual();
       MinimapModule.renderExpandido();
@@ -237,11 +248,13 @@ const ScannerModule = {
       x: coordenada.x,
       z: coordenada.z
     };
+    if (typeof IndoorTracker !== 'undefined') IndoorTracker.definirPosicaoManual(coordenada);
     this.aguardandoPosicao = false;
     State.sincronizarAmbienteAtual();
     MinimapModule.renderExpandido();
     MinimapModule.renderPequeno();
     this.atualizarPainelDestino();
+    if (typeof IndoorGraph !== 'undefined') IndoorGraph.refresh();
     return true;
   },
 

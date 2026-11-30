@@ -9,6 +9,7 @@ const IndoorTracker = {
   comprimentoPasso: 0.65,
   heading: null,
   headingOffset: 0,
+  estimativa: null,
   ultimaAmostraPasso: 0,
   picoDetectado: false,
   historicoMagnitude: [],
@@ -47,7 +48,9 @@ const IndoorTracker = {
       this.heading = null;
       this.suporteMovimento = false;
       this.suporteOrientacao = false;
-      this.precisaoM = 0.8;
+      if (!this.estimativa || Math.hypot(Number(this.estimativa.x) - Number(State.posicaoUsuario.x), Number(this.estimativa.z) - Number(State.posicaoUsuario.z)) > 0.01) this.estimativa = IndoorPositioning.criar(State.posicaoUsuario, 'manual');
+      this.passos = Number(this.estimativa && this.estimativa.stepsSinceAnchor) || 0;
+      this.precisaoM = Number(this.estimativa && this.estimativa.errorM) || 0.8;
       this.historicoMagnitude = [];
       this.ultimaAmostraPasso = 0;
       this.picoDetectado = false;
@@ -76,22 +79,43 @@ const IndoorTracker = {
   },
 
   reiniciarNaReferencia(anchor) {
+    const correction = IndoorPositioning.corrigirPorAncora(this.estimativa, anchor);
+    if (!correction.ok) return false;
+    this.estimativa = correction.state;
     this.passos = 0;
-    this.precisaoM = 0.8;
+    this.precisaoM = this.estimativa.errorM;
     this.ultimaAtualizacao = null;
     this.ultimaAmostraPasso = 0;
-    State.posicaoUsuario = { x: Number(anchor.x), z: Number(anchor.z) };
+    this.headingOffset = Number(State.marcoZero && State.marcoZero.headingOffset) || this.headingOffset || 0;
+    State.posicaoUsuario = { x: this.estimativa.x, z: this.estimativa.z };
+    State.marcoZero = { x: this.estimativa.x, z: this.estimativa.z, headingOffset: this.headingOffset };
     State.sincronizarAmbienteAtual();
-    this.atualizarInterface('Referência espacial reconhecida · posição reajustada. ' + (this.ativo ? 'Rastreamento continua ativo.' : 'Inicie o rastreamento para continuar.'));
+    this.atualizarInterface('Referência espacial reconhecida · posição corrigida. ' + (this.ativo ? 'Estimativa por passos continua ativa.' : 'Inicie a orientação para continuar.'));
+    return true;
+  },
+
+  definirPosicaoManual(position) {
+    const correction = IndoorPositioning.corrigirManualmente(position);
+    if (!correction.ok) return false;
+    this.estimativa = correction.state;
+    this.passos = 0;
+    this.precisaoM = this.estimativa.errorM;
+    this.ultimaAtualizacao = null;
+    this.ultimaAmostraPasso = 0;
+    this.atualizarInterface('Posição marcada manualmente na planta.');
+    return true;
   },
 
   iniciarNoMarcoZero(anchor) {
     this.parar(false);
     this.heading = null;
     this.passos = 0;
-    this.precisaoM = 0.8;
     this.headingOffset = Number(anchor.headingOffset) || 0;
-    State.posicaoUsuario = { x: Number(anchor.x) || 0, z: Number(anchor.z) || 0 };
+    this.estimativa = IndoorPositioning.criar(anchor, 'qr-environment');
+    if (!this.estimativa) return false;
+    this.precisaoM = this.estimativa.errorM;
+    State.posicaoUsuario = { x: this.estimativa.x, z: this.estimativa.z };
+    State.marcoZero = { x: this.estimativa.x, z: this.estimativa.z, headingOffset: this.headingOffset };
     State.sincronizarAmbienteAtual();
     MinimapModule.renderExpandido();
     MinimapModule.renderPequeno();
@@ -107,7 +131,7 @@ const IndoorTracker = {
       heading = (360 - Number(evento.alpha)) % 360;
     }
     if (heading !== null) {
-      this.heading = heading;
+      this.heading = IndoorPositioning.suavizarDirecao(this.heading, heading, 0.25);
       this.suporteOrientacao = true;
       if (this.ativo && !this.ultimaAtualizacao) this.atualizarInterface('Bússola disponível · caminhe normalmente com o celular apontado para a frente.');
     }
@@ -143,17 +167,14 @@ const IndoorTracker = {
       this.atualizarInterface('Passo detectado, mas sem bússola/orientação válida. Verifique a permissão de orientação.');
       return;
     }
-    const headingMapa = (this.heading - this.headingOffset + 360) % 360;
-    const rad = headingMapa * Math.PI / 180;
-    const dx = Math.sin(rad) * this.comprimentoPasso;
-    const dz = -Math.cos(rad) * this.comprimentoPasso;
-    State.posicaoUsuario = {
-      x: Number((State.posicaoUsuario.x + dx).toFixed(3)),
-      z: Number((State.posicaoUsuario.z + dz).toFixed(3))
-    };
+    const base = this.estimativa || IndoorPositioning.criar(State.posicaoUsuario, 'manual');
+    const result = IndoorPositioning.aplicarPasso(base, this.heading, this.comprimentoPasso, this.headingOffset, agora);
+    if (!result.ok) { this.atualizarInterface(result.reason); return; }
+    this.estimativa = result.state;
+    State.posicaoUsuario = { x: result.state.x, z: result.state.z };
     this.ultimaAmostraPasso = agora;
-    this.passos += 1;
-    this.precisaoM = Math.min(12, this.precisaoM + 0.08);
+    this.passos = result.state.stepsSinceAnchor;
+    this.precisaoM = result.state.errorM;
     this.ultimaAtualizacao = agora;
     State.sincronizarAmbienteAtual();
     MinimapModule.renderExpandido();
@@ -175,6 +196,15 @@ const IndoorTracker = {
     this.atualizarInterface('Direção da planta calibrada. Gere novamente o QR Code para distribuir essa calibração aos outros celulares.');
   },
 
+  calibrarPassoComDistancia() {
+    const passos = Number(prompt('Quantos passos completos você contou desde o último QR/referência?', String(this.estimativa && this.estimativa.stepsSinceAnchor || this.passos || 0)));
+    const distancia = Number(prompt('Qual foi a distância REAL percorrida nesse trecho, em metros?', '10'));
+    const resultado = IndoorPositioning.calibrarComprimentoPasso(passos, distancia);
+    if (!resultado.ok) { alert(resultado.reason); return; }
+    this.comprimentoPasso = resultado.strideLength;
+    this.atualizarInterface('Passo calibrado pela distância medida: ' + this.comprimentoPasso.toFixed(3) + ' m.');
+  },
+
   recalibrarPasso() {
     const valor = Number(prompt('Comprimento médio do seu passo em metros (ex.: 0.65):', String(this.comprimentoPasso)));
     if (Number.isFinite(valor) && valor >= 0.3 && valor <= 1.2) {
@@ -191,6 +221,10 @@ const IndoorTracker = {
       : 'Sensores desligados');
     status.textContent = texto;
     status.dataset.active = this.ativo ? 'true' : 'false';
+    const quality = document.getElementById('indoor-position-quality');
+    if (quality) quality.textContent = this.estimativa
+      ? IndoorPositioning.resumo(this.estimativa) + ' · valor heurístico, não medição de precisão.'
+      : 'Aguardando QR do ambiente, QR de referência ou marcação manual.';
   }
 };
 

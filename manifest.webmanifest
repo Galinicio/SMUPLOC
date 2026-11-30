@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "SMUPLOC — Monitoramento e navegação indoor",
+  "short_name": "SMUPLOC",
+  "description": "Operação técnica, mapas e navegação indoor.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07192b",
+  "theme_color": "#045c94",
+  "icons": [
+    { "src": "/assets/pwa-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

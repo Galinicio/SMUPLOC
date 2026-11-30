@@ -22,15 +22,41 @@ const EnvironmentModule = {
     const atual = State.obterAmbienteAtual();
     if (!seletor || !atual) return;
     seletor.replaceChildren();
-    State.ambientes.forEach(ambiente => {
-      const option = document.createElement('option');
-      option.value = ambiente.id;
-      option.textContent = [ambiente.cliente, ambiente.unidade, ambiente.nome].filter(Boolean).join(' / ');
-      seletor.appendChild(option);
+
+    const grupos = typeof SpatialModel !== 'undefined'
+      ? SpatialModel.groupEnvironments(State.ambientes)
+      : [{ label: 'Ambientes cadastrados', environments: State.ambientes }];
+
+    grupos.forEach(grupo => {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = grupo.label || 'Edifício não identificado';
+      (grupo.environments || []).forEach(ambiente => {
+        const option = document.createElement('option');
+        option.value = ambiente.id;
+        const espacial = typeof SpatialModel !== 'undefined'
+          ? SpatialModel.normalizeEnvironment(ambiente, ambiente.spatial)
+          : null;
+        const pavimento = espacial ? espacial.floor.name : (ambiente.andar || 'Pavimento não identificado');
+        option.textContent = [pavimento, ambiente.setor, ambiente.nome].filter(Boolean).join(' · ');
+        optgroup.appendChild(option);
+      });
+      if (optgroup.children.length) seletor.appendChild(optgroup);
     });
+
     seletor.value = atual.id;
     const label = document.getElementById('ambiente-atual-label');
     if (label) label.textContent = atual.nome;
+
+    const resumo = document.getElementById('spatial-model-summary');
+    if (resumo && typeof SpatialModel !== 'undefined') {
+      const dados = SpatialModel.summary(atual);
+      const calibracao = dados.calibrated ? 'escala calibrada' : 'escala ainda não calibrada';
+      const nivel = Number.isFinite(dados.level) ? ' · nível ' + dados.level : '';
+      resumo.textContent = dados.site + ' / ' + dados.building + ' · ' + dados.floor + nivel +
+        ' · ' + dados.pixelsPerMeter.toFixed(2) + ' px/m (' + calibracao + ')' +
+        ' · ' + dados.spaces + ' espaço(s) · ' + dados.assets + ' ativo(s)';
+    }
+    if (typeof SpatialEditor !== 'undefined') SpatialEditor.renderizarLista();
   },
 
   selecionar(id) {
@@ -144,7 +170,9 @@ const EnvironmentModule = {
       formato: 'SMUPLOC_ENVIRONMENT',
       versao: 1,
       exportadoEm: new Date().toISOString(),
-      ambiente
+      ambiente,
+      navegacaoEdificio: typeof IndoorGraph !== 'undefined'
+        ? IndoorGraph.exportForBuilding(ambiente) : null
     };
     const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);

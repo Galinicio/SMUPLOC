@@ -15,6 +15,9 @@ const port = Number(process.env.PORT || 10000);
 const jwtSecret = process.env.JWT_SECRET;
 const databaseUrl = process.env.DATABASE_URL;
 const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(v => v.trim()).filter(Boolean);
+// Sincronização offline fica bloqueada até habilitação operacional e aprovação explícita do provedor de identidade.
+const offlineSyncEnabled = process.env.ENABLE_OFFLINE_SYNC === 'true' &&
+  process.env.SMUPLOC_SYNC_AUTH_APPROVED === 'true';
 if (process.env.NODE_ENV === 'production' && allowedOrigins.length === 0) throw new Error('CORS_ORIGINS deve listar a origem do frontend em produção.');
 
 if (!databaseUrl) throw new Error('DATABASE_URL não configurada.');
@@ -70,11 +73,52 @@ const assetSchema = z.object({
   metadata: z.record(z.string(), z.unknown()).optional().default({})
 });
 
+const offlineTaskPayloadSchema = z.object({
+  id: idSchema,
+  environmentId: idSchema,
+  title: z.string().trim().min(1).max(140),
+  notes: z.string().max(4000).optional().default(''),
+  status: z.enum(['open', 'in_progress', 'completed', 'cancelled']),
+  checklist: z.array(z.object({
+    id: z.string().trim().min(1).max(80),
+    label: z.string().trim().min(1).max(180),
+    done: z.boolean()
+  }).strict()).max(60),
+  createdAt: z.string().max(40),
+  updatedAt: z.string().max(40)
+}).strict();
+
+const offlineEventPayloadSchema = z.object({
+  id: idSchema,
+  environmentId: idSchema,
+  eventType: z.enum(['check-in', 'check-out']),
+  markerId: z.string().trim().min(1).max(160),
+  markerName: z.string().trim().min(1).max(180),
+  relatedEventId: z.string().trim().max(120).nullable().optional(),
+  timestamp: z.string().max(40)
+}).strict();
+
+const offlineOperationSchema = z.object({
+  operationId: z.string().uuid(),
+  entityType: z.enum(['maintenance-task', 'field-event']),
+  recordId: idSchema,
+  expectedVersion: z.number().int().min(0).max(1000000),
+  payload: z.record(z.string(), z.unknown())
+}).strict();
+
+const offlineSyncRequestSchema = z.object({
+  operations: z.array(offlineOperationSchema).min(1).max(20)
+}).strict();
+
 function auth(requiredRoles = []) {
   return (req, res, next) => {
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     try {
-      const payload = jwt.verify(token, jwtSecret);
+      const payload = jwt.verify(token, jwtSecret, {
+        issuer: 'smuploc-api',
+        audience: 'smuploc-client',
+        algorithms: ['HS256']
+      });
       if (!payload.sub || !payload.org || !payload.role) return res.status(401).json({ error: 'Token inválido.' });
       if (requiredRoles.length && !requiredRoles.includes(payload.role)) return res.status(403).json({ error: 'Permissão insuficiente.' });
       req.user = { id: payload.sub, organizationId: payload.org, role: payload.role };
@@ -113,11 +157,164 @@ app.post('/api/auth/login', loginLimiter, async (req, res, next) => {
       return res.status(401).json({ error: 'E-mail ou senha inválidos.' });
     }
     const token = jwt.sign({ org: user.organization_id, role: user.role }, jwtSecret, { subject: user.id, expiresIn: '8h', issuer: 'smuploc-api', audience: 'smuploc-client' });
-    res.json({ token, expiresIn: 28800, user: { id: user.id, email: user.email, name: user.display_name, role: user.role } });
+    res.json({ token, expiresIn: 28800, user: { id: user.id, organizationId: user.organization_id, email: user.email, name: user.display_name, role: user.role } });
   } catch (error) { next(error); }
 });
 
 app.get('/api/me', auth(), (req, res) => res.json({ user: req.user }));
+
+app.get('/api/offline/records', auth(), async (req, res, next) => {
+  if (!offlineSyncEnabled) return res.status(503).json({ error: 'Sincronização offline desabilitada até aprovação da autenticação institucional.' });
+  const environment = idSchema.safeParse(String(req.query.environmentId || ''));
+  if (!environment.success) return res.status(400).json({ error: 'Informe um ambiente válido.' });
+  try {
+    const exists = await pool.query(
+      'SELECT 1 FROM environments WHERE organization_id=$1 AND id=$2',
+      [req.user.organizationId, environment.data]
+    );
+    if (!exists.rowCount) return res.status(404).json({ error: 'Ambiente não encontrado nesta organização.' });
+    const result = await pool.query(
+      `SELECT entity_type AS "entityType", record_id AS "recordId", version, payload,
+       updated_at AS "updatedAt"
+       FROM offline_records
+       WHERE organization_id=$1 AND environment_id=$2
+       ORDER BY updated_at ASC LIMIT 1000`,
+      [req.user.organizationId, environment.data]
+    );
+    res.json({ items: result.rows });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/offline/sync', auth(['admin', 'technician']), async (req, res, next) => {
+  if (!offlineSyncEnabled) return res.status(503).json({ error: 'Sincronização offline desabilitada até aprovação da autenticação institucional.' });
+  const parsed = offlineSyncRequestSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Lote de sincronização inválido.', details: parsed.error.flatten() });
+
+  const normalized = [];
+  for (const operation of parsed.data.operations) {
+    const payloadSchema = operation.entityType === 'maintenance-task'
+      ? offlineTaskPayloadSchema : offlineEventPayloadSchema;
+    const validPayload = payloadSchema.safeParse(operation.payload);
+    if (!validPayload.success || validPayload.data.id !== operation.recordId) {
+      return res.status(400).json({ error: 'Conteúdo da operação offline inválido.', operationId: operation.operationId });
+    }
+    normalized.push({ ...operation, payload: validPayload.data });
+  }
+
+  const client = await pool.connect();
+  const results = [];
+  try {
+    for (const operation of normalized) {
+      await client.query('BEGIN');
+      try {
+        const previous = await client.query(
+          'SELECT result_json FROM offline_operations WHERE organization_id=$1 AND operation_id=$2',
+          [req.user.organizationId, operation.operationId]
+        );
+        if (previous.rowCount) {
+          const stored = previous.rows[0].result_json;
+          await client.query('COMMIT');
+          results.push({ ...stored, status: stored.status === 'accepted' ? 'duplicate' : stored.status });
+          continue;
+        }
+
+        const operationLockKey = req.user.organizationId + ':operation:' + operation.operationId;
+        const lockKey = req.user.organizationId + ':' + operation.entityType + ':' + operation.recordId;
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [operationLockKey]);
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey]);
+
+        // Reconsulta idempotência depois do lock para resolver duas requisições simultâneas com a mesma chave.
+        const duplicateAfterLock = await client.query(
+          'SELECT result_json FROM offline_operations WHERE organization_id=$1 AND operation_id=$2',
+          [req.user.organizationId, operation.operationId]
+        );
+        if (duplicateAfterLock.rowCount) {
+          const stored = duplicateAfterLock.rows[0].result_json;
+          await client.query('COMMIT');
+          results.push({ ...stored, status: stored.status === 'accepted' ? 'duplicate' : stored.status });
+          continue;
+        }
+
+        const environmentId = operation.payload.environmentId;
+        const environment = await client.query(
+          'SELECT 1 FROM environments WHERE organization_id=$1 AND id=$2',
+          [req.user.organizationId, environmentId]
+        );
+        if (!environment.rowCount) {
+          await client.query('ROLLBACK');
+          results.push({ operationId: operation.operationId, status: 'invalid-environment' });
+          continue;
+        }
+
+        if (operation.entityType === 'field-event' && operation.payload.eventType === 'check-out') {
+          const checkinLockKey = req.user.organizationId + ':checkin:' + String(operation.payload.relatedEventId || '');
+          await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [checkinLockKey]);
+          const related = await client.query(
+            `SELECT 1 FROM offline_records
+             WHERE organization_id=$1 AND entity_type='field-event' AND record_id=$2
+               AND environment_id=$3 AND payload->>'eventType'='check-in'`,
+            [req.user.organizationId, operation.payload.relatedEventId, environmentId]
+          );
+          const alreadyClosed = await client.query(
+            `SELECT 1 FROM offline_records
+             WHERE organization_id=$1 AND entity_type='field-event' AND environment_id=$2
+               AND payload->>'eventType'='check-out' AND payload->>'relatedEventId'=$3`,
+            [req.user.organizationId, environmentId, operation.payload.relatedEventId]
+          );
+          if (!related.rowCount || alreadyClosed.rowCount) {
+            await client.query('ROLLBACK');
+            results.push({ operationId: operation.operationId, status: 'invalid-checkin' });
+            continue;
+          }
+        }
+
+        const current = await client.query(
+          `SELECT version, payload FROM offline_records
+           WHERE organization_id=$1 AND entity_type=$2 AND record_id=$3 FOR UPDATE`,
+          [req.user.organizationId, operation.entityType, operation.recordId]
+        );
+        const currentVersion = current.rowCount ? Number(current.rows[0].version) : 0;
+        if (currentVersion !== operation.expectedVersion) {
+          const currentPayload = current.rowCount ? current.rows[0].payload : null;
+          await client.query('ROLLBACK');
+          results.push({
+            operationId: operation.operationId,
+            status: 'conflict',
+            serverVersion: currentVersion,
+            serverPayload: currentPayload
+          });
+          continue;
+        }
+
+        const nextVersion = currentVersion + 1;
+        await client.query(
+          `INSERT INTO offline_records
+           (organization_id, entity_type, record_id, environment_id, version, payload, updated_by)
+           VALUES ($1,$2,$3,$4,$5,$6,$7)
+           ON CONFLICT (organization_id, entity_type, record_id)
+           DO UPDATE SET environment_id=EXCLUDED.environment_id, version=EXCLUDED.version,
+             payload=EXCLUDED.payload, updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
+          [req.user.organizationId, operation.entityType, operation.recordId, environmentId,
+            nextVersion, JSON.stringify(operation.payload), req.user.id]
+        );
+        await audit(client, req.user, 'offline.' + operation.entityType + '.sync', operation.entityType,
+          operation.recordId, { operationId: operation.operationId, version: nextVersion });
+        const outcome = { operationId: operation.operationId, status: 'accepted', version: nextVersion };
+        await client.query(
+          'INSERT INTO offline_operations (organization_id, operation_id, entity_type, record_id, result_json) VALUES ($1,$2,$3,$4,$5)',
+          [req.user.organizationId, operation.operationId, operation.entityType, operation.recordId, JSON.stringify(outcome)]
+        );
+        await client.query('COMMIT');
+        results.push(outcome);
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      }
+    }
+    res.json({ results });
+  } catch (error) { next(error); }
+  finally { client.release(); }
+});
 
 app.get('/api/users', auth(['admin']), async (req, res, next) => {
   try {
