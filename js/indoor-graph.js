@@ -825,7 +825,13 @@ const IndoorGraph = (() => {
       toggle.textContent = edge.blocked ? "Liberar" : "Bloquear";
       toggle.disabled = !profileCanEdit();
       toggle.addEventListener("click", () => toggleBlocked(edge.id));
-      item.append(label, toggle);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "spatial-space-remove";
+      remove.textContent = "Excluir";
+      remove.disabled = !profileCanEdit();
+      remove.addEventListener("click", () => removeEdge(edge.id));
+      item.append(label, toggle, remove);
       list.appendChild(item);
     });
   }
@@ -891,6 +897,19 @@ const IndoorGraph = (() => {
       refresh();
     }
   }
+
+  function removeEdge(id) {
+    if (!profileCanEdit()) return;
+    const graph = graphFor(currentEnvironment());
+    const before = graph.edges.length;
+    graph.edges = graph.edges.filter(edge => edge.id !== id);
+    if (graph.edges.length === before) return;
+    if (saveGraph(graph)) {
+      setStatus("Conexão removida da rede.");
+      refresh();
+    }
+  }
+
 
   function setDestination(value) {
     destinoSelecionado = String(value || "");
