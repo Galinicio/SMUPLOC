@@ -54,7 +54,7 @@ const State = {
   },
 
   criarRegistroAmbiente(dados = {}) {
-    return {
+    const registro = {
       id: String(dados.id || this.gerarId()).slice(0, 120),
       nome: String(dados.nome || 'Novo ambiente').slice(0, 100),
       cliente: String(dados.cliente || '').slice(0, 100),
@@ -73,6 +73,11 @@ const State = {
         ? Number(dados.escala) : 22,
       atualizadoEm: dados.atualizadoEm || new Date().toISOString()
     };
+    if (typeof SpatialModel !== 'undefined') {
+      registro.spatial = SpatialModel.normalizeEnvironment(registro, dados.spatial);
+    }
+    return registro;
+
   },
 
   init() {
@@ -130,6 +135,9 @@ const State = {
     ambiente.planta = this.plantaImageBase64;
     ambiente.escala = (typeof MapearModule !== 'undefined' && MapearModule.escalaPxPorMetro) || ambiente.escala || 22;
     ambiente.atualizadoEm = new Date().toISOString();
+    if (typeof SpatialModel !== 'undefined') {
+      ambiente.spatial = SpatialModel.normalizeEnvironment(ambiente, ambiente.spatial);
+    }
     return this.salvarAmbientes();
   },
 
@@ -170,6 +178,7 @@ const State = {
       MinimapModule.renderExpandido();
     }
     if (typeof EnvironmentModule !== 'undefined') EnvironmentModule.atualizarSeletor();
+    if (typeof SpatialEditor !== 'undefined') SpatialEditor.renderizarLista();
     return true;
   },
 
