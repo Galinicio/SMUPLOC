@@ -8,6 +8,20 @@
 > - [~] Em andamento
 > - [!] Depende de validação, API, infraestrutura ou hardware
 
+## Revisão final de consistência — 2026-11-30
+
+> **Ordem de prevalência:** as decisões aprovadas e as seis fases do plano de piloto nesta seção prevalecem sobre notas históricas posteriores/anteriores do roadmap quando houver conflito. As seções técnicas antigas abaixo permanecem como inventário histórico de módulos e pendências, não como autorização para reativar fluxos de autenticação substituídos.
+
+- [x] Diferenciar as **4 frentes internas já entregues pela PR #34** das **6 fases/31 entregas** do plano de preparação do piloto.
+- [x] Manter separados mapa externo (unidades/endereço/geografia) e mapa indoor (prédio/andar/setor/ambiente/ativos), ligados pelo cadastro hierárquico.
+- [x] Manter o cadastro geográfico como inventário demonstrativo. Endereço público, local informado pelo usuário e cliente SMUP confirmado são estados distintos; somente validação autorizada permite marcar cliente confirmado.
+- [x] O total público de 98 unidades Sabin em Brasília é referência de catálogo a conferir, não prova de que os 98 endereços foram extraídos nem de que sejam clientes SMUP. A lista completa do DF e Entorno permanece tarefa da Fase 2.
+- [x] O módulo de manutenção é produto próprio, inspirado em fluxos operacionais conhecidos; não copiar interface/código proprietário nem presumir acesso à API do Neovero.
+- [x] O piloto pode usar dados locais e demonstrativos identificados. Operações compartilhadas entre técnicos exigem backend, banco e autenticação/autorização server-side; não prometer sincronização multiusuário enquanto isso não estiver implantado e testado.
+- [x] O serviço Render atual é Static Site. Preparar backend/banco é trabalho da Fase 5; publicar frontend estático não ativa endpoints de API nem sincronização.
+- [x] O SMUPLOC permanece read-only em relação aos sensores e centrais: nenhuma fase autoriza enviar comandos ou alterar configurações de hardware.
+- [x] O Redmi 15C é dispositivo-alvo de teste informado pelo usuário; compatibilidade só será considerada validada depois dos testes práticos da Fase 6.
+
 ## Plano de entrega do piloto apresentável — atualização 2026-11-30
 
 > Este plano organiza as próximas entregas para publicar um piloto utilizável sem depender da API oficial da SMUP. Ele complementa o roadmap técnico indoor já entregue na PR #34. As quatro etapas internas da PR #34 (inteligência espacial, navegação, localização assistida e PWA/offline) **não são** as mesmas seis fases de entrega do piloto descritas abaixo.
@@ -98,14 +112,15 @@ Esta trilha não bloqueia o desenvolvimento das seis fases acima, mas bloqueia a
 
 Objetivo: garantir que o fluxo atual seja confiável antes de ampliar as funcionalidades.
 
-### Autenticação, primeiro acesso e hierarquia
-- [x] Criar tela de login e primeiro acesso com e-mail autorizado, envio de código de verificação e contrato de API documentado.
-- [x] Remover seletor de perfil livre da interface; perfil passa a derivar da sessão autenticada.
-- [!] Login real, bootstrap de uso único, verificação do código enviado ao e-mail bootstrap, sessão segura e autorização server-side dependem da API HTTPS/PostgreSQL.
-- [!] Modo demonstração local é explicitamente não autenticado e somente perfil cliente; não usar com dados reais.
-- [ ] Implementar backend de bootstrap único, código de e-mail com hash/expiração/uso único, nome de usuário e troca obrigatória da credencial temporária. E-mail inicial autorizado configurado exclusivamente em `BOOTSTRAP_ADMIN_EMAIL` no servidor; não expor no frontend ou repositório.
-- [ ] Adicionar MFA administrativo, revogação de sessão, recuperação segura e testes de isolamento multi-organização.
+### Autenticação e primeiro acesso — decisão vigente
 
+- [x] Decisão vigente: usuários reais entram exclusivamente pelo bot oficial do Telegram da SMUP; não haverá login independente por e-mail/senha, cadastro público, bootstrap de administrador por e-mail ou seletor de perfil para usuários da operação.
+- [x] A SMUP é a fonte de verdade para identidade, cargo, hierarquia, organização e permissões. O SMUPLOC valida e aplica as permissões recebidas; não cria privilégios operacionais nem permite autoelevação.
+- [!] O fluxo real depende de documentação, autorização, URLs, credenciais e contrato oficial Telegram → SMUP → SMUPLOC.
+- [ ] Implementar a validação server-side do código/credencial temporária conforme o contrato oficial, incluindo state, issuer, audience, redirect, expiração e prevenção de replay; emitir sessão própria segura.
+- [ ] Aplicar autorização server-side em cada operação e testar isolamento entre organizações.
+- [ ] Se houver conta administrativa local para manutenção técnica do SMUPLOC, mantê-la separada dos usuários reais, restrita, auditada e protegida por MFA. Ela nunca será rota alternativa para técnicos ou clientes.
+- [x] Nota de compatibilidade documental: propostas antigas de login por e-mail, bootstrap por `BOOTSTRAP_ADMIN_EMAIL`, cadastro independente e papéis/organizações controlados pelo SMUPLOC estão supersedidas e não devem orientar novas implementações.
 
 ### Autenticação SMUP e acesso administrativo do SMUPLOC
 
