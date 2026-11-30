@@ -211,6 +211,7 @@ const MinimapModule = {
     ctx.clearRect(0, 0, w, h);
     this.desenharFundo(ctx, w, h, true);
     this.desenharCantos(ctx, escala, cx, cy, false);
+    if (typeof SpatialEditor !== 'undefined') SpatialEditor.desenhar(ctx, escala, cx, cy, false);
 
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
@@ -238,6 +239,7 @@ const MinimapModule = {
     ctx.clearRect(0, 0, w, h);
     this.desenharFundo(ctx, w, h, false);
     this.desenharCantos(ctx, escala, cx, cy, true);
+    if (typeof SpatialEditor !== 'undefined') SpatialEditor.desenhar(ctx, escala, cx, cy, true);
 
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
