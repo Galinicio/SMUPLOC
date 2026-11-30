@@ -46,5 +46,5 @@ Não colocar tokens, chaves privadas, senhas ou segredos no frontend.
 - Somente HTTPS em produção.
 - A sessão é mantida em `sessionStorage`, não em `localStorage`.
 - A integração está preparada, mas não funciona até que as URLs e o contrato backend acima sejam fornecidos/implementados pelo SMUP.
-- O protótipo atual só reconhece os perfis de interface já existentes (administrador, técnico e cliente). Perfis adicionais, como gestor, exigem mapear permissões específicas antes de liberar recursos; nunca devem ser convertidos automaticamente em administrador.
+- O protótipo reconhece administrador, gestor, técnico e cliente. O perfil gestor recebe uma interface-base sem privilégios administrativos locais; os recursos específicos devem ser liberados por permissões explícitas do SMUP. Perfis desconhecidos são bloqueados e nunca convertidos automaticamente em administrador.
 - O modo demonstração local permanece separado da autenticação oficial e não representa um usuário real.
