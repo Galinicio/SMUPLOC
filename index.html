@@ -156,6 +156,40 @@
       <button type="button" onclick="EnvironmentModule.exportar()">Exportar cadastro</button>
       <label class="btn-importar-ambiente">Importar cadastro<input id="input-importar-ambiente" type="file" accept="application/json,.json" hidden></label>
       <div id="ambiente-atual-label" aria-live="polite"></div>
+      <p id="spatial-model-summary" class="spatial-model-summary" aria-live="polite"></p>
+      <section id="spatial-editor-panel" class="spatial-editor" aria-labelledby="spatial-editor-title">
+        <div class="spatial-editor-heading">
+          <strong id="spatial-editor-title">Estrutura espacial do pavimento</strong>
+          <span>Cadastre salas e corredores como áreas; portas, elevadores, escadas e rampas como pontos.</span>
+        </div>
+        <div class="spatial-editor-fields">
+          <div>
+            <label for="spatial-space-type">Tipo de espaço</label>
+            <select id="spatial-space-type">
+              <option value="room">Sala / ambiente (área)</option>
+              <option value="corridor">Corredor (área)</option>
+              <option value="area">Área geral</option>
+              <option value="restricted">Área restrita</option>
+              <option value="door">Porta / passagem (ponto)</option>
+              <option value="elevator">Elevador (ponto)</option>
+              <option value="stair">Escada (ponto)</option>
+              <option value="ramp">Rampa (ponto)</option>
+              <option value="other">Outro (área)</option>
+            </select>
+          </div>
+          <div>
+            <label for="spatial-space-name">Nome</label>
+            <input id="spatial-space-name" type="text" maxlength="100" placeholder="Ex.: Corredor da UTI">
+          </div>
+        </div>
+        <div class="spatial-editor-actions">
+          <button type="button" onclick="SpatialEditor.iniciar()">Marcar no mapa</button>
+          <button type="button" onclick="SpatialEditor.concluir()">Concluir área</button>
+          <button type="button" onclick="SpatialEditor.cancelar()">Cancelar</button>
+        </div>
+        <p id="spatial-editor-status" role="status" aria-live="polite">Selecione o tipo e o nome de um espaço para começar.</p>
+        <ul id="spatial-space-list" class="spatial-space-list" aria-label="Espaços cadastrados"></ul>
+      </section>
       <div id="ambiente-qr-area" hidden></div>
       <p class="aviso-sincronizacao">Modo local: os dados ficam neste dispositivo. Para compartilhar, exporte e importe o cadastro. A sincronização pela API própria do SMUPLOC só será ativada depois da publicação e dos testes do servidor. A API oficial SMUP não está integrada.</p>
     </section></details>
@@ -296,6 +330,7 @@
   <!-- Scripts Modulares -->
   <script src="js/api-client.js"></script>
   <script src="js/auth-ui.js"></script>
+  <script src="js/spatial-model.js"></script>
   <script src="js/state.js"></script>
   <script src="js/environments.js"></script>
   <script src="js/equipments.js"></script>
@@ -308,6 +343,7 @@
   <script src="js/indoor-tracker.js"></script>
   <script src="js/spatial-anchors.js"></script>
   <script src="js/indoor-routing.js"></script>
+  <script src="js/spatial-editor.js"></script>
   <script src="js/ar-capabilities.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="js/external-map.js"></script>
