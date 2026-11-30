@@ -204,6 +204,7 @@ const ScannerModule = {
         status.dataset.active = 'false';
       }
     }
+    if (typeof IndoorGraph !== 'undefined') IndoorGraph.refresh();
   },
 
   marcarMinhaPosicao() {
