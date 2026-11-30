@@ -88,7 +88,7 @@ const AuthUI = {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.token || !data.user) throw new Error(data.error || 'O SMUP não confirmou a autenticação.');
       const role = String(data.user.role || data.user.perfil || '').toLowerCase();
-      const roleMap = { admin: 'admin', administrador: 'admin', technician: 'tecnico', tecnico: 'tecnico', client: 'cliente', cliente: 'cliente' };
+      const roleMap = { admin: 'admin', administrador: 'admin', manager: 'gestor', gestor: 'gestor', technician: 'tecnico', tecnico: 'tecnico', client: 'cliente', cliente: 'cliente' };
       if (!roleMap[role]) throw new Error('O SMUP autenticou a conta, mas retornou um perfil ainda não reconhecido pelo SMUPLOC.');
       sessionStorage.setItem('smuploc_api_token', data.token);
       if (window.SmupLocApi) {
@@ -110,7 +110,7 @@ const AuthUI = {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.user) throw new Error('Sessão expirada.');
       const role = String(data.user.role || data.user.perfil || '').toLowerCase();
-      if (!['admin','administrador','technician','tecnico','client','cliente'].includes(role)) throw new Error('Perfil não reconhecido.');
+      if (!['admin','administrador','manager','gestor','technician','tecnico','client','cliente'].includes(role)) throw new Error('Perfil não reconhecido.');
       if (window.SmupLocApi) { SmupLocApi.token = token; SmupLocApi.baseUrl = String(base).replace(/\/+$/, ''); }
       this.ativarSessao({ ...data.user, role, permissions: data.permissions || data.user.permissions || [], hierarchy: data.hierarchy || data.user.hierarchy || null }, false);
     } catch (_) {
@@ -128,7 +128,7 @@ const AuthUI = {
     this.modoLocal = local;
     document.body.classList.toggle('smuploc-demo-session', !!local);
     const role = String(usuario.role || '').toLowerCase();
-    const papel = local ? 'cliente' : ({ admin: 'admin', administrador: 'admin', technician: 'tecnico', tecnico: 'tecnico', client: 'cliente', cliente: 'cliente' }[role]);
+    const papel = local ? 'cliente' : ({ admin: 'admin', administrador: 'admin', manager: 'gestor', gestor: 'gestor', technician: 'tecnico', tecnico: 'tecnico', client: 'cliente', cliente: 'cliente' }[role]);
     if (!papel) return this.mensagem('Perfil não autorizado ou não reconhecido. Solicite ao gestor do SMUP a revisão do seu acesso.', true);
     if (window.State) State.setPerfil(papel);
     document.getElementById('auth-gate').hidden = true;
