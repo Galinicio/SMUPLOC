@@ -137,6 +137,12 @@
     }
   }
 
+  function registrarAcaoDetectada(mensagem) {
+    painel.querySelector('#smuploc-test-feedback').textContent = mensagem;
+    painel.querySelector('#smuploc-test-confirm').hidden = false;
+    painel.querySelector('#smuploc-test-next').disabled = true;
+  }
+
   function concluirEtapa(status, mensagem) {
     const etapa = etapas[indiceAtual];
     progresso[etapa.id] = { status, updatedAt: new Date().toISOString() };
@@ -214,20 +220,20 @@
       const etapa = etapas[indiceAtual];
       if (!painel || painel.hidden || !etapa || etapa.manual || etapa.evento !== 'click') return;
       const clicado = evento.target.closest(etapa.seletor);
-      if (clicado) concluirEtapa('concluido', 'Ação reconhecida. Confira o resultado visual antes de avançar.');
+      if (clicado) registrarAcaoDetectada('Ação reconhecida. Confira o resultado visual e clique em “Concluir etapa”.');
     }, true);
     document.addEventListener('input', evento => {
       const etapa = etapas[indiceAtual];
       if (!painel || painel.hidden || !etapa || etapa.evento !== 'input') return;
       if (evento.target.matches(etapa.seletor) && String(evento.target.value || '').trim()) {
-        concluirEtapa('concluido', 'Entrada de texto reconhecida. Confira o resultado na tela.');
+        registrarAcaoDetectada('Texto reconhecido. Confira o resultado na tela e clique em “Concluir etapa”.');
       }
     }, true);
     document.addEventListener('submit', evento => {
       const etapa = etapas[indiceAtual];
       if (!painel || painel.hidden || !etapa || etapa.evento !== 'submit') return;
       if (evento.target.matches(etapa.seletor)) {
-        concluirEtapa('concluido', 'Envio do formulário reconhecido. Confira se a tarefa apareceu na lista.');
+        registrarAcaoDetectada('Envio reconhecido. Confira se a tarefa apareceu na lista e clique em “Concluir etapa”.');
       }
     }, true);
   }
