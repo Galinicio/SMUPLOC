@@ -218,13 +218,14 @@ const State = {
   },
 
   setPerfil(novoPerfil) {
-    const perfisPermitidos = ['admin', 'tecnico', 'cliente'];
+    const perfisPermitidos = ['admin', 'gestor', 'tecnico', 'cliente'];
     this.perfilAtual = perfisPermitidos.includes(novoPerfil) ? novoPerfil : 'cliente';
     const textoModo = document.getElementById('texto-modo-perfil');
     const controlesAdmin = document.getElementById('controles-admin');
     const seletor = document.getElementById('perfil-select');
     const nomes = {
-      admin: 'ADMINISTRADOR (LOCAL)',
+      admin: 'ADMINISTRADOR',
+      gestor: 'GESTOR SMUP',
       tecnico: 'TÉCNICO',
       cliente: 'CLIENTE (LEITURA)'
     };
