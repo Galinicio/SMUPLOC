@@ -83,3 +83,22 @@ Qualquer nova dependência deve ser justificada por benefício, tamanho, manuten
 - protótipo/experimental;
 - preparada para integração;
 - pendente.
+
+---
+
+## Atualização de implementação — Etapa 1 (PR #34)
+
+A branch `docs/indoor-roadmap-context` agora contém a primeira entrega executável da Etapa 1:
+
+- `js/spatial-model.js`: modelo normalizado local para edifício, pavimento, coordenadas X/Z, calibração e geometrias.
+- `js/spatial-editor.js`: editor de polígonos para salas/corredores/áreas e marcadores para portas/elevadores/escadas/rampas.
+- `js/state.js` e `js/environments.js`: compatibilidade com registros locais existentes e agrupamento por edifício/pavimento.
+- `js/minimap.js`, `js/app.js` e `js/mapear.js`: desenho, captura dos pontos e registro da calibração.
+- `index.html` e `css/styles.css`: interface do editor espacial.
+- `server/tests/spatial-model.test.js`: testes do modelo, migração e renderização.
+
+**Validação automatizada:** GitHub Actions executou `npm run check` com 29 testes aprovados e nenhuma falha no commit desta revisão.
+
+**Ainda não validado:** comportamento visual e de toque em aparelhos Android/iOS reais; organização por identificadores oficiais da SMUP; integração multiusuário/API; conversão automática de planta em geometrias. Os dados desta etapa continuam locais ao dispositivo.
+
+**Estado das próximas etapas:** Etapa 2 (grafo de caminhos e rotas entre pavimentos), Etapa 3 (localização assistida com âncoras) e Etapa 4 (PWA, offline e operação) permanecem pendentes. A navegação A* antiga continua disponível e não deve ser confundida com roteamento por grafo.
