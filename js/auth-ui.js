@@ -18,13 +18,17 @@ const AuthUI = {
     const gate = document.getElementById('auth-gate');
     if (!gate) return;
     document.getElementById('auth-smup-login')?.addEventListener('click', () => this.entrarComSmup());
-    document.getElementById('auth-local-demo')?.addEventListener('click', () => this.entrarLocal());
+    const config = window.SMUPLOC_CONFIG || {};
+    const demoButton = document.getElementById('auth-local-demo');
+    if (demoButton) {
+      demoButton.hidden = config.allowLocalDemo !== true;
+      if (config.allowLocalDemo === true) demoButton.addEventListener('click', () => this.entrarLocal());
+    }
     document.getElementById('auth-logout')?.addEventListener('click', () => this.sair());
     this.alternar('login');
     gate.hidden = false;
     document.body.classList.add('auth-locked');
     this.processarRetornoSmup();
-    const config = window.SMUPLOC_CONFIG || {};
     const status = document.getElementById('auth-api-status');
     if (status) status.textContent = config.smupLoginUrl && config.smupApiBaseUrl
       ? 'Autenticação SMUP preparada'
@@ -47,18 +51,26 @@ const AuthUI = {
       return this.mensagem('A integração oficial ainda aguarda a URL de autenticação do SMUP e a URL da API de troca de código. Nenhuma credencial foi solicitada ou armazenada.', true);
     }
     try {
-      const state = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
+      if (!window.isSecureContext && !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) throw new Error('A autenticação exige uma conexão segura.');
+      if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') throw new Error('Este navegador não oferece geração criptográfica segura.');
+      const bytes = new Uint8Array(32);
+      window.crypto.getRandomValues(bytes);
+      const state = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
       sessionStorage.setItem('smuploc_smup_oauth_state', state);
       const retorno = new URL(window.location.href);
       retorno.search = '';
       retorno.hash = '';
       const destino = new URL(config.smupLoginUrl);
+      const apiUrl = new URL(config.smupApiBaseUrl);
+      const localHosts = ['localhost', '127.0.0.1', '[::1]'];
+      if (destino.protocol !== 'https:' && !(destino.protocol === 'http:' && localHosts.includes(destino.hostname))) throw new Error('A URL de autenticação do SMUP deve usar HTTPS.');
+      if (apiUrl.protocol !== 'https:' && !(apiUrl.protocol === 'http:' && localHosts.includes(apiUrl.hostname))) throw new Error('A API de autenticação deve usar HTTPS.');
       destino.searchParams.set('client', 'smuploc');
       destino.searchParams.set('redirect_uri', retorno.toString());
       destino.searchParams.set('state', state);
       window.location.assign(destino.toString());
-    } catch (_) {
-      this.mensagem('Não foi possível iniciar a autenticação do SMUP. Verifique a configuração da integração.', true);
+    } catch (error) {
+      this.mensagem(error.message || 'Não foi possível iniciar a autenticação do SMUP. Verifique a configuração da integração.', true);
     }
   },
 
@@ -119,6 +131,9 @@ const AuthUI = {
   },
 
   entrarLocal() {
+    if ((window.SMUPLOC_CONFIG || {}).allowLocalDemo !== true) {
+      return this.mensagem('A demonstração local está desabilitada neste ambiente. Entre pelo fluxo oficial do SMUP/Telegram.', true);
+    }
     this.modoLocal = true;
     this.ativarSessao({ name: 'Demonstração local', role: 'client', permissions: [] }, true);
   },
