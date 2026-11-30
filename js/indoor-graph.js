@@ -726,7 +726,9 @@ const IndoorGraph = (() => {
       const node = result.legs[index].nodes[result.legs[index].nodes.length - 1];
       const group = groups.get(nodeId);
       const item = document.createElement("li");
-      item.textContent = (group ? group.labels.join(" + ") : node.name) + " · " + node.floorName;
+      const distance = group && Number.isFinite(group.horizontalDistance)
+        ? " · " + group.horizontalDistance.toFixed(1) + " m horizontais" : "";
+      item.textContent = (group ? group.labels.join(" + ") : node.name) + " · " + node.floorName + distance;
       list.appendChild(item);
     });
     if (result.unreachable.length) {
