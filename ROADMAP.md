@@ -8,29 +8,132 @@
 > - [~] Em andamento
 > - [!] Depende de validação, API, infraestrutura ou hardware
 
+## Revisão final de consistência — 2026-11-30
+
+> **Ordem de prevalência:** as decisões aprovadas e as seis fases do plano de piloto nesta seção prevalecem sobre notas históricas posteriores/anteriores do roadmap quando houver conflito. As seções técnicas antigas abaixo permanecem como inventário histórico de módulos e pendências, não como autorização para reativar fluxos de autenticação substituídos.
+
+- [x] Diferenciar as **4 frentes internas já entregues pela PR #34** das **6 fases/31 entregas** do plano de preparação do piloto.
+- [x] Manter separados mapa externo (unidades/endereço/geografia) e mapa indoor (prédio/andar/setor/ambiente/ativos), ligados pelo cadastro hierárquico.
+- [x] Manter o cadastro geográfico como inventário demonstrativo. Endereço público, local informado pelo usuário e cliente SMUP confirmado são estados distintos; somente validação autorizada permite marcar cliente confirmado.
+- [x] O total público de 98 unidades Sabin em Brasília é referência de catálogo a conferir, não prova de que os 98 endereços foram extraídos nem de que sejam clientes SMUP. A lista completa do DF e Entorno permanece tarefa da Fase 2.
+- [x] O módulo de manutenção é produto próprio, inspirado em fluxos operacionais conhecidos; não copiar interface/código proprietário nem presumir acesso à API do Neovero.
+- [x] O piloto pode usar dados locais e demonstrativos identificados. Operações compartilhadas entre técnicos exigem backend, banco e autenticação/autorização server-side; não prometer sincronização multiusuário enquanto isso não estiver implantado e testado.
+- [x] O serviço Render atual é Static Site. Preparar backend/banco é trabalho da Fase 5; publicar frontend estático não ativa endpoints de API nem sincronização.
+- [x] O SMUPLOC permanece read-only em relação aos sensores e centrais: nenhuma fase autoriza enviar comandos ou alterar configurações de hardware.
+- [x] O Redmi 15C é dispositivo-alvo de teste informado pelo usuário; compatibilidade só será considerada validada depois dos testes práticos da Fase 6.
+
+## Plano de entrega do piloto apresentável — atualização 2026-11-30
+
+> Este plano organiza as próximas entregas para publicar um piloto utilizável sem depender da API oficial da SMUP. Ele complementa o roadmap técnico indoor já entregue na PR #34. As quatro etapas internas da PR #34 (inteligência espacial, navegação, localização assistida e PWA/offline) **não são** as mesmas seis fases de entrega do piloto descritas abaixo.
+>
+> **Meta:** apresentar um SMUPLOC funcional com dados demonstrativos identificados, gestão técnica, inventário geográfico e arquitetura preparada para integrações oficiais, sem afirmar que dados simulados são reais ou que locais mapeados são clientes confirmados.
+
+### Decisões aprovadas e regras de escopo
+
+- [x] Manter a PR #34 como base mesclada na `main`; validar em aparelhos e navegadores reais antes de considerar a experiência de campo aceita.
+- [x] Manter a PR #33 aberta/em espera. Não mesclar nem publicar como autenticação pronta enquanto não houver contrato, URLs, autorização e fluxo oficial Telegram → SMUP → SMUPLOC.
+- [x] Usuários reais devem iniciar o acesso exclusivamente pelo bot oficial do Telegram da SMUP. A SMUP é a fonte de verdade para identidade, cargo, hierarquia, organização e permissões; o SMUPLOC não permite seleção livre de perfil ou autoelevação. Acesso administrativo local, se mantido para manutenção, é separado e restrito.
+- [x] Preservar a hierarquia espacial: Cliente → Unidade → Prédio → Andar → Setor → Ambiente.
+- [x] Fluxo espacial aprovado: mapa externo → clientes/unidades próximos → seleção manual quando necessário → leitura obrigatória do QR Marco Zero → mapa indoor → busca de ativos/equipamentos. O QR identifica local/âncora; não autentica o usuário nem substitui dados operacionais da API.
+- [x] Considerar a UC HYB como possível SMUPLOC Anchor quando exibir o QR identificador previsto; coordenadas e dados mutáveis devem vir do cadastro/API. Não usar senha de Wi-Fi como identificador individual nem expor segredo.
+- [x] Reconhecimento de QR local não prova que um equipamento inexiste na SMUP: antes da API, ausência no inventário local significa apenas "ainda não vinculado localmente". Cadastro definitivo exige identificador individual confiável e confirmação.
+- [x] Desenvolver um módulo próprio de gestão de manutenção inspirado nos fluxos operacionais conhecidos de sistemas como Neovero, sem copiar código, interface proprietária ou presumir integração. Uma eventual integração com Neovero depende de autorização e API/contrato disponibilizados pelos responsáveis.
+- [x] Teste prático do piloto será feito pelo usuário em ambiente doméstico e no celular Redmi 15C; esses testes permanecem pendentes até serem executados e relatados.
+- [x] Incluir no inventário geográfico demonstrativo os oito grupos informados: Oncoclínicas; Rede Sabin; Rede D'Or; Aeroporto Internacional de Brasília; unidades Coco Bambu no DF; HCB; HUB; laboratório da Polícia Federal.
+- [x] Para o Sabin, levantar todas as unidades publicamente listadas no DF e no Entorno. O catálogo público consultado informa 98 unidades em Brasília, mas o número não deve ser tratado como lista já extraída nem como quantidade de clientes SMUP.
+- [x] Separar em cada local: existência/endereço público, origem da informação, status de validação geográfica e vínculo com a SMUP. Usar rótulos como "mapeado publicamente", "informado pelo usuário — validar" e "cliente SMUP confirmado". Não transformar automaticamente todos os pontos em clientes confirmados.
+- [x] Dados de sensores, alertas, históricos e produtividade usados na demonstração serão fictícios/simulados e identificados claramente. O SMUPLOC permanece somente leitura em relação a sensores e centrais: não envia comandos nem altera configurações de hardware.
+
+### Fases de execução para o piloto — 6 fases / 31 entregas
+
+#### Fase 1 — Auditoria e estabilização da base (5 entregas)
+- [ ] 1.1 Auditar a `main` após o merge da PR #34 e comparar implementação, documentação e estado publicado.
+- [ ] 1.2 Inventariar módulos existentes, testes, limitações conhecidas e funcionalidades que ainda são apenas preparação.
+- [ ] 1.3 Executar testes automatizados e ampliar regressão para QR, ficha, mapa, espaços, grafo, PWA e persistência.
+- [ ] 1.4 Validar em navegador real os fluxos principais, estados vazios, erros e permissões de câmera/localização.
+- [ ] 1.5 Corrigir bloqueadores de estabilidade antes de ampliar funcionalidades.
+
+#### Fase 2 — Inventário geográfico e demonstração de locais (6 entregas)
+- [ ] 2.1 Consolidar o modelo Cliente → Unidade → Prédio → Andar → Setor → Ambiente e o cadastro de locais externos.
+- [ ] 2.2 Implementar/validar mapa externo com busca, proximidade, seleção manual e transição controlada para o ambiente indoor.
+- [ ] 2.3 Preparar registros de referência para os oito grupos: Oncoclínicas, Sabin, Rede D'Or, Aeroporto de Brasília, Coco Bambu, HCB, HUB e laboratório da Polícia Federal.
+- [ ] 2.4 Levantar o catálogo oficial completo do Sabin no DF e no Entorno, incluindo a extração individual dos endereços; usar o número público de 98 unidades em Brasília apenas como referência a conferir.
+- [ ] 2.5 Geocodificar, deduplicar e classificar cada local por cidade/região, fonte e estado de validação; não inventar endereços ausentes.
+- [ ] 2.6 Aplicar o fluxo do QR Marco Zero e distinguir local mapeado, local informado como atendido e cliente SMUP confirmado. A lista de pontos é demonstrativa até validação interna.
+
+#### Fase 3 — Gestão técnica e manutenção (6 entregas)
+- [ ] 3.1 Criar cadastro de ativos/equipamentos com identificador estável, categoria, fabricante/modelo, documentos e vínculo espacial.
+- [ ] 3.2 Criar ordens de serviço com abertura, tipo, descrição, ativo/local, prioridade, responsável, prazo, status e encerramento.
+- [ ] 3.3 Criar planos e agenda de manutenção preventiva, periodicidade, vencimentos e alertas.
+- [ ] 3.4 Criar checklists configuráveis por tipo de serviço/equipamento, com itens obrigatórios, resultado, observação e assinatura/identificação do executor conforme permissões.
+- [ ] 3.5 Criar fluxo de atribuição e acompanhamento: fila, responsável, prioridade, prazo/SLA, estados, comentários e histórico de alterações.
+- [ ] 3.6 Anexar fotos, evidências e documentos; gerar histórico por ativo/ordem de serviço e relatórios operacionais. Preservar armazenamento local/offline no piloto e preparar sincronização futura.
+
+#### Fase 4 — Dashboard e demonstração IoT (4 entregas)
+- [ ] 4.1 Criar conjunto de dados demonstrativos coerente e claramente marcado como fictício.
+- [ ] 4.2 Montar dashboard com temperatura, umidade, estado de sensores/centrais, conectividade e indicadores operacionais pertinentes.
+- [ ] 4.3 Implementar gráficos históricos, alertas simulados, filtros por cliente/unidade/setor e estados sem dados.
+- [ ] 4.4 Ligar os cartões e gráficos aos detalhes do ativo e à sua localização no mapa, sempre em modo somente leitura e sem comandos ao hardware.
+
+#### Fase 5 — Preparação técnica para API e infraestrutura (5 entregas)
+- [ ] 5.1 Separar fontes demonstrativas, armazenamento local e futuras fontes remotas por adaptadores/contratos estáveis; padronizar IDs, modelos e versionamento.
+- [ ] 5.2 Revisar e preparar backend e banco de dados para operações compartilhadas; o código existente não equivale a serviço implantado. Definir serviços Render, variáveis, segredos, backups e ambientes.
+- [ ] 5.3 Preparar sincronização offline/online com fila, idempotência, versionamento, resolução de conflitos e recuperação após falha; manter sincronização remota desativada até infraestrutura e testes estarem prontos.
+- [ ] 5.4 Preparar adaptador de autenticação para o fluxo oficial Telegram → SMUP → SMUPLOC sem inventar protocolo; aguardar documentação, credenciais, autorização e contrato real.
+- [ ] 5.5 Implementar/testar isolamento por organização, autorização server-side, auditoria, validação, rate limiting, proteção de sessão, gestão de segredos e política de retenção de evidências.
+
+#### Fase 6 — Aceite, testes de campo e apresentação (5 entregas)
+- [ ] 6.1 Executar teste do usuário em casa e no Redmi 15C: responsividade, toque, câmera, leitura QR, instalação/abertura PWA e permissões.
+- [ ] 6.2 Testar em desktop e Android os fluxos de mapa externo/indoor, ficha, navegação, ordem de serviço, checklist e dashboard.
+- [ ] 6.3 Testar offline, fechamento/reabertura, exportação/importação e reconexão; verificar que nenhum dado pendente seja perdido ou apresentado como sincronizado sem confirmação.
+- [ ] 6.4 Montar roteiro de demonstração ponta a ponta: selecionar local → ler Marco Zero → localizar ativo → abrir/realizar ordem de serviço → registrar checklist/evidência → consultar dashboard/relatório.
+- [ ] 6.5 Corrigir achados, documentar limitações, definir critérios de aceite e publicar a versão de apresentação após validação. Deploy não significa integração oficial nem aceite de campo.
+
+### Trilha separada — itens que só podem ser concluídos com API/contrato oficial
+
+Esta trilha não bloqueia o desenvolvimento das seis fases acima, mas bloqueia a ativação de funcionalidades reais integradas:
+- [!] Autenticação de usuários reais pelo bot oficial do Telegram, incluindo troca/verificação do código, validação de origem, expiração, replay, issuer/audience/redirect e emissão de sessão segura pelo backend.
+- [!] Obtenção de identidade, cargo, hierarquia, organização e permissões reais a partir da SMUP; mapear permissões com a equipe responsável.
+- [!] Leitura de cadastro e telemetria reais (clientes, unidades, prédios, ativos, sensores, centrais, leituras, alarmes e histórico) conforme endpoints autorizados.
+- [!] Sincronização compartilhada de ordens, checklists, ocorrências e evidências, se a SMUP aprovar esses fluxos e disponibilizar contrato/API. Até lá, os registros do piloto são locais ou demonstrativos.
+- [!] Integração com Neovero somente se a empresa responsável disponibilizar API/contrato e autorização. O módulo próprio de manutenção pode ser desenvolvido sem isso.
+
+### Contagem e regra de conclusão
+- **6 fases de execução**, com **31 entregas/subetapas**: 5 + 6 + 6 + 4 + 5 + 5.
+- **8 grupos de locais** no inventário geográfico inicial.
+- **1 alvo de teste mobile informado:** Redmi 15C, além de desktop/navegadores.
+- **1 trilha separada de dependências externas/API**, com 5 itens acima.
+- Nenhuma fase será marcada como concluída apenas por código escrito: exige testes e critérios de aceite correspondentes.
+- As quatro etapas internas entregues pela PR #34 permanecem registradas como implementação indoor já mesclada; a validação de campo e os limites descritos na PR continuam pendentes.
+
+---
+
 ## 1. Agora — estabilização e validação
 
 Objetivo: garantir que o fluxo atual seja confiável antes de ampliar as funcionalidades.
 
-### Autenticação, primeiro acesso e hierarquia
-- [x] Criar tela de login e primeiro acesso com e-mail autorizado, envio de código de verificação e contrato de API documentado.
-- [x] Remover seletor de perfil livre da interface; perfil passa a derivar da sessão autenticada.
-- [!] Login real, bootstrap de uso único, verificação do código enviado ao e-mail bootstrap, sessão segura e autorização server-side dependem da API HTTPS/PostgreSQL.
-- [!] Modo demonstração local é explicitamente não autenticado e somente perfil cliente; não usar com dados reais.
-- [ ] Implementar backend de bootstrap único, código de e-mail com hash/expiração/uso único, nome de usuário e troca obrigatória da credencial temporária. E-mail inicial autorizado configurado exclusivamente em `BOOTSTRAP_ADMIN_EMAIL` no servidor; não expor no frontend ou repositório.
-- [ ] Adicionar MFA administrativo, revogação de sessão, recuperação segura e testes de isolamento multi-organização.
+### Autenticação e primeiro acesso — decisão vigente
 
+- [x] Decisão vigente: usuários reais entram exclusivamente pelo bot oficial do Telegram da SMUP; não haverá login independente por e-mail/senha, cadastro público, bootstrap de administrador por e-mail ou seletor de perfil para usuários da operação.
+- [x] A SMUP é a fonte de verdade para identidade, cargo, hierarquia, organização e permissões. O SMUPLOC valida e aplica as permissões recebidas; não cria privilégios operacionais nem permite autoelevação.
+- [!] O fluxo real depende de documentação, autorização, URLs, credenciais e contrato oficial Telegram → SMUP → SMUPLOC.
+- [ ] Implementar a validação server-side do código/credencial temporária conforme o contrato oficial, incluindo state, issuer, audience, redirect, expiração e prevenção de replay; emitir sessão própria segura.
+- [ ] Aplicar autorização server-side em cada operação e testar isolamento entre organizações.
+- [ ] Se houver conta administrativa local para manutenção técnica do SMUPLOC, mantê-la separada dos usuários reais, restrita, auditada e protegida por MFA. Ela nunca será rota alternativa para técnicos ou clientes.
+- [x] Nota de compatibilidade documental: propostas antigas de login por e-mail, bootstrap por `BOOTSTRAP_ADMIN_EMAIL`, cadastro independente e papéis/organizações controlados pelo SMUPLOC estão supersedidas e não devem orientar novas implementações.
 
 ### Autenticação SMUP e acesso administrativo do SMUPLOC
-- [x] Definir a separação: usuários comuns autenticados integralmente pelo fluxo oficial da SMUP (e-mail, telefone e token SMS); conta administrativa local exclusiva para manutenção do SMUPLOC.
-- [x] Definir que o SMUPLOC não envia SMS, não valida token SMS e não cria senha local para usuários comuns.
-- [x] Definir que a autenticação confirmada pela SMUP será consumida pelo backend SMUPLOC por integração oficial e verificável; papéis e organizações continuam controlados pelo SMUPLOC.
-- [~] Preparar a arquitetura com adaptador de identidade SMUP independente do protocolo, sem presumir OIDC/OAuth/API/webhook ainda não documentado.
-- [!] Obter da SMUP a documentação, autorização e contrato técnico oficial para integrar o fluxo de autenticação existente.
-- [ ] Implementar o adaptador e a troca segura de identidade conforme o contrato real disponibilizado pela SMUP.
-- [ ] Vincular/provisionar contas SMUP às contas e organizações locais com regras aprovadas, sem conceder privilégios automaticamente.
-- [ ] Testar assinatura/origem, expiração, replay, sessão, conta não vinculada, usuário desativado e isolamento entre organizações.
-- [ ] Manter e testar o login local administrativo separado, com MFA, auditoria e permissões restritas à manutenção.
+
+- [x] Decisão de produto: usuários reais entram exclusivamente pelo bot oficial do Telegram da SMUP; não haverá login independente por e-mail/senha, cadastro público ou seletor de perfil.
+- [x] A SMUP é a fonte de verdade para identidade, cargo, hierarquia, organização e permissões. O SMUPLOC consome e aplica essas informações; não permite autoelevação nem escolha manual de privilégios.
+- [x] O bot/fluxo oficial da SMUP realiza a validação de identidade e o mecanismo de token/código definido pela empresa; o SMUPLOC não substitui nem simula essa autenticação.
+- [~] PR #33 prepara parte da arquitetura e interface do fluxo, mas permanece aberta/em espera e não está aprovada para merge/publicação como autenticação funcional.
+- [!] Obter documentação, URLs, credenciais, autorização e contrato técnico oficial do fluxo Telegram → SMUP → SMUPLOC.
+- [ ] Implementar no backend a validação do código temporário diretamente com a SMUP, incluindo state, issuer, audience, redirect, expiração e prevenção de replay; emitir sessão própria segura.
+- [ ] Aplicar autorização server-side em cada operação, com organização e permissões retornadas/confirmadas pela SMUP.
+- [ ] Migrar sessão para cookie HttpOnly, Secure e SameSite, com proteção CSRF; não manter token de produção em sessionStorage.
+- [ ] Testar usuário válido, usuário desativado, organização incorreta, permissões insuficientes, código expirado/reutilizado, revogação e isolamento multi-organização.
+- [ ] Se existir acesso administrativo local para manutenção do SMUPLOC, mantê-lo separado dos usuários comuns, restrito, auditado e protegido por MFA; nunca usá-lo como rota alternativa para usuários da operação.
 
 ### Leitura de QR Code e ficha digital
 - [x] Leitura de QR Code validada pelo usuário no dispositivo testado; falta repetir no outro tipo de aparelho (computador/celular).
