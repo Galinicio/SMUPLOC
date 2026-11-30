@@ -55,9 +55,9 @@ Não criar microserviços separados para mapas, rotas ou processamento de imagem
 - Fonte oficial dos dados de monitoramento e ativos, conforme endpoints e contrato disponibilizados.
 - SMUPLOC consome dados; não controla o hardware.
 
-## Modelo espacial proposto
+## Modelo espacial e rede de navegação
 
-Modelo conceitual, ainda não implementado como contrato definitivo:
+Modelo local versionado já implementado na Etapa 1 e ampliado na Etapa 2. Ainda não é o contrato oficial da API SMUP:
 - **Site/Unidade:** hospital, prédio ou instalação.
 - **Building:** edifício dentro da unidade.
 - **Floor:** pavimento, com identificador, nome e ordem vertical.
@@ -71,6 +71,16 @@ Modelo conceitual, ainda não implementado como contrato definitivo:
 - **Observation:** leitura/status recebido da SMUP, com horário e origem.
 
 IDs devem ser estáveis e únicos dentro do escopo apropriado. Coordenadas precisam declarar seu sistema de referência local, escala e pavimento. Não misturar latitude/longitude com X/Z do mapa sem transformação explícita.
+
+### Implementação local atual
+
+- `SpatialModel` define edifício, pavimento, referência local X/Z, escala e geometria de espaços.
+- `IndoorGraph` guarda nós e arestas por edifício. Cada nó tem pavimento/ambiente, tipo e posição; cada aresta define o trecho caminhável, largura, acessibilidade, sentido e bloqueio.
+- Arestas entre pavimentos só podem usar elevador, escada ou rampa com o mesmo tipo de conector nas duas pontas.
+- A navegação executa Dijkstra no grafo explicitamente cadastrado. A grade A* anterior permanece como compatibilidade quando a rede nova ainda não foi configurada para o destino selecionado.
+- A rede é local e acompanha os arquivos JSON de exportação dos pavimentos; não existe sincronização entre técnicos nesta etapa.
+- Conexões cruzando obstáculos cadastrados são recusadas e a rota revalida as arestas no cálculo.
+
 
 ## Compatibilidade e migração
 
