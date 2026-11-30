@@ -111,12 +111,14 @@ A branch também contém a primeira versão operacional do grafo de navegação:
 
 - `js/indoor-graph.js`: grafo por edifício, pontos por pavimento, conexões e cálculo Dijkstra.
 - Conexões no mesmo pavimento podem ser caminhos ou portas; conexões entre pavimentos exigem elevador, escada ou rampa correspondentes nas duas pontas.
-- O cálculo ignora ligações bloqueadas, respeita a opção de acessibilidade e recusa trechos que cruzem obstáculos registrados.
+- O cálculo ignora ligações bloqueadas, respeita a opção de acessibilidade e recusa trechos que cruzem obstáculos ou polígonos cadastrados como área restrita.
 - Destinos podem ser pontos do grafo ou equipamentos posicionados; a origem e o destino precisam estar próximos de pontos cadastrados (encaixe máximo de 12 m).
 - A rota apresenta instruções por trecho e conectores verticais. Não desenha uma linha reta entre pavimentos.
 - Há uma heurística de ordem de visitas para várias paradas; ela sugere o próximo menor percurso alcançável, não garante ótimo global.
 - O grafo é salvo em `localStorage` por edifício e é incluído na exportação/importação JSON dos pavimentos.
 
-**Validação ainda necessária:** GitHub Actions para a revisão final desta etapa e teste visual/touch em celular e desktop. O grafo permanece local; ainda não existe sincronização multiusuário. A distância reportada cobre trechos horizontais; não estima distância vertical. A topologia deve ser cadastrada manualmente e conferida por quem conhece o prédio.
+**Validação automatizada:** GitHub Actions executou `npm run check` com **41 testes aprovados e nenhuma falha** no commit `49434ec9b9ea79ebbf3cac5af6d8727458f42c80`.
+
+**Validação ainda necessária:** teste visual e de toque em desktop e aparelhos Android/iOS reais. O grafo permanece local; ainda não existe sincronização multiusuário. A distância reportada cobre trechos horizontais; não estima distância vertical. A topologia deve ser cadastrada manualmente e conferida por quem conhece o prédio.
 
 Guia operacional: `docs/SMUPLOC/06_GUIA_REDE_INDOOR.md`.
