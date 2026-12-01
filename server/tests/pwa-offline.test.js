@@ -47,3 +47,20 @@ test('o cache não inclui respostas autenticadas nem endpoints da API', async ()
   assert.match(worker, /if \(url\.pathname\.startsWith\("\/api\/"\)\) return fetch\(request\)/);
   assert.doesNotMatch(worker, /cache\.put\(request, response\.clone\(\)\)[\s\S]{0,80}\/api\//);
 });
+
+
+test('scripts do aplicativo não bloqueiam a análise inicial do HTML', async () => {
+  const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+  const tags = Array.from(html.matchAll(/<script\\b([^>]*)>/g), match => match[1]);
+  const external = tags.filter(attrs => /\\bsrc=/.test(attrs));
+  assert.ok(external.length > 0, 'scripts externos devem existir');
+  for (const attrs of external) assert.match(attrs, /\\bdefer\\b/, 'script sem defer: ' + attrs);
+  const ordered = [
+    'aframe.io/releases/1.4.0/aframe.min.js',
+    'mind-ar@1.2.2/dist/mindar-image-aframe.prod.js',
+    'jsqr@1.4.0/dist/jsQR.js',
+    'qrcodejs/1.0.0/qrcode.min.js',
+    'pdf.js/3.11.174/pdf.min.js'
+  ].map(url => html.indexOf(url));
+  assert.ok(ordered.every((position, index) => position >= 0 && (index === 0 || position > ordered[index - 1])), 'bibliotecas externas devem manter a ordem de dependência');
+});
