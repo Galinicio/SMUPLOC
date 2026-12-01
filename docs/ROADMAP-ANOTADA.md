@@ -18,7 +18,7 @@
 
 O SMUPLOC tem uma base web publicada e já recebeu as primeiras funções de ambiente interno, navegação e operação local/offline. Também começamos a automatizar testes, integração de código e publicação.
 
-**Atenção à diferença entre GitHub e aplicativo publicado:** a branch `main` já recebeu as PRs #37, #38 e #39, mas o último deploy Render confirmado como `live` ainda corresponde ao commit da PR #36. As PRs #37–#39 tratam de documentação e automação, não de novas telas ou funções de operação.
+**Atenção à diferença entre GitHub e aplicativo publicado:** a branch `main` já recebeu as PRs #37 a #41, mas o último deploy Render confirmado como `live` ainda corresponde ao commit da PR #36. As PRs #37–#41 tratam de documentação e automação, não de novas telas ou funções de operação.
 
 ### Entregas confirmadas
 
@@ -29,9 +29,10 @@ O SMUPLOC tem uma base web publicada e já recebeu as primeiras funções de amb
 | [#35](https://github.com/Galinicio/SMUPLOC/pull/35) | Roadmap do piloto e regras de escopo. | **Mesclada** |
 | [#36](https://github.com/Galinicio/SMUPLOC/pull/36) | Roteiro guiado de 19 testes, glossário e guia para iniciantes. | **Mesclada e publicada** |
 | [#37](https://github.com/Galinicio/SMUPLOC/pull/37) | Atualização do roadmap após as entregas anteriores. | **Mesclada** |
-| [#38](https://github.com/Galinicio/SMUPLOC/pull/38) | Merge automático limitado após CI verde. | **Mesclada**; teste ponta a ponta do auto-merge ainda pendente |
+| [#38](https://github.com/Galinicio/SMUPLOC/pull/38) | Merge automático limitado após CI verde. | **Mesclada**; funcionou na PR #40, mas a repetição na PR #41 foi `skipped` |
 | [#39](https://github.com/Galinicio/SMUPLOC/pull/39) | Disparo do Render via GitHub Actions após CI verde. | **Mesclada**; falta cadastrar o segredo do Deploy Hook |
 | [#40](https://github.com/Galinicio/SMUPLOC/pull/40) | Roadmap anotado para leitura e revisão do CI/CD. | **Mesclada automaticamente após CI verde**; run `46546714421` terminou com sucesso. |
+| [#41](https://github.com/Galinicio/SMUPLOC/pull/41) | Corrige o registro de validação do auto-merge. | **Mesclada manualmente**; CI passou, mas o job automático foi `skipped`. |
 
 **[ENTREGUE] Testes automatizados:** na CI da PR #36, foram confirmados 77 testes aprovados e 0 falhas. As PRs #37, #38 e #39 também tiveram suas execuções de CI concluídas com sucesso.
 
@@ -48,7 +49,7 @@ O SMUPLOC tem uma base web publicada e já recebeu as primeiras funções de amb
 | Parte | Situação | Explicação |
 |---|---|---|
 | Testes na PR | **Ativo** | GitHub executa `npm install` e `npm run check`. |
-| Merge automático | **Validado em teste controlado** | A PR documental #40 passou na CI e foi mesclada automaticamente; mudanças críticas continuam com revisão manual. |
+| Merge automático | **Parcial / inconsistente** | A PR #40 foi mesclada automaticamente após CI; a PR #41 passou na CI, mas não foi mesclada pelo workflow. Corrigir antes de confiar no processo. |
 | Proteção de mudanças críticas | **Implementada no workflow** | Workflows, backend, autenticação, segurança, cliente de API e núcleo offline ficam para revisão manual. |
 | Disparo de deploy Render | **Implementado, bloqueado por segredo** | O workflow existe, mas falhou porque `RENDER_DEPLOY_HOOK_URL` não está cadastrado. |
 | Confirmar publicação `live` | **Ainda não automatizado** | O workflow solicita o deploy, mas não acompanha o Render até o fim nem testa o endereço publicado. |
@@ -58,7 +59,7 @@ O SMUPLOC tem uma base web publicada e já recebeu as primeiras funções de amb
 - [x] A PR documental #40 passou na CI.
 - [x] O job `auto-merge` da execução `46546714421` terminou com sucesso.
 - [x] A PR #40 foi integrada automaticamente na `main` pelo commit `81cbd79d47ced9a16044fabdb9200503848a9efe`.
-- [!] O teste comprova o fluxo para uma PR documental rotineira; não autoriza mesclar automaticamente mudanças críticas.
+- [!] O teste da PR #40 comprova uma execução bem-sucedida para documentação, mas a repetição na PR #41 foi `skipped`; mudanças críticas continuam fora do merge automático.
 
 ### [DECISÃO IMPORTANTE] Como o merge automático está limitado
 
