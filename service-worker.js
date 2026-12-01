@@ -1,7 +1,7 @@
 /* SMUPLOC PWA — não armazena respostas autenticadas da API. */
 const CACHE_PREFIX = "smuploc-";
-const SHELL_CACHE = "smuploc-shell-v4-10";
-const RUNTIME_CACHE = "smuploc-runtime-v4-10";
+const SHELL_CACHE = "smuploc-shell-v4-11";
+const RUNTIME_CACHE = "smuploc-runtime-v4-11";
 const SHELL = [
   "/", "/index.html", "/offline.html", "/manifest.webmanifest",
   "/assets/pwa-icon.svg",
