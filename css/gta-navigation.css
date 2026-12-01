@@ -46,3 +46,36 @@
  .smuploc-gta-section #mapa-externo-leaflet{min-height:270px}
 }
 @media(max-width:380px){.smuploc-gta-workspace{grid-template-columns:98px minmax(0,1fr)}.smuploc-gta-sidebar button{font-size:9px;padding:7px 5px}}
+
+
+/* Orientação persistente: deixa explícito onde a pessoa está e como voltar. */
+.smuploc-gta-contextbar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  flex:0 0 auto;padding:10px 16px;background:#f3f7fa;border-bottom:1px solid #d6e2eb;
+  color:#173247;
+}
+.smuploc-gta-context-info{display:grid;gap:3px;min-width:0}
+.smuploc-gta-context-eyebrow{color:#637789;font:800 9px Inter,sans-serif;letter-spacing:.12em}
+.smuploc-gta-breadcrumb{display:flex;align-items:center;gap:8px;min-width:0}
+.smuploc-gta-home-link{
+  min-height:30px;padding:2px 0;border:0;background:transparent;color:#045c94;
+  font:700 12px Inter,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+}
+.smuploc-gta-breadcrumb-separator{color:#8295a4;font-size:18px}
+.smuploc-gta-current-location{overflow:hidden;color:#173247;font:800 14px 'Plus Jakarta Sans',Inter,sans-serif;text-overflow:ellipsis;white-space:nowrap}
+.smuploc-gta-context-description{margin:0;color:#637789;font:400 11px/1.4 Inter,sans-serif}
+.smuploc-gta-back-home{
+  flex:0 0 auto;min-height:38px;padding:0 12px;border:1px solid #c9d8e3;border-radius:8px;
+  background:#fff;color:#045c94;font:700 11px Inter,sans-serif;cursor:pointer;
+}
+.smuploc-gta-back-home:hover,.smuploc-gta-home-link:hover{color:#023e65}
+.smuploc-gta-back-home:focus-visible,.smuploc-gta-home-link:focus-visible{
+  outline:3px solid #f4bc04;outline-offset:3px;
+}
+.smuploc-gta-back-home[hidden]{display:none}
+@media(max-width:520px){
+  .smuploc-gta-contextbar{align-items:flex-start;padding:9px 10px;gap:8px}
+  .smuploc-gta-context-description{max-width:34ch;font-size:10px}
+  .smuploc-gta-back-home{min-height:42px;padding:0 9px;font-size:10px;white-space:nowrap}
+  .smuploc-gta-current-location{font-size:13px}
+}

@@ -36,6 +36,33 @@
     topbar.className = 'smuploc-gta-topbar';
     topbar.setAttribute('aria-label', 'Navegação principal');
 
+    const contextbar = document.createElement('div');
+    contextbar.className = 'smuploc-gta-contextbar';
+    const contextInfo = document.createElement('div');
+    contextInfo.className = 'smuploc-gta-context-info';
+    const contextEyebrow = document.createElement('span');
+    contextEyebrow.className = 'smuploc-gta-context-eyebrow';
+    contextEyebrow.textContent = 'VOCÊ ESTÁ EM';
+    const contextTrail = document.createElement('nav');
+    contextTrail.className = 'smuploc-gta-breadcrumb';
+    contextTrail.setAttribute('aria-label', 'Localização atual');
+    const contextHome = criarBotao('Início', () => mostrar('mapa'));
+    contextHome.className = 'smuploc-gta-home-link';
+    contextHome.setAttribute('aria-label', 'Voltar ao início do SMUPLOC');
+    const contextSeparator = document.createElement('span');
+    contextSeparator.className = 'smuploc-gta-breadcrumb-separator';
+    contextSeparator.textContent = '›';
+    const contextCurrent = document.createElement('strong');
+    contextCurrent.className = 'smuploc-gta-current-location';
+    contextCurrent.setAttribute('aria-live', 'polite');
+    const contextDescription = document.createElement('p');
+    contextDescription.className = 'smuploc-gta-context-description';
+    contextTrail.append(contextHome, contextSeparator, contextCurrent);
+    contextInfo.append(contextEyebrow, contextTrail, contextDescription);
+    const contextBack = criarBotao('← Voltar ao mapa', () => mostrar('mapa'));
+    contextBack.className = 'smuploc-gta-back-home';
+    contextbar.append(contextInfo, contextBack);
+
     const workspace = document.createElement('div');
     workspace.className = 'smuploc-gta-workspace';
     const sidebar = document.createElement('aside');
@@ -51,6 +78,12 @@
       ['config', 'CONFIGURAÇÕES'],
       ['ajuda', 'AJUDA']
     ];
+    const sectionMeta = {
+      mapa: { title: 'Mapa externo', description: 'Encontre locais, consulte unidades e organize marcações.' },
+      planta: { title: 'Planta baixa', description: 'Consulte ambientes internos, posições e equipamentos.' },
+      config: { title: 'Configurações', description: 'Gerencie ambientes, equipamentos e ferramentas do sistema.' },
+      ajuda: { title: 'Central de ajuda', description: 'Consulte orientações e entenda como usar o SMUPLOC.' }
+    };
 
     const mapSection = document.createElement('section');
     mapSection.className = 'smuploc-gta-section';
@@ -148,10 +181,18 @@
       topbar.querySelectorAll('[data-gta-tab]').forEach(button => {
         const active = button.dataset.gtaTab === id;
         button.classList.toggle('ativa', active);
-        button.setAttribute('aria-current', active ? 'page' : 'false');
+        if (active) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
       });
-      montarSidebar(id);
+      const meta = sectionMeta[id] || sectionMeta.mapa;
+      contextCurrent.textContent = meta.title;
+      contextDescription.textContent = meta.description;
+      contextBack.hidden = id === 'mapa';
+      contextbar.dataset.section = id;
       modal.dataset.gtaActiveSection = id;
+      main.scrollTop = 0;
+      document.title = meta.title + ' | SMUPLOC';
+      montarSidebar(id);
       if (id === 'mapa') {
         MapaExternoModule.iniciar();
         setTimeout(() => MapaExternoModule.mostrar(), 0);
@@ -169,7 +210,7 @@
     helpSection.querySelector('[data-open-help]').addEventListener('click', abrirAjuda);
     main.append(sections.mapa, sections.planta, sections.config, sections.ajuda);
     workspace.append(sidebar, main);
-    shell.append(topbar, workspace);
+    shell.append(topbar, contextbar, workspace);
     layout.replaceChildren(shell);
     mostrar('mapa');
   }
