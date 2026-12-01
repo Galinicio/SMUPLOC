@@ -61,11 +61,17 @@
     contextInfo.append(contextEyebrow, contextTrail, contextDescription);
     const contextBack = criarBotao('← Voltar ao mapa', () => mostrar('mapa'));
     contextBack.className = 'smuploc-gta-back-home';
+    const hostBadge = document.createElement('span');
+    hostBadge.className = 'smuploc-gta-host-badge';
+    hostBadge.textContent = location.hostname.endsWith('.onrender.com') || location.hostname === 'onrender.com'
+      ? 'Hospedagem: Render' : 'Hospedagem: ambiente não identificado';
+    hostBadge.title = 'Identificação baseada no domínio de hospedagem acessado';
+
     const deviceBadge = document.createElement('span');
     deviceBadge.className = 'smuploc-gta-device-badge';
     deviceBadge.setAttribute('role', 'status');
     deviceBadge.setAttribute('aria-live', 'polite');
-    contextbar.append(contextInfo, deviceBadge, contextBack);
+    contextbar.append(contextInfo, hostBadge, deviceBadge, contextBack);
 
     function atualizarPerfilDeTela() {
       const largura = Math.max(document.documentElement.clientWidth, window.innerWidth || 0);
