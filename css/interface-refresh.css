@@ -307,13 +307,22 @@
   bottom: max(12px, env(safe-area-inset-bottom)) !important;
   top: auto !important;
   width: 108px !important;
-  height: auto !important;
+  height: 108px !important;
+  min-height: 108px !important;
   box-sizing: border-box !important;
   border-width: 2px !important;
-  border-radius: 12px !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
 }
 #mapa-header { padding: 4px 3px !important; font-size: 9px !important; }
-#mapa-canvas { width: 100% !important; height: auto !important; aspect-ratio: 1 / 1; }
+#mapa-canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  display: block !important;
+}
 
 /* Dica inicial vira orientação discreta, sem faixa larga atravessando a tela. */
 #dica-inicial {
@@ -351,7 +360,8 @@
   }
   #mapa-container {
     width: 94px !important;
-    height: auto !important;
+    height: 94px !important;
+    min-height: 94px !important;
     left: max(8px, env(safe-area-inset-left)) !important;
     bottom: max(8px, env(safe-area-inset-bottom)) !important;
   }
@@ -367,13 +377,13 @@
   .smuploc-config-corpo { max-height: min(34dvh, 300px) !important; }
 }
 @media (max-width: 360px) {
-  #mapa-container { width: 84px !important; height: auto !important; }
+  #mapa-container { width: 84px !important; height: 84px !important; min-height: 84px !important; }
   #mapa-canvas { height: auto !important; aspect-ratio: 1 / 1; }
   #toast-info { left: 98px !important; font-size: 10px !important; }
   #badge-topo { right: 8px !important; top: 8px !important; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  #mapa-container { width: 82px !important; height: auto !important; }
+  #mapa-container { width: 82px !important; height: 82px !important; min-height: 82px !important; }
   #mapa-canvas { height: auto !important; aspect-ratio: 1 / 1; }
   #dica-inicial { max-width: 260px !important; }
 }
