@@ -35,11 +35,13 @@
 | [#37](https://github.com/Galinicio/SMUPLOC/pull/37) | Atualiza o roadmap com o histórico das PRs #32, #34, #35 e #36 e separa CI de testes manuais. | [x] Mesclada na `main` — commit `d204f5079010f39c3ddec76256cc0c8da7883a7f`. |
 | [#38](https://github.com/Galinicio/SMUPLOC/pull/38) | Adiciona merge automático restrito após CI verde para PRs rotineiras; alterações críticas e workflows exigem revisão manual. | [x] Mesclada na `main` — commit `1704e733ee974f7e34d5bc65c531ac4101f3b9dd`. CI da PR aprovada; validação ponta a ponta do auto-merge ainda pendente. |
 | [#39](https://github.com/Galinicio/SMUPLOC/pull/39) | Adiciona acionamento do Deploy Hook Render após CI verde na `main`, fixando o SHA aprovado. | [x] Mesclada na `main` — commit `cc89e9a70d5f1c665f5ea265e79cddabcb7a7902`. CI da PR aprovada; primeiro disparo falhou porque o segredo `RENDER_DEPLOY_HOOK_URL` ainda não existe no GitHub. |
+| [#40](https://github.com/Galinicio/SMUPLOC/pull/40) | Cria o roadmap anotado para leitura, corrige a documentação de CI/CD e registra sugestões e dependências. | [x] Mesclada automaticamente após CI verde — commit `81cbd79d47ced9a16044fabdb9200503848a9efe`. |
 
 ### CI/CD automático — estado real verificado em 30/11/2026
 
 - [x] Workflow de CI do GitHub ativo: executa `npm install` e `npm run check` em PRs para `main` e em pushes nas branches configuradas.
 - [x] Workflow de auto-merge adicionado pela PR #38: somente considera PRs do próprio repositório abertas por `Galinicio`, destinadas à `main`, não draft, com o mesmo SHA aprovado pela CI e sem etiquetas de bloqueio.
+- [x] Auto-merge validado ponta a ponta na PR documental #40: CI da PR aprovada, job `auto-merge` concluído com sucesso (execução `46546714421`) e merge registrado automaticamente.
 - [x] O auto-merge exclui workflows, backend, configuração Render, autenticação, autorização, cliente de API e núcleo offline; essas mudanças continuam exigindo revisão manual.
 - [x] Workflow de deploy Render adicionado pela PR #39: após CI verde em push para `main`, verifica se o SHA ainda é o atual e chama o Deploy Hook para esse commit.
 - [x] Serviço Render configurado com branch `main`, Auto-Deploy ligado e gatilho `checksPass`.
