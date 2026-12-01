@@ -47,7 +47,7 @@ O SMUPLOC tem uma base web publicada e já recebeu as primeiras funções de amb
 | Parte | Situação | Explicação |
 |---|---|---|
 | Testes na PR | **Ativo** | GitHub executa `npm install` e `npm run check`. |
-| Merge automático | **Implementado** | PRs rotineiras elegíveis podem ser mescladas após CI verde. |
+| Merge automático | **Implementado, mas não validado** | O workflow existe; a PR #40 passou na CI, mas a execução de auto-merge foi `skipped`. Precisamos corrigir/confirmar o gatilho. |
 | Proteção de mudanças críticas | **Implementada no workflow** | Workflows, backend, autenticação, segurança, cliente de API e núcleo offline ficam para revisão manual. |
 | Disparo de deploy Render | **Implementado, bloqueado por segredo** | O workflow existe, mas falhou porque `RENDER_DEPLOY_HOOK_URL` não está cadastrado. |
 | Confirmar publicação `live` | **Ainda não automatizado** | O workflow solicita o deploy, mas não acompanha o Render até o fim nem testa o endereço publicado. |
@@ -55,6 +55,8 @@ O SMUPLOC tem uma base web publicada e já recebeu as primeiras funções de amb
 ### [DECISÃO IMPORTANTE] Como o merge automático está limitado
 
 O workflow atual só aceita PRs do próprio repositório, abertas por `Galinicio`, direcionadas à `main`, não marcadas como draft e com o mesmo commit que passou na CI. Também respeita etiquetas como `manual-merge`, `hold` e `external-dependency`.
+
+**Validação observada:** a PR #40, que contém apenas documentação e passou na CI, não foi mesclada automaticamente; o job de auto-merge foi marcado como `skipped`. Portanto, esta etapa ainda não deve ser considerada pronta. A PR #40 será integrada manualmente depois da CI verde, e o gatilho do workflow fica como correção pendente.
 
 Ele não mescla automaticamente mudanças em:
 - `.github/workflows/`, `server/` e `render.yaml`;
