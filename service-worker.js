@@ -1,18 +1,18 @@
 /* SMUPLOC PWA — não armazena respostas autenticadas da API. */
 const CACHE_PREFIX = "smuploc-";
-const SHELL_CACHE = "smuploc-shell-v4-3";
-const RUNTIME_CACHE = "smuploc-runtime-v4-3";
+const SHELL_CACHE = "smuploc-shell-v4-4";
+const RUNTIME_CACHE = "smuploc-runtime-v4-4";
 const SHELL = [
   "/", "/index.html", "/offline.html", "/manifest.webmanifest",
   "/assets/pwa-icon.svg",
-  "/css/styles.css", "/css/interface-refresh.css", "/css/indoor-positioning.css", "/css/user-guide.css", "/css/offline-ops.css", "/css/test-walkthrough.css",
+  "/css/styles.css", "/css/interface-refresh.css", "/css/gta-navigation.css", "/css/indoor-positioning.css", "/css/user-guide.css", "/css/offline-ops.css", "/css/test-walkthrough.css",
   "/js/api-client.js", "/js/auth-ui.js", "/js/spatial-model.js", "/js/state.js",
   "/js/environments.js", "/js/equipments.js", "/js/device-signatures.js", "/js/qr-scanner.js",
   "/js/device-panel.js", "/js/minimap.js", "/js/plan-analysis.js", "/js/scanner.js",
   "/js/indoor-positioning.js", "/js/indoor-tracker.js", "/js/spatial-anchors.js",
   "/js/indoor-routing.js", "/js/indoor-graph.js", "/js/spatial-editor.js",
   "/js/ar-capabilities.js", "/js/external-map.js", "/js/mapear.js", "/js/ui-shell.js",
-  "/js/offline-core.js", "/js/offline-ops.js", "/js/pwa.js", "/js/app.js", "/js/user-guide.js", "/js/interface-refresh.js", "/js/tutorial-testes-guiados.js"
+  "/js/offline-core.js", "/js/offline-ops.js", "/js/pwa.js", "/js/app.js", "/js/user-guide.js", "/js/interface-refresh.js", "/js/gta-navigation.js", "/js/tutorial-testes-guiados.js"
 ];
 const CDN_HOSTS = new Set([
   "aframe.io", "cdn.jsdelivr.net", "cdnjs.cloudflare.com", "unpkg.com",
