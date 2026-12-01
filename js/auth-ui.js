@@ -130,6 +130,8 @@ const AuthUI = {
     if (window.State) State.setPerfil(papel);
     document.getElementById('auth-gate').hidden = true;
     document.body.classList.remove('auth-locked');
+    // A câmera só é solicitada depois que o usuário entra no SMUPLOC.
+    if (typeof CameraAccessModule !== 'undefined') CameraAccessModule.mostrar();
     document.getElementById('auth-session-label').textContent = local
       ? 'Modo demonstração'
       : (this.offlineOnly ? 'Sessão offline limitada · ' : '') + (usuario.name || usuario.username || usuario.email || 'Usuário');
