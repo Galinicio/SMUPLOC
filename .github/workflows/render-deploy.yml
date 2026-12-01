@@ -1,0 +1,77 @@
+name: Deploy Render após CI
+
+on:
+  workflow_run:
+    workflows: ["SMUPLOC CI"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-render:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar deploy do commit aprovado
+        uses: actions/github-script@v7
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const hook = process.env.RENDER_DEPLOY_HOOK_URL;
+
+            if (!hook) {
+              core.setFailed('Configure o segredo RENDER_DEPLOY_HOOK_URL nas Actions Secrets do repositório.');
+              return;
+            }
+
+            // Evita que uma CI antiga publique um commit ultrapassado.
+            const { data: main } = await github.rest.repos.getBranch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              branch: 'main'
+            });
+
+            if (main.commit.sha !== run.head_sha) {
+              core.notice('Deploy ignorado: a main já avançou para outro commit. A execução mais recente cuidará da publicação.');
+              return;
+            }
+
+            // O ref fixa exatamente o commit que passou na CI e preserva
+            // os parâmetros secretos existentes na URL do Deploy Hook.
+            const deployUrl = new URL(hook);
+            deployUrl.searchParams.set('ref', run.head_sha);
+
+            const response = await fetch(deployUrl, { method: 'POST' });
+            const body = await response.text();
+
+            if (![200, 202].includes(response.status)) {
+              core.setFailed(`Render recusou o deploy (HTTP ${response.status}). Verifique o Deploy Hook e o acesso ao repositório.`);
+              return;
+            }
+
+            let deployId = null;
+            try {
+              const parsed = JSON.parse(body);
+              deployId = parsed.id || parsed.deploy?.id || null;
+            } catch (_) {
+              // HTTP 202 pode não trazer ID quando outro deploy está em andamento.
+            }
+
+            core.notice(
+              response.status === 200
+                ? `Render aceitou o deploy do commit ${run.head_sha}.`
+                : `Render enfileirou o deploy do commit ${run.head_sha}.`
+            );
+            await core.summary
+              .addHeading('Deploy Render solicitado')
+              .addTable([
+                [{data:'Commit',header:true},{data:'Resposta Render',header:true},{data:'Deploy ID',header:true}],
+                [run.head_sha, String(response.status), deployId || 'Enfileirado / ID não retornado']
+              ])
+              .write();
