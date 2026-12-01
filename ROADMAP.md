@@ -41,6 +41,7 @@
 - [x] Workflow de CI do GitHub ativo: executa `npm install` e `npm run check` em PRs para `main` e em pushes nas branches configuradas.
 - [x] Workflow de auto-merge adicionado pela PR #38: somente considera PRs do próprio repositório abertas por `Galinicio`, destinadas à `main`, não draft, com o mesmo SHA aprovado pela CI e sem etiquetas de bloqueio.
 - [x] O auto-merge exclui workflows, backend, configuração Render, autenticação, autorização, cliente de API e núcleo offline; essas mudanças continuam exigindo revisão manual.
+- [!] Teste controlado da automação: a PR documental #40 passou na CI, mas a execução do workflow de auto-merge foi marcada como `skipped`; o merge automático ainda não está validado ponta a ponta.
 - [x] Workflow de deploy Render adicionado pela PR #39: após CI verde em push para `main`, verifica se o SHA ainda é o atual e chama o Deploy Hook para esse commit.
 - [x] Serviço Render configurado com branch `main`, Auto-Deploy ligado e gatilho `checksPass`.
 - [!] O primeiro disparo do workflow Render falhou por ausência do segredo `RENDER_DEPLOY_HOOK_URL` nas GitHub Actions Secrets. A automação de deploy ainda não está operacional de ponta a ponta.
