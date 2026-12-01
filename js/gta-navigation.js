@@ -189,6 +189,9 @@
           criarBotao('Administração', () => {
             const target = [...configuracoes.querySelectorAll('details')].find(x => /Administração/i.test(x.textContent));
             if (target) { target.open = true; target.scrollIntoView({behavior:'smooth',block:'center'}); }
+          }),
+          criarBotao('Encerrar sessão', () => {
+            if (window.AuthUI) AuthUI.sair();
           })
         );
       } else {

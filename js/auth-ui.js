@@ -133,7 +133,9 @@ const AuthUI = {
     document.getElementById('auth-session-label').textContent = local
       ? 'Modo demonstração'
       : (this.offlineOnly ? 'Sessão offline limitada · ' : '') + (usuario.name || usuario.username || usuario.email || 'Usuário');
-    document.getElementById('auth-session-actions').hidden = false;
+    // O status de demonstração/sessão não ocupa mais espaço flutuante na interface.
+    // A saída da conta fica disponível em Configurações.
+    document.getElementById('auth-session-actions').hidden = true;
     const selector = document.getElementById('perfil-select');
     if (selector) selector.disabled = true;
   },

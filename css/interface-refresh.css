@@ -377,3 +377,99 @@
   #mapa-canvas { height: auto !important; aspect-ratio: 1 / 1; }
   #dica-inicial { max-width: 260px !important; }
 }
+
+
+/* Correções pós-login: minimapa com área estável e ajuda dentro de Configurações. */
+#mapa-container {
+  width: 112px !important;
+  height: 132px !important;
+  display: grid !important;
+  grid-template-rows: 24px minmax(0, 1fr) !important;
+  align-content: stretch !important;
+}
+#mapa-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 24px !important;
+  box-sizing: border-box !important;
+}
+#mapa-canvas {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+}
+#mapa-container .minimap-compass,
+#mapa-container .minimap-hint { pointer-events: none !important; z-index: 2; }
+
+@media (max-width: 650px) {
+  #mapa-container {
+    width: 100px !important;
+    height: 120px !important;
+  }
+}
+@media (max-width: 360px) {
+  #mapa-container {
+    width: 94px !important;
+    height: 112px !important;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #mapa-container {
+    width: 94px !important;
+    height: 112px !important;
+  }
+}
+
+/* A tela de câmera precisa receber o vídeo real e permitir o botão Voltar. */
+#camera-mapeamento {
+  pointer-events: auto !important;
+  overflow: hidden;
+  background: #020b13;
+}
+#camera-mapeamento-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #020b13;
+  pointer-events: none;
+}
+#camera-mapeamento .camera-mapeamento-topo,
+#camera-mapeamento .camera-reticulo,
+#camera-mapeamento-status,
+#camera-mapeamento button {
+  z-index: 1;
+  pointer-events: auto;
+}
+#camera-mapeamento-status {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: max(82px, calc(env(safe-area-inset-bottom) + 76px));
+  margin: 0 auto;
+  max-width: 440px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: #fff;
+  background: rgba(5,15,28,.78);
+  text-align: center;
+  font: 12px/1.45 Inter, sans-serif;
+}
+#camera-mapeamento > button {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(244,188,4,.7);
+  border-radius: 10px;
+  color: #fff;
+  background: #045c94;
+  font-weight: 700;
+}

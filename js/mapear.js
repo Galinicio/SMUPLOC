@@ -141,22 +141,94 @@ const MapearModule = {
     MinimapModule.renderExpandido();
   },
 
-  iniciarCamera() {
+  cameraStream: null,
+  cameraIniciando: false,
+
+  async iniciarCamera() {
     if (State.perfilAtual === 'cliente') {
       alert('O modo cliente não pode iniciar o mapeamento.');
       return;
     }
+    if (this.cameraIniciando) return;
+    this.cameraIniciando = true;
     this.ativo = false;
     this.calibracaoAtiva = false;
     const hud = document.getElementById('mapear-hud');
     if (hud) hud.style.display = 'none';
     if (typeof UIShell !== 'undefined') UIShell.fecharPainel();
+
     const camera = document.getElementById('camera-mapeamento');
-    if (camera) camera.hidden = false;
+    const video = document.getElementById('camera-mapeamento-video');
+    const status = document.getElementById('camera-mapeamento-status');
+    if (!camera || !video || !status) {
+      this.cameraIniciando = false;
+      alert('A tela de câmera não está disponível nesta versão.');
+      return;
+    }
+
+    camera.hidden = false;
+    status.textContent = 'Solicitando acesso à câmera…';
+    try {
+      if (!window.isSecureContext) {
+        throw new Error('A câmera exige uma conexão segura (HTTPS) ou localhost.');
+      }
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        throw new Error('Este navegador não disponibiliza acesso à câmera. Abra o SMUPLOC no Chrome atualizado.');
+      }
+
+      // Reutiliza uma faixa já aberta pelo AR quando disponível, evitando disputar a câmera.
+      const videoAR = document.querySelector('a-scene video');
+      const streamAR = videoAR && videoAR.srcObject;
+      const faixaAR = streamAR && streamAR.getVideoTracks
+        ? streamAR.getVideoTracks().find(track => track.readyState === 'live')
+        : null;
+
+      if (faixaAR && typeof faixaAR.clone === 'function') {
+        this.cameraStream = new MediaStream([faixaAR.clone()]);
+      } else {
+        this.cameraStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
+      }
+
+      video.srcObject = this.cameraStream;
+      video.muted = true;
+      video.playsInline = true;
+      await video.play();
+      status.textContent = 'Câmera ativa. Mantenha o aparelho estável e use a planta baixa para marcar medidas.';
+    } catch (erro) {
+      if (this.cameraStream) {
+        this.cameraStream.getTracks().forEach(track => track.stop());
+        this.cameraStream = null;
+      }
+      const nome = erro && erro.name;
+      const mensagem = nome === 'NotAllowedError' || nome === 'PermissionDeniedError'
+        ? 'Permissão da câmera negada. Libere a câmera nas permissões do navegador e tente novamente.'
+        : nome === 'NotFoundError' || nome === 'DevicesNotFoundError'
+          ? 'Nenhuma câmera foi encontrada neste dispositivo.'
+          : (erro && erro.message) || 'Não foi possível iniciar a câmera.';
+      status.textContent = mensagem;
+    } finally {
+      this.cameraIniciando = false;
+    }
   },
 
   encerrarCamera() {
     const camera = document.getElementById('camera-mapeamento');
+    const video = document.getElementById('camera-mapeamento-video');
+    if (video) {
+      video.pause();
+      video.srcObject = null;
+    }
+    if (this.cameraStream) {
+      this.cameraStream.getTracks().forEach(track => track.stop());
+      this.cameraStream = null;
+    }
     if (camera) camera.hidden = true;
   },
 

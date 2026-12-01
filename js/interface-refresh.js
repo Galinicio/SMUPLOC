@@ -67,12 +67,12 @@
 
   function reposicionarAjuda() {
     const botao = document.getElementById('smuploc-guide-button');
-    if (!botao || botao.dataset.globalHelp === 'true') return;
-    document.body.appendChild(botao);
-    botao.dataset.globalHelp = 'true';
+    const painel = document.querySelector('.smuploc-config-painel');
+    if (!botao || !painel) return;
+    botao.classList.add('smuploc-guide-menu-trigger');
     botao.setAttribute('aria-label', 'Abrir central de ajuda');
     botao.title = 'Ajuda e orientação';
-    botao.innerHTML = '<span aria-hidden="true">?</span>';
+    if (botao.parentElement !== painel) painel.insertBefore(botao, painel.firstChild);
   }
 
   function melhorarRotulos() {
