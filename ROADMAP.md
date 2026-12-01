@@ -8,6 +8,62 @@
 > - [~] Em andamento
 > - [!] Depende de validação, API, infraestrutura ou hardware
 
+
+## Guia de leitura — o que o SMUPLOC faz
+
+> Esta seção é um resumo em linguagem simples para orientar a leitura do projeto. Ela explica para que serve cada área da aplicação e não significa que todos os recursos já estejam concluídos ou integrados.
+
+### Objetivo da aplicação
+
+O **SMUPLOC — Gestão Inteligente de Ativos e Ambientes** é pensado para ajudar equipes a encontrar locais, ambientes e equipamentos, consultar informações relacionadas e organizar atividades técnicas. A proposta reúne localização externa, orientação dentro de prédios, consulta de ativos, manutenção e contexto de monitoramento IoT.
+
+### Funções principais
+
+1. **Mapa externo — encontrar uma unidade ou local**
+   - Visualizar unidades e locais cadastrados em um mapa.
+   - Pesquisar e selecionar um local, consultar sua identificação e avançar para a estrutura interna.
+   - Os pontos demonstrativos precisam estar identificados como públicos, informados e pendentes de validação ou confirmados pela SMUP.
+
+2. **Planta baixa — encontrar ambientes e equipamentos dentro do prédio**
+   - Navegar pela estrutura de cliente, unidade, prédio, andar, setor e ambiente.
+   - Consultar a planta do andar e a posição cadastrada dos ativos.
+   - Usar referências espaciais para orientar o deslocamento até o local ou equipamento.
+
+3. **QR Code e ficha do ativo — consultar o equipamento**
+   - Ler o QR Code para localizar o cadastro correspondente.
+   - Abrir a ficha do ativo e consultar as informações disponíveis, como identificação, localização, documentos e dados de monitoramento.
+   - O QR ajuda a identificar o item ou uma âncora espacial; sozinho, não comprova a posição do usuário nem autentica sua identidade.
+
+4. **Rotas e localização indoor — saber como chegar**
+   - Usar pontos de referência, posição manual e caminhos cadastrados para orientar o deslocamento.
+   - Considerar corredores, paredes, portas, restrições e mudanças de andar quando esses dados estiverem cadastrados.
+   - A precisão depende da planta, escala, referências e validação no ambiente real.
+
+5. **Gestão de manutenção — organizar o trabalho técnico**
+   - Cadastrar ativos e acompanhar seu histórico.
+   - Abrir e acompanhar ordens de serviço, responsáveis, prioridades e prazos.
+   - Executar checklists, registrar observações, fotos e evidências.
+   - Planejar manutenções preventivas e consultar relatórios. Este módulo faz parte da evolução planejada do piloto.
+
+6. **Dashboard IoT — acompanhar informações dos sensores**
+   - Reunir indicadores como temperatura, umidade, conectividade e estado de sensores/centrais.
+   - Consultar históricos e alertas, quando houver fonte de dados disponível.
+   - Até a integração autorizada com a SMUP, qualquer telemetria de demonstração deve aparecer claramente como fictícia/simulada. O SMUPLOC será somente leitura para sensores e centrais.
+
+7. **Configurações e ajuda — entender e ajustar o uso**
+   - Reunir preferências e opções de funcionamento da aplicação.
+   - Disponibilizar orientações sobre as telas, os campos, os recursos e os procedimentos.
+   - As explicações devem deixar claro de onde vêm os dados e quais funções dependem de integração externa.
+
+### Acesso e origem dos dados
+
+- **Usuários reais:** o acesso deverá ocorrer exclusivamente pelo fluxo oficial do bot do Telegram da SMUP. Identidade, cargo, organização, hierarquia e permissões vêm da SMUP; o SMUPLOC não deve oferecer cadastro público nem login independente.
+- **Dados geográficos:** podem vir de fontes públicas ou de informações ainda pendentes de validação. Isso não significa que o local seja cliente confirmado da SMUP.
+- **Dados de ativos e sensores:** informações reais dependem de fontes autorizadas e da integração oficial. Dados fictícios usados em demonstrações devem ser identificados.
+- **Registros de manutenção:** podem ser desenvolvidos e testados localmente no piloto; uso compartilhado por vários técnicos depende de backend, banco de dados e controle de acesso no servidor.
+- **Limite de segurança:** a aplicação consulta e organiza informações, mas não envia comandos nem altera configurações dos sensores ou das centrais.
+
+
 ## Revisão final de consistência — 2026-11-30
 
 > **Ordem de prevalência:** as decisões aprovadas e as seis fases do plano de piloto nesta seção prevalecem sobre notas históricas posteriores/anteriores do roadmap quando houver conflito. As seções técnicas antigas abaixo permanecem como inventário histórico de módulos e pendências, não como autorização para reativar fluxos de autenticação substituídos.
