@@ -1,61 +1,91 @@
 # Pipeline automático do SMUPLOC
 
-## Fluxo esperado
+> Estado conferido em 30/11/2026, horário de Brasília. Este documento descreve o que está no repositório e o que ainda precisa de configuração externa.
+
+## Fluxo pretendido
 
 1. Uma PR é aberta ou atualizada.
-2. O GitHub executa `.github/workflows/ci.yml` (`npm install` e `npm run check`).
-3. Quando a CI termina com sucesso, `.github/workflows/auto-merge.yml` avalia a PR.
-4. PRs elegíveis são mescladas via squash na `main`.
-5. O Render acompanha a `main` e publica automaticamente o commit integrado.
+2. O GitHub executa `.github/workflows/ci.yml`: `npm install` e `npm run check`.
+3. Quando a CI de uma PR termina com sucesso, `.github/workflows/auto-merge.yml` avalia se ela pode ser mesclada automaticamente.
+4. Uma PR elegível é integrada via squash na `main`.
+5. O push na `main` dispara novamente a CI.
+6. Depois da CI da `main` terminar com sucesso, `.github/workflows/render-deploy.yml` solicita ao Render o deploy do SHA aprovado, pelo Deploy Hook.
+7. **Ainda falta** confirmar que o Render ficou `live` no SHA esperado. O workflow atual ainda não faz polling do deploy nem smoke test HTTP.
 
-## Limites de segurança do merge automático
+## CI e auto-merge
 
-A automação somente considera PRs:
-- abertas no próprio repositório (não forks);
+O auto-merge só considera PRs:
+- abertas no próprio repositório, sem origem em fork;
 - criadas pelo usuário proprietário `Galinicio`;
 - destinadas à branch `main`;
 - não marcadas como draft;
-- cujo commit atual corresponde exatamente ao commit que passou na CI;
+- cujo SHA é exatamente o SHA que passou na CI;
 - sem etiquetas `hold`, `manual-merge`, `do-not-merge` ou `external-dependency`.
 
-A automação não mescla:
-- a branch `feat/smup-telegram-auth-adapter`, que aguarda contrato/API oficial da SMUP;
-- alterações em workflows do GitHub, no backend, em `render.yaml`, no cliente de API, no núcleo offline ou nos arquivos críticos de autenticação/segurança. Essas mudanças exigem revisão manual.
+Exigem revisão manual:
+- alterações em `.github/workflows/`, `server/` ou `render.yaml`;
+- mudanças em `js/auth-ui.js`, `js/api-client.js`, `js/offline-core.js`, `js/offline-ops.js`;
+- arquivos cujos caminhos indiquem autenticação, autorização, permissões, segurança, Telegram, tokens ou sessões;
+- a branch `feat/smup-telegram-auth-adapter`, enquanto não houver contrato/API oficial da SMUP.
 
-A automação não executa código da PR no contexto privilegiado: utiliza o evento `workflow_run` depois da conclusão da CI e consulta a PR pela API do GitHub.
+**Importante:** para mudanças rotineiras elegíveis, o workflow faz o merge sem uma aprovação humana adicional. Caso se prefira revisar todas as PRs antes do merge, a regra deve ser alterada para exigir uma etiqueta explícita `auto-merge` em vez de liberar por padrão as mudanças elegíveis.
 
-## Configuração única restante no Render
+O workflow usa `workflow_run`, não faz checkout nem executa código da PR com permissões elevadas, e confere o SHA e os checks antes de mesclar.
 
-O serviço `smuploc-piloto` está vinculado à branch `main` e com Auto-Deploy ligado, mas está atualmente em `On Commit`. Para só publicar depois de todos os checks passarem, altere em Render → serviço → Settings → Auto-Deploy para **After CI Checks Pass**.
+## Deploy Render — configuração atual
 
-Depois dessa mudança, a sequência fica CI verde → merge automático de PR elegível → deploy automático do Render. A configuração do serviço Render deve ser confirmada no Dashboard; a integração atual do Render MCP não oferece uma ação para alterar esse campo.
+O serviço `smuploc-piloto` está configurado assim:
 
-## O que continua exigindo validação humana
+- Tipo: Static Site.
+- Repositório: `Galinicio/SMUPLOC`.
+- Branch: `main`.
+- Auto-Deploy: ligado.
+- Gatilho nativo: `checksPass`.
 
-- Testes em aparelho físico, câmera, QR, PWA e modo avião.
-- Integrações que dependem de contrato, credenciais e autorização externas.
-- Revisão de alterações classificadas como críticas acima.
-- Verificação de que o deploy terminou em `live`; a execução do pipeline não deve ser confundida com aceite de campo.
+Apesar dessa configuração, não foi observado um deploy automático após os commits recentes. Por isso, o projeto também usa o workflow `.github/workflows/render-deploy.yml` com Deploy Hook.
 
-## Deploy Render disparado pelo GitHub Actions
+### Única configuração obrigatória que falta
 
-O serviço atual não disparou um novo deploy após commits recentes na `main`, apesar de CI verde e do gatilho `checksPass`. Para não depender da entrega de webhooks do Git provider, o repositório inclui também `.github/workflows/render-deploy.yml`.
+1. Abra o [serviço SMUPLOC no Render](https://dashboard.render.com/static/srv-dc4u3k3l550s73ao7mcg).
+2. Em Settings/Deploy, crie ou copie o **Deploy Hook** do serviço.
+3. Abra [GitHub → Settings → Secrets and variables → Actions](https://github.com/Galinicio/SMUPLOC/settings/secrets/actions).
+4. Crie um **Repository secret** com o nome exato `RENDER_DEPLOY_HOOK_URL`.
+5. Cole a URL do Deploy Hook como valor. Não coloque essa URL no código, em issues ou em mensagens.
 
-A automação:
-- só roda depois do workflow `SMUPLOC CI` terminar com sucesso em um push para `main`;
-- confirma pela API do GitHub que a `main` ainda aponta para o mesmo SHA aprovado;
-- chama o Deploy Hook com o parâmetro `ref` fixado nesse SHA;
-- aceita respostas Render HTTP 200 (deploy iniciado) ou 202 (deploy enfileirado); isso não significa que o deploy já ficou `live`.
+O URL do hook é uma credencial capaz de iniciar deploys. Se for exposto, regenere-o no Render e substitua o segredo.
 
-### Configuração única do segredo
+### O que o workflow de deploy faz e não faz
 
-1. No Render, abra o serviço `smuploc-piloto` → Settings → seção **Deploy Hook** (ou Deploy → Deploy Hook, conforme a interface).
-2. Crie/ copie o URL secreto do hook. Não o publique, não o coloque no código e não o envie no chat.
-3. No GitHub, abra o repositório → Settings → Secrets and variables → Actions → New repository secret.
-4. Crie exatamente o nome `RENDER_DEPLOY_HOOK_URL` e cole o URL do hook como valor.
-5. Depois de adicionar o segredo, reexecute a execução que falhou por ausência dele ou faça o próximo merge aprovado; o fluxo então será automático.
+- Só executa após `SMUPLOC CI` concluir com sucesso em um push para `main`.
+- Confirma que a branch `main` ainda aponta para o mesmo SHA aprovado, evitando deploy de versão ultrapassada.
+- Chama o Deploy Hook com `ref=<SHA aprovado>`.
+- Considera HTTP 200 como deploy aceito e HTTP 202 como deploy enfileirado.
+- **Não** considera a resposta do hook como prova de publicação concluída.
+- **Ainda não** acompanha o deploy até `live` nem testa a página publicada.
 
-Como o GitHub Actions passa a comandar os deploys após CI, a configuração nativa do Render pode ficar em `Off` para evitar deploy duplicado quando a fonte Git também estiver conectada. O Deploy Hook continua funcionando com esse ajuste.
+Depois de o hook funcionar, verificar se o Auto-Deploy nativo também inicia uma segunda publicação. Se houver deploy duplicado, desligar o Auto-Deploy nativo e manter o workflow do GitHub como único responsável pelo disparo.
 
-**Segurança:** o URL do Deploy Hook é uma credencial capaz de iniciar deploys. Se for exposto, regenere-o no Render e atualize o segredo do GitHub.
+## Proteção recomendada da branch `main`
 
+Configurar nas regras da branch:
+- exigir Pull Request para alterar `main`;
+- exigir o check `test` antes do merge;
+- bloquear force-push e exclusão da branch;
+- permitir bypass apenas para uma emergência deliberada e documentada.
+
+A integração atual não conseguiu consultar o endpoint de branch protection; portanto, esta regra precisa ser conferida no GitHub.
+
+## Próximas melhorias recomendadas
+
+1. Adicionar acompanhamento automático do deploy Render até o estado `live`, usando um segredo `RENDER_API_KEY` se necessário.
+2. Adicionar smoke tests HTTP na publicação: página inicial, manifesto PWA e arquivos essenciais.
+3. Trocar `npm install` por `npm ci` na CI, pois o repositório possui `package-lock.json`, para instalação reprodutível.
+4. Adicionar testes de navegador automatizados para fluxos críticos. Os testes atuais são Node.js e não substituem validação real em Android.
+5. Enviar notificação clara se CI, merge ou deploy falhar.
+
+## Limites que continuam humanos
+
+- Testes físicos no Redmi 15C: câmera, QR, toque, instalação PWA e modo avião.
+- Revisão de mudanças críticas de autenticação, backend, segurança e infraestrutura.
+- Integração Telegram/SMUP e sincronização multiusuário, dependentes de contrato, autorização e credenciais oficiais.
+- Aceite operacional do piloto. CI verde e deploy `live` não comprovam sozinho o uso em campo.
