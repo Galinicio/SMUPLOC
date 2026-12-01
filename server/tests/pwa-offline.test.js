@@ -54,7 +54,7 @@ test('scripts do aplicativo não bloqueiam a análise inicial do HTML', async ()
   const tags = Array.from(html.matchAll(/<script\b([^>]*)>/g), match => match[1]);
   const external = tags.filter(attrs => /\bsrc=/.test(attrs));
   assert.ok(external.length > 0, 'scripts externos devem existir');
-  for (const attrs of external) assert.match(attrs, /\bdefer\b, 'script sem defer: ' + attrs);
+  for (const attrs of external) assert.match(attrs, /\bdefer\b/, 'script sem defer: ' + attrs);
   const ordered = [
     'aframe.io/releases/1.4.0/aframe.min.js',
     'mind-ar@1.2.2/dist/mindar-image-aframe.prod.js',
