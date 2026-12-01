@@ -342,11 +342,13 @@
   </div>
 
   <section id="camera-mapeamento" hidden aria-label="Mapeamento visual pela câmera">
+    <video id="camera-mapeamento-video" autoplay muted playsinline aria-label="Imagem ao vivo da câmera"></video>
     <div class="camera-mapeamento-topo">
       <strong>Mapeamento pela câmera</strong>
-      <p>Use a imagem ao vivo para reconhecer o espaço. Para registrar medidas e posições precisas, escolha “Pela planta baixa”.</p>
+      <p>Use a imagem ao vivo como referência visual. Para registrar medidas e posições precisas, escolha “Pela planta baixa”.</p>
     </div>
     <div class="camera-reticulo" aria-hidden="true"></div>
+    <p id="camera-mapeamento-status" role="status" aria-live="polite">Preparando acesso à câmera…</p>
     <button type="button" onclick="UIShell.voltarDaCamera()">Voltar ao menu</button>
   </section>
 
