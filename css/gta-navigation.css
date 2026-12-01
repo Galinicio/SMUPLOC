@@ -1,0 +1,48 @@
+
+/* Navegação principal estilo menu de jogo — identidade SMUPLOC */
+.smuploc-gta-shell{display:flex;flex-direction:column;gap:0;min-height:0;flex:1;width:100%;overflow:hidden;border:1px solid rgba(255,255,255,.15);border-radius:14px;background:#071b2c;box-shadow:0 18px 48px rgba(0,0,0,.28)}
+.smuploc-gta-topbar{display:flex;flex:0 0 auto;gap:3px;padding:7px;background:#061522;border-bottom:2px solid #045c94;overflow-x:auto;scrollbar-width:thin}
+.smuploc-gta-topbar button{flex:1 0 auto;min-width:112px;min-height:48px;padding:0 16px;border:0;border-radius:5px;background:linear-gradient(180deg,#18354a,#10283a);color:#d9e5ed;font:800 12px Inter,sans-serif;letter-spacing:.055em;cursor:pointer}
+.smuploc-gta-topbar button:hover{background:#21465f;color:#fff}
+.smuploc-gta-topbar button.ativa{background:linear-gradient(180deg,#f8fbfd,#e8f0f5);color:#073b5d;box-shadow:inset 0 -4px #f4bc04}
+.smuploc-gta-workspace{display:grid;grid-template-columns:minmax(190px,25%) minmax(0,1fr);gap:0;flex:1;min-height:0;overflow:hidden}
+.smuploc-gta-sidebar{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:10px;background:#091a28;border-right:1px solid rgba(255,255,255,.12);overflow-y:auto}
+.smuploc-gta-sidebar-heading{padding:7px 9px 11px;color:#f4bc04;font:800 10px Inter,sans-serif;letter-spacing:.1em}
+.smuploc-gta-sidebar button{min-height:42px;padding:9px 11px;border:1px solid rgba(255,255,255,.08);border-radius:3px;background:rgba(255,255,255,.055);color:#e4edf3;text-align:left;font:600 12px/1.35 Inter,sans-serif;cursor:pointer}
+.smuploc-gta-sidebar button:hover,.smuploc-gta-sidebar button:focus-visible{background:#045c94;border-color:#f4bc04;color:#fff;outline:none}
+.smuploc-gta-main{min-width:0;min-height:0;overflow:auto;background:#10283a}
+.smuploc-gta-section{display:flex;flex-direction:column;gap:12px;min-height:100%;padding:clamp(12px,2vw,22px);box-sizing:border-box}
+.smuploc-gta-section[hidden]{display:none!important}
+.smuploc-gta-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff}
+.smuploc-gta-section-title span{color:#f4bc04;font:800 10px Inter,sans-serif;letter-spacing:.13em}
+.smuploc-gta-section-title h2{margin:4px 0;color:#fff;font:800 clamp(19px,2vw,26px)/1.2 'Plus Jakarta Sans',Inter,sans-serif}
+.smuploc-gta-section-title p{margin:0;color:#b8cbd8;font:400 12px/1.5 Inter,sans-serif}
+.smuploc-gta-section #mapa-externo{display:flex;flex-direction:column;flex:1;min-height:420px}
+.smuploc-gta-section #mapa-externo-leaflet{flex:1;min-height:330px;border:1px solid rgba(244,188,4,.45);border-radius:8px;overflow:hidden}
+.smuploc-gta-section #mapa-interno-painel{display:flex;flex-direction:column;flex:1;min-height:360px}
+.smuploc-gta-section #canvas-expandido-container{flex:1;min-height:300px}
+.smuploc-gta-section .smuploc-navegacao-painel{display:flex;flex-direction:column;gap:8px}
+.smuploc-gta-section .smuploc-mapa-painel{display:contents}
+.smuploc-gta-section .smuploc-config-painel{max-height:none;overflow:visible}
+.smuploc-gta-section .smuploc-config-corpo{max-height:none;overflow:visible}
+.smuploc-gta-section .smuploc-config-toggle{display:none}
+.smuploc-gta-section .smuploc-config-corpo[hidden]{display:flex!important}
+.smuploc-gta-help-card{max-width:620px;padding:22px;border:1px solid rgba(244,188,4,.45);border-radius:12px;background:linear-gradient(145deg,#153b54,#0a2235);color:#fff}
+.smuploc-gta-help-card strong{font:800 17px 'Plus Jakarta Sans',Inter,sans-serif}
+.smuploc-gta-help-card p{color:#c4d5e0;font:13px/1.6 Inter,sans-serif}
+.smuploc-gta-primary{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#045c94;color:#fff;font-weight:800;cursor:pointer;box-shadow:inset 0 -3px #f4bc04}
+.smuploc-gta-primary:hover{filter:brightness(1.15)}
+@media(max-width:700px){
+ .smuploc-gta-shell{border-radius:10px}
+ .smuploc-gta-topbar{padding:5px;gap:2px}
+ .smuploc-gta-topbar button{min-width:104px;min-height:46px;padding:0 10px;font-size:10px}
+ .smuploc-gta-workspace{grid-template-columns:112px minmax(0,1fr)}
+ .smuploc-gta-sidebar{padding:7px 5px;gap:4px}
+ .smuploc-gta-sidebar-heading{padding:7px 4px;font-size:8px;line-height:1.4}
+ .smuploc-gta-sidebar button{min-height:46px;padding:8px 7px;font-size:10px;overflow-wrap:anywhere}
+ .smuploc-gta-section{padding:10px;gap:9px}
+ .smuploc-gta-section-title p{font-size:11px}
+ .smuploc-gta-section #mapa-externo{min-height:360px}
+ .smuploc-gta-section #mapa-externo-leaflet{min-height:270px}
+}
+@media(max-width:380px){.smuploc-gta-workspace{grid-template-columns:98px minmax(0,1fr)}.smuploc-gta-sidebar button{font-size:9px;padding:7px 5px}}
