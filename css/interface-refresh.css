@@ -251,3 +251,129 @@
 @media (prefers-reduced-motion: reduce) {
   #smuploc-guide-button, .smuploc-config-toggle { transition: none !important; }
 }
+
+
+/* Auditoria de hierarquia visual: controles compactos e sem sobreposição. */
+/* A ajuda pertence ao conteúdo de configurações; não deve flutuar sobre o mapa. */
+#smuploc-guide-button.smuploc-guide-menu-trigger {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: auto !important;
+  display: flex !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  border: 1px solid rgba(4,92,148,.24) !important;
+  border-radius: 10px !important;
+  background: #eaf3f9 !important;
+  color: #045c94 !important;
+  box-shadow: none !important;
+  font-size: 18px !important;
+}
+#smuploc-guide-button.smuploc-guide-menu-trigger::after { content: none !important; }
+
+/* Busca: mantém alvo de toque acessível, mas ocupa somente o espaço de um ícone. */
+#btn-explorar {
+  top: max(64px, env(safe-area-inset-top)) !important;
+  right: max(14px, env(safe-area-inset-right)) !important;
+  left: auto !important;
+  width: 46px !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+  display: grid !important;
+  place-items: center !important;
+}
+#btn-explorar::before {
+  content: "🔍";
+  display: block;
+  color: #0a2540;
+  font: 700 21px/1 Arial, sans-serif;
+}
+
+/* Minimap: continua visível no canto inferior esquerdo, com menor área ocupada. */
+#mapa-container {
+  position: fixed !important;
+  left: max(12px, env(safe-area-inset-left)) !important;
+  bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  top: auto !important;
+  width: 108px !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  border-width: 2px !important;
+  border-radius: 12px !important;
+}
+#mapa-header { padding: 4px 3px !important; font-size: 9px !important; }
+#mapa-canvas { width: 100% !important; height: auto !important; aspect-ratio: 1 / 1; }
+
+/* Dica inicial vira orientação discreta, sem faixa larga atravessando a tela. */
+#dica-inicial {
+  top: max(122px, calc(env(safe-area-inset-top) + 116px)) !important;
+  left: 50% !important;
+  right: auto !important;
+  width: min(320px, calc(100vw - 28px)) !important;
+  max-width: 320px !important;
+  transform: translateX(-50%);
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+
+/* Status superior: etiqueta informativa, não uma segunda barra de navegação. */
+#badge-topo {
+  max-width: calc(100vw - 100px);
+  padding: 5px 10px !important;
+  font-size: 10px !important;
+  border-width: 1px !important;
+}
+#toast-info { left: 126px !important; }
+
+/* Em telas estreitas, preservar espaço útil e respeitar áreas seguras. */
+@media (max-width: 650px) {
+  #btn-explorar {
+    top: max(62px, env(safe-area-inset-top)) !important;
+    right: max(12px, env(safe-area-inset-right)) !important;
+  }
+  #dica-inicial {
+    top: max(116px, calc(env(safe-area-inset-top) + 112px)) !important;
+    width: min(280px, calc(100vw - 24px)) !important;
+    font-size: 10px !important;
+  }
+  #mapa-container {
+    width: 94px !important;
+    height: auto !important;
+    left: max(8px, env(safe-area-inset-left)) !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+  }
+  #mapa-header { padding: 3px 2px !important; font-size: 8px !important; }
+  #mapa-canvas { height: auto !important; aspect-ratio: 1 / 1; }
+  #toast-info {
+    left: 110px !important;
+    right: 8px !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    padding: 8px 10px !important;
+  }
+  .smuploc-config-painel { max-height: min(40dvh, 360px) !important; }
+  .smuploc-config-corpo { max-height: min(34dvh, 300px) !important; }
+}
+@media (max-width: 360px) {
+  #mapa-container { width: 84px !important; height: auto !important; }
+  #mapa-canvas { height: auto !important; aspect-ratio: 1 / 1; }
+  #toast-info { left: 98px !important; font-size: 10px !important; }
+  #badge-topo { right: 8px !important; top: 8px !important; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #mapa-container { width: 82px !important; height: auto !important; }
+  #mapa-canvas { height: auto !important; aspect-ratio: 1 / 1; }
+  #dica-inicial { max-width: 260px !important; }
+}

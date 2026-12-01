@@ -61,7 +61,29 @@
     contextInfo.append(contextEyebrow, contextTrail, contextDescription);
     const contextBack = criarBotao('← Voltar ao mapa', () => mostrar('mapa'));
     contextBack.className = 'smuploc-gta-back-home';
-    contextbar.append(contextInfo, contextBack);
+    const hostBadge = document.createElement('span');
+    hostBadge.className = 'smuploc-gta-host-badge';
+    hostBadge.textContent = location.hostname.endsWith('.onrender.com') || location.hostname === 'onrender.com'
+      ? 'Hospedagem: Render' : 'Hospedagem: ambiente não identificado';
+    hostBadge.title = 'Identificação baseada no domínio de hospedagem acessado';
+
+    const deviceBadge = document.createElement('span');
+    deviceBadge.className = 'smuploc-gta-device-badge';
+    deviceBadge.setAttribute('role', 'status');
+    deviceBadge.setAttribute('aria-live', 'polite');
+    contextbar.append(contextInfo, hostBadge, deviceBadge, contextBack);
+
+    function atualizarPerfilDeTela() {
+      const largura = Math.max(document.documentElement.clientWidth, window.innerWidth || 0);
+      const perfil = largura <= 600 ? 'Celular' :
+        largura <= 900 ? 'Tablet' :
+        largura <= 1366 ? 'Notebook' : 'Desktop';
+      deviceBadge.textContent = 'Acesso: ' + perfil + ' · ' + largura + ' px';
+      modal.dataset.smuplocDeviceProfile = perfil.toLowerCase();
+      modal.dataset.smuplocViewportWidth = String(largura);
+    }
+    atualizarPerfilDeTela();
+    window.addEventListener('resize', atualizarPerfilDeTela, { passive: true });
 
     const workspace = document.createElement('div');
     workspace.className = 'smuploc-gta-workspace';
