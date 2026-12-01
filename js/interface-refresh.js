@@ -67,9 +67,11 @@
 
   function reposicionarAjuda() {
     const botao = document.getElementById('smuploc-guide-button');
-    if (!botao || botao.dataset.globalHelp === 'true') return;
-    document.body.appendChild(botao);
-    botao.dataset.globalHelp = 'true';
+    const painel = document.querySelector('.smuploc-config-painel');
+    if (!botao || !painel) return;
+    // A ajuda pertence às configurações. Nunca deve ser movida para o topo global.
+    if (botao.parentElement !== painel) painel.insertBefore(botao, painel.firstChild);
+    botao.dataset.globalHelp = 'false';
     botao.setAttribute('aria-label', 'Abrir central de ajuda');
     botao.title = 'Ajuda e orientação';
     botao.innerHTML = '<span aria-hidden="true">?</span>';
