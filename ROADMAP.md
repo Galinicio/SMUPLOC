@@ -22,6 +22,28 @@
 - [x] O SMUPLOC permanece read-only em relação aos sensores e centrais: nenhuma fase autoriza enviar comandos ou alterar configurações de hardware.
 - [x] O Redmi 15C é dispositivo-alvo de teste informado pelo usuário; compatibilidade só será considerada validada depois dos testes práticos da Fase 6.
 
+## Registro de entregas e publicação — 2026-11-30
+
+> Estado conferido no GitHub e no Render em 30/11/2026 (horário de Brasília). Mesclar uma PR e publicar o frontend não equivale a concluir os testes manuais nem a validar o piloto em campo.
+
+| PR | Entrega registrada | Situação |
+|---|---|---|
+| [#32](https://github.com/Galinicio/SMUPLOC/pull/32) | Corrige o corte da tela de login em celulares, permitindo rolagem vertical do painel e respeitando áreas seguras. | [x] Mesclada na `main` — commit `f4f34fc540a104855b93947bdb15f0e2db89079b`. |
+| [#34](https://github.com/Galinicio/SMUPLOC/pull/34) | Entrega quatro frentes internas: modelo/edição espacial, navegação por grafo, localização assistida por QR/PDR e base PWA/operação offline. | [x] Mesclada na `main` — commit `962d15349bdbb1368dee3356f0dc391a16b3ad47`. Validação prática continua pendente. |
+| [#35](https://github.com/Galinicio/SMUPLOC/pull/35) | Consolida documentalmente o roadmap do piloto, decisões de escopo, dependências e critérios de aceite. | [x] Mesclada na `main` — commit `e9ade03b712b501da64b60c1e9392bc98becedb3`. |
+| [#36](https://github.com/Galinicio/SMUPLOC/pull/36) | Adiciona roteiro guiado de 19 etapas, guia para iniciantes, glossário de código, registro local de progresso e exportação de relatório JSON; inclui os recursos do tutorial no cache do PWA. | [x] Mesclada na `main` — commit `6d5cde928c00bcfcaa0f93245161503dfeb2cc50`. |
+
+### Verificações de CI e publicação
+
+- [x] A execução de CI da PR #36 terminou com sucesso: `npm install`, `npm run check` e **77 testes automatizados aprovados, 0 falhas**.
+- [x] O frontend correspondente ao commit da PR #36 foi publicado no Render; deploy `dep-dc71083l550s73ab51og`, status `live`.
+- [!] Os 77 testes são verificações automatizadas da suíte do projeto; não comprovam uso real em navegador, câmera, QR, PWA ou modo avião.
+- [!] O roteiro de 19 etapas orienta e registra a confirmação do usuário, mas não valida sozinho o resultado técnico. O relatório JSON ainda precisa ser executado e revisado.
+- [!] A PR #33 de preparação da autenticação Telegram/SMUP permanece aberta/em espera. Não foi mesclada nem habilita autenticação real.
+- [!] O serviço Render continua sendo um Static Site: o deploy do frontend não ativa backend, banco de dados, endpoints de API ou sincronização compartilhada.
+
+---
+
 ## Plano de entrega do piloto apresentável — atualização 2026-11-30
 
 > Este plano organiza as próximas entregas para publicar um piloto utilizável sem depender da API oficial da SMUP. Ele complementa o roadmap técnico indoor já entregue na PR #34. As quatro etapas internas da PR #34 (inteligência espacial, navegação, localização assistida e PWA/offline) **não são** as mesmas seis fases de entrega do piloto descritas abaixo.
@@ -47,9 +69,9 @@
 ### Fases de execução para o piloto — 6 fases / 31 entregas
 
 #### Fase 1 — Auditoria e estabilização da base (5 entregas)
-- [ ] 1.1 Auditar a `main` após o merge da PR #34 e comparar implementação, documentação e estado publicado.
-- [ ] 1.2 Inventariar módulos existentes, testes, limitações conhecidas e funcionalidades que ainda são apenas preparação.
-- [ ] 1.3 Executar testes automatizados e ampliar regressão para QR, ficha, mapa, espaços, grafo, PWA e persistência.
+- [~] 1.1 Auditoria parcial da `main` após a PR #34: entregas das PRs #32, #34, #35 e #36 e estado publicado foram conferidos; falta a comparação funcional completa dos fluxos em navegador real.
+- [~] 1.2 Inventário inicial de módulos, limitações e instruções foi ampliado com o guia para iniciantes e o glossário da PR #36; a revisão técnica completa dos módulos ainda está pendente.
+- [~] 1.3 CI executada com sucesso no commit da PR #36: `npm install`, `npm run check` e 77 testes automatizados aprovados, 0 falhas. Ampliar a regressão e validar manualmente QR, ficha, mapas, espaços, grafo, PWA e persistência.
 - [ ] 1.4 Validar em navegador real os fluxos principais, estados vazios, erros e permissões de câmera/localização.
 - [ ] 1.5 Corrigir bloqueadores de estabilidade antes de ampliar funcionalidades.
 
@@ -83,7 +105,7 @@
 - [ ] 5.5 Implementar/testar isolamento por organização, autorização server-side, auditoria, validação, rate limiting, proteção de sessão, gestão de segredos e política de retenção de evidências.
 
 #### Fase 6 — Aceite, testes de campo e apresentação (5 entregas)
-- [ ] 6.1 Executar teste do usuário em casa e no Redmi 15C: responsividade, toque, câmera, leitura QR, instalação/abertura PWA e permissões.
+- [~] 6.1 Roteiro guiado de 19 etapas disponível desde a PR #36 para orientar os testes em casa e no Redmi 15C: responsividade, toque, câmera, QR, instalação/abertura PWA e permissões. Executar o roteiro e revisar o relatório JSON; a disponibilidade do roteiro não significa teste concluído.
 - [ ] 6.2 Testar em desktop e Android os fluxos de mapa externo/indoor, ficha, navegação, ordem de serviço, checklist e dashboard.
 - [ ] 6.3 Testar offline, fechamento/reabertura, exportação/importação e reconexão; verificar que nenhum dado pendente seja perdido ou apresentado como sincronizado sem confirmação.
 - [ ] 6.4 Montar roteiro de demonstração ponta a ponta: selecionar local → ler Marco Zero → localizar ativo → abrir/realizar ordem de serviço → registrar checklist/evidência → consultar dashboard/relatório.
