@@ -1,0 +1,32 @@
+/* Ajustes de acesso — identidade oficial, ajuda contextual e contraste */
+.auth-brand { align-items: center; }
+.auth-logo { display:block; width:58px; height:48px; object-fit:contain; object-position:center; flex:0 0 auto; }
+.auth-mark { display:none; }
+.auth-field-label { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:5px; }
+.auth-field-label label { margin:0 !important; }
+.auth-help { position:relative; flex:0 0 auto; }
+.auth-help summary {
+  display:grid; place-items:center; width:23px; height:23px; border:1px solid #045c94;
+  border-radius:50%; color:#045c94; background:#eef6fb; font:800 13px/1 Inter,sans-serif;
+  cursor:pointer; list-style:none;
+}
+.auth-help summary::-webkit-details-marker { display:none; }
+.auth-help p {
+  position:absolute; z-index:5; right:0; top:29px; width:min(260px,70vw); margin:0;
+  padding:11px 12px; border:1px solid #b9d3e3; border-radius:10px; background:#fff;
+  color:#243b4d; box-shadow:0 8px 24px rgba(5,35,55,.18); font:500 11px/1.5 Inter,sans-serif;
+}
+.auth-support-note { color:#045c94 !important; font-weight:700; text-align:center; line-height:1.5; }
+.auth-security-note {
+  background:#eaf4fa !important; border:1px solid #8dbbd5 !important;
+  color:#25465b !important; box-shadow:0 3px 12px rgba(4,92,148,.08);
+}
+.auth-security-note>span { color:#045c94 !important; }
+.auth-security-note strong { color:#073e61 !important; font-size:12px; }
+.auth-security-note p { color:#35566a !important; }
+.auth-footer { color:#4b6578 !important; }
+.auth-help summary:focus-visible { outline:3px solid #f4bc04; outline-offset:2px; }
+@media(max-width:520px) {
+  .auth-logo { width:52px; height:44px; }
+  .auth-help p { right:0; }
+}
