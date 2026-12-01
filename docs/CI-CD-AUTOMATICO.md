@@ -32,6 +32,8 @@ Exigem revisão manual:
 
 O workflow usa `workflow_run`, não faz checkout nem executa código da PR com permissões elevadas, e confere o SHA e os checks antes de mesclar.
 
+**Validação ainda pendente:** a PR documental #40 passou na CI, mas o job `auto-merge` correspondente foi marcado como `skipped`. O mecanismo está no repositório, mas ainda precisa de correção e de um teste bem-sucedido com uma PR rotineira antes de ser considerado operacional.
+
 ## Deploy Render — configuração atual
 
 O serviço `smuploc-piloto` está configurado assim:
