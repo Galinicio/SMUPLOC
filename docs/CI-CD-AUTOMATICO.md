@@ -32,6 +32,12 @@ Exigem revisão manual:
 
 O workflow usa `workflow_run`, não faz checkout nem executa código da PR com permissões elevadas, e confere o SHA e os checks antes de mesclar.
 
+### Validação ponta a ponta do auto-merge
+
+- [x] A PR documental #40 passou na CI e foi mesclada automaticamente pelo workflow.
+- [x] Execução do GitHub Actions `46546714421`: job `auto-merge` concluído com sucesso em 30/11/2026 (horário de Brasília).
+- [!] O teste validou uma PR documental rotineira. Mudanças críticas continuam deliberadamente fora do merge automático.
+
 ## Deploy Render — configuração atual
 
 O serviço `smuploc-piloto` está configurado assim:
