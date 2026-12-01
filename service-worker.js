@@ -1,11 +1,11 @@
 /* SMUPLOC PWA — não armazena respostas autenticadas da API. */
 const CACHE_PREFIX = "smuploc-";
-const SHELL_CACHE = "smuploc-shell-v4-4";
-const RUNTIME_CACHE = "smuploc-runtime-v4-4";
+const SHELL_CACHE = "smuploc-shell-v4-5";
+const RUNTIME_CACHE = "smuploc-runtime-v4-5";
 const SHELL = [
   "/", "/index.html", "/offline.html", "/manifest.webmanifest",
   "/assets/pwa-icon.svg",
-  "/css/styles.css", "/css/interface-refresh.css", "/css/gta-navigation.css", "/css/indoor-positioning.css", "/css/user-guide.css", "/css/offline-ops.css", "/css/test-walkthrough.css",
+  "/css/styles.css", "/css/interface-refresh.css", "/css/auth-polish.css", "/css/gta-navigation.css", "/css/indoor-positioning.css", "/css/user-guide.css", "/css/offline-ops.css", "/css/test-walkthrough.css",
   "/js/api-client.js", "/js/auth-ui.js", "/js/spatial-model.js", "/js/state.js",
   "/js/environments.js", "/js/equipments.js", "/js/device-signatures.js", "/js/qr-scanner.js",
   "/js/device-panel.js", "/js/minimap.js", "/js/plan-analysis.js", "/js/scanner.js",
