@@ -133,7 +133,9 @@ const AuthUI = {
     document.getElementById('auth-session-label').textContent = local
       ? 'Modo demonstração'
       : (this.offlineOnly ? 'Sessão offline limitada · ' : '') + (usuario.name || usuario.username || usuario.email || 'Usuário');
-    document.getElementById('auth-session-actions').hidden = false;
+    // A sessão local de demonstração não precisa de uma barra flutuante com botão Sair.
+    // O controle de saída continua disponível para sessões autenticadas reais.
+    document.getElementById('auth-session-actions').hidden = !!local;
     const selector = document.getElementById('perfil-select');
     if (selector) selector.disabled = true;
   },
