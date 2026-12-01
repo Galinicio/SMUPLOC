@@ -1,0 +1,132 @@
+name: Auto-merge após CI
+
+on:
+  workflow_run:
+    workflows: ["SMUPLOC CI"]
+    types: [completed]
+
+permissions:
+  checks: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  auto-merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mesclar somente PRs elegíveis depois da CI
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const { owner, repo } = context.repo;
+            const repository = `${owner}/${repo}`;
+            const trustedAuthor = 'Galinicio';
+
+            // Não mesclar PRs vindas de forks ou branches externas ao repositório.
+            if (run.head_repository?.full_name !== repository) {
+              core.info('Ignorado: a origem não é o próprio repositório.');
+              return;
+            }
+
+            // Integração oficial de autenticação continua bloqueada até existir contrato/API.
+            if (run.head_branch === 'feat/smup-telegram-auth-adapter') {
+              core.info('Ignorado: PR de autenticação aguarda contrato oficial da SMUP.');
+              return;
+            }
+
+            let candidates = (run.pull_requests || []).map(item => item.number).filter(Boolean);
+            if (candidates.length === 0) {
+              const { data } = await github.rest.pulls.list({
+                owner,
+                repo,
+                state: 'open',
+                base: 'main',
+                head: `${owner}:${run.head_branch}`,
+                per_page: 100
+              });
+              candidates = data.map(item => item.number);
+            }
+
+            if (candidates.length === 0) {
+              core.info('Nenhuma PR aberta associada a esta execução.');
+              return;
+            }
+
+            const manualReviewPrefixes = [
+              '.github/workflows/',
+              'server/',
+              'render.yaml'
+            ];
+            const manualReviewFiles = new Set([
+              'js/auth-ui.js',
+              'js/api-client.js',
+              'js/offline-core.js',
+              'js/offline-ops.js'
+            ]);
+
+            for (const pull_number of candidates) {
+              const { data: pull } = await github.rest.pulls.get({
+                owner, repo, pull_number
+              });
+
+              if (pull.state !== 'open' || pull.draft || pull.base.ref !== 'main') {
+                core.info(`PR #${pull_number}: ignorada por estado, draft ou branch de destino.`);
+                continue;
+              }
+              if (pull.user?.login !== trustedAuthor) {
+                core.info(`PR #${pull_number}: ignorada porque não foi aberta por ${trustedAuthor}.`);
+                continue;
+              }
+              if (pull.head.repo?.full_name !== repository || pull.head.sha !== run.head_sha) {
+                core.info(`PR #${pull_number}: ignorada porque a origem/commit não corresponde à CI concluída.`);
+                continue;
+              }
+
+              const labels = pull.labels.map(label => label.name.toLowerCase());
+              if (labels.some(label => ['hold', 'manual-merge', 'do-not-merge', 'external-dependency'].includes(label))) {
+                core.info(`PR #${pull_number}: bloqueada por etiqueta de revisão manual.`);
+                continue;
+              }
+
+              const files = await github.paginate(github.rest.pulls.listFiles, {
+                owner, repo, pull_number, per_page: 100
+              });
+              const requiresManualReview = files.some(file =>
+                manualReviewPrefixes.some(prefix => file.filename.startsWith(prefix)) ||
+                manualReviewFiles.has(file.filename) ||
+                /(^|[\/._-])(auth|authentication|authorization|permission|security|telegram|token|session)([\/._-]|$)/i.test(file.filename)
+              );
+              if (requiresManualReview) {
+                core.info(`PR #${pull_number}: contém área crítica; exige revisão manual.`);
+                continue;
+              }
+
+              const checkRuns = await github.paginate(github.rest.checks.listForRef, {
+                owner, repo, ref: pull.head.sha, per_page: 100
+              });
+              const unfinishedOrFailed = checkRuns.filter(check =>
+                check.status !== 'completed' ||
+                !['success', 'neutral', 'skipped'].includes(check.conclusion)
+              );
+              if (unfinishedOrFailed.length > 0) {
+                core.info(`PR #${pull_number}: há checks pendentes ou com falha.`);
+                continue;
+              }
+
+              const result = await github.rest.pulls.merge({
+                owner,
+                repo,
+                pull_number,
+                merge_method: 'squash',
+                sha: pull.head.sha
+              });
+              core.info(`PR #${pull_number} mesclada após CI verde. Commit: ${result.data.sha}`);
+            }
