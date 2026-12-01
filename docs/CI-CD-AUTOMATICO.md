@@ -36,6 +36,8 @@ O workflow usa `workflow_run`, não faz checkout nem executa código da PR com p
 
 - [x] A PR documental #40 passou na CI e foi mesclada automaticamente pelo workflow.
 - [x] Execução do GitHub Actions `46546714421`: job `auto-merge` concluído com sucesso em 30/11/2026 (horário de Brasília).
+- [x] PR #41 também foi mesclada automaticamente; execução `46547052891`, job `auto-merge` concluído com sucesso e commit `9a72755740a9795138357eba9e157433b3018fd6`.
+- [x] As execuções `skipped` observadas nos eventos de `push` são esperadas: o job só processa execuções da CI associadas a `pull_request`.
 - [!] O teste validou uma PR documental rotineira. Mudanças críticas continuam deliberadamente fora do merge automático.
 
 ## Deploy Render — configuração atual
