@@ -79,3 +79,58 @@
   .smuploc-gta-back-home{min-height:42px;padding:0 9px;font-size:10px;white-space:nowrap}
   .smuploc-gta-current-location{font-size:13px}
 }
+
+
+/* Layout responsivo por largura útil da janela, sem depender do modelo do aparelho. */
+.smuploc-gta-device-badge{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  padding:6px 9px;border:1px solid #d2e0e9;border-radius:999px;
+  background:#fff;color:#34566d;font:700 10px/1.2 Inter,sans-serif;white-space:nowrap;
+}
+.smuploc-gta-workspace{grid-template-columns:clamp(190px,20vw,280px) minmax(0,1fr)}
+.smuploc-gta-section{padding:clamp(14px,2vw,28px)}
+@media (min-width:1600px){
+  .smuploc-gta-shell{max-width:1800px;margin-inline:auto}
+  .smuploc-gta-workspace{grid-template-columns:280px minmax(0,1fr)}
+  .smuploc-gta-main{padding-inline:clamp(0px,2vw,28px)}
+}
+@media (min-width:701px) and (max-width:900px){
+  .smuploc-gta-workspace{grid-template-columns:170px minmax(0,1fr)}
+  .smuploc-gta-sidebar{padding:8px 6px}
+  .smuploc-gta-sidebar button{font-size:11px}
+  .smuploc-gta-device-badge{font-size:9px}
+}
+@media (max-width:700px){
+  .smuploc-gta-workspace{display:flex;flex-direction:column;gap:0}
+  .smuploc-gta-sidebar{
+    flex:0 0 auto;display:flex;flex-direction:row;align-items:stretch;gap:6px;
+    padding:7px;overflow-x:auto;overflow-y:hidden;border-right:0;
+    border-bottom:1px solid rgba(255,255,255,.12);scrollbar-width:thin;
+  }
+  .smuploc-gta-sidebar-heading{display:none}
+  .smuploc-gta-sidebar button{flex:0 0 auto;width:auto;min-width:132px;min-height:42px;text-align:center}
+  .smuploc-gta-main{flex:1;min-height:0}
+  .smuploc-gta-device-badge{font-size:9px;padding:5px 7px}
+}
+@media (max-width:480px){
+  .smuploc-gta-contextbar{flex-wrap:wrap;align-items:center}
+  .smuploc-gta-context-info{flex:1 1 100%}
+  .smuploc-gta-device-badge{order:3}
+  .smuploc-gta-back-home{margin-left:auto}
+  .smuploc-gta-topbar button{min-width:100px;padding-inline:8px}
+  .smuploc-gta-sidebar button{min-width:118px;max-width:170px}
+  .smuploc-gta-section #mapa-externo{min-height:320px}
+  .smuploc-gta-section #mapa-externo-leaflet{min-height:240px}
+}
+@media (max-width:360px){
+  .smuploc-gta-current-location{font-size:12px}
+  .smuploc-gta-context-description{font-size:9px}
+  .smuploc-gta-back-home{font-size:9px;padding-inline:7px}
+  .smuploc-gta-sidebar button{min-width:108px;font-size:9px}
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:900px){
+  .smuploc-gta-topbar button{min-height:38px}
+  .smuploc-gta-contextbar{padding-block:6px}
+  .smuploc-gta-section #mapa-externo{min-height:260px}
+  .smuploc-gta-section #mapa-externo-leaflet{min-height:200px}
+}
