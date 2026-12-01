@@ -36,3 +36,26 @@ Depois dessa mudança, a sequência fica CI verde → merge automático de PR el
 - Integrações que dependem de contrato, credenciais e autorização externas.
 - Revisão de alterações classificadas como críticas acima.
 - Verificação de que o deploy terminou em `live`; a execução do pipeline não deve ser confundida com aceite de campo.
+
+## Deploy Render disparado pelo GitHub Actions
+
+O serviço atual não disparou um novo deploy após commits recentes na `main`, apesar de CI verde e do gatilho `checksPass`. Para não depender da entrega de webhooks do Git provider, o repositório inclui também `.github/workflows/render-deploy.yml`.
+
+A automação:
+- só roda depois do workflow `SMUPLOC CI` terminar com sucesso em um push para `main`;
+- confirma pela API do GitHub que a `main` ainda aponta para o mesmo SHA aprovado;
+- chama o Deploy Hook com o parâmetro `ref` fixado nesse SHA;
+- aceita respostas Render HTTP 200 (deploy iniciado) ou 202 (deploy enfileirado); isso não significa que o deploy já ficou `live`.
+
+### Configuração única do segredo
+
+1. No Render, abra o serviço `smuploc-piloto` → Settings → seção **Deploy Hook** (ou Deploy → Deploy Hook, conforme a interface).
+2. Crie/ copie o URL secreto do hook. Não o publique, não o coloque no código e não o envie no chat.
+3. No GitHub, abra o repositório → Settings → Secrets and variables → Actions → New repository secret.
+4. Crie exatamente o nome `RENDER_DEPLOY_HOOK_URL` e cole o URL do hook como valor.
+5. Depois de adicionar o segredo, reexecute a execução que falhou por ausência dele ou faça o próximo merge aprovado; o fluxo então será automático.
+
+Como o GitHub Actions passa a comandar os deploys após CI, a configuração nativa do Render pode ficar em `Off` para evitar deploy duplicado quando a fonte Git também estiver conectada. O Deploy Hook continua funcionando com esse ajuste.
+
+**Segurança:** o URL do Deploy Hook é uma credencial capaz de iniciar deploys. Se for exposto, regenere-o no Render e atualize o segredo do GitHub.
+
