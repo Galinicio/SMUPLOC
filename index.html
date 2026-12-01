@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="css/interface-refresh.css">
   <link rel="stylesheet" href="css/auth-polish.css">
   <link rel="stylesheet" href="css/gta-navigation.css">
+  <link rel="stylesheet" href="css/camera-access.css">
 </head>
 <body>
   <section id="auth-gate" class="auth-gate" aria-labelledby="auth-title">
@@ -372,9 +373,21 @@
     </div>
   </div>
 
-  <!-- Cena A-Frame AR (Câmera Limpa) -->
+  <!-- Ativação explícita da câmera após o primeiro acesso autenticado -->
+  <section id="camera-access-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="camera-access-title">
+    <div class="camera-access-card">
+      <p class="camera-access-eyebrow">SMUPLOC · CONFIGURAÇÃO INICIAL</p>
+      <h2 id="camera-access-title">Prepare o acesso à câmera</h2>
+      <p id="camera-access-message">A câmera é necessária para leitura de etiquetas QR e visualização AR.</p>
+      <p id="camera-access-status" role="status" aria-live="polite">A câmera ainda não foi iniciada.</p>
+      <button id="camera-access-start" type="button">Ativar câmera</button>
+      <button id="camera-access-skip" type="button">Continuar sem câmera</button>
+    </div>
+  </section>
+
+  <!-- Cena A-Frame AR (iniciada após ação explícita do usuário) -->
   <a-scene 
-    mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.0001; filterBeta: 0.001; uiLoading: no; uiScanning: no;" 
+    mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.0001; filterBeta: 0.001; uiLoading: no; uiScanning: no; autoStart: false;" 
     color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" 
     vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
     
@@ -438,6 +451,7 @@
   <script src="js/indoor-graph.js"></script>
   <script src="js/spatial-editor.js"></script>
   <script src="js/ar-capabilities.js"></script>
+  <script src="js/camera-access.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="js/external-map.js"></script>
   <script src="js/mapear.js"></script>
