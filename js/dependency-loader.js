@@ -9,7 +9,7 @@ const DependencyLoader = (() => {
     jsqr: { src: "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js", test: () => typeof window.jsQR === "function" },
     qrcode: { src: "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js", test: () => typeof window.QRCode === "function" },
     pdfjs: { src: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", test: () => !!window.pdfjsLib },
-    leaflet: { src: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", test: () => !!window.L, crossOrigin: "anonymous" }
+    leaflet: { src: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", css: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", test: () => !!window.L, crossOrigin: "anonymous" }
   };
   const pending = new Map();
   const DEFAULT_TIMEOUT = 15000;
@@ -22,6 +22,7 @@ const DependencyLoader = (() => {
 
     const promise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
+      const stylesheet = definition.css ? document.createElement("link") : null;
       let settled = false;
       const finish = (error) => {
         if (settled) return;
@@ -40,6 +41,13 @@ const DependencyLoader = (() => {
         }
       };
       const timer = setTimeout(() => finish(new Error("Tempo esgotado ao carregar " + name + ".")), timeout);
+      if (stylesheet) {
+        stylesheet.rel = "stylesheet";
+        stylesheet.href = definition.css;
+        stylesheet.crossOrigin = "anonymous";
+        stylesheet.onerror = () => finish(new Error("Não foi possível carregar os estilos de " + name + "."));
+        document.head.appendChild(stylesheet);
+      }
       script.src = definition.src;
       script.async = true;
       script.crossOrigin = definition.crossOrigin || "anonymous";
