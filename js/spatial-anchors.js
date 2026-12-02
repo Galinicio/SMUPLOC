@@ -17,7 +17,7 @@ const SpatialAnchors = {
     return JSON.stringify({ type: 'smuploc-spatial-anchor', version: 1, environmentId: String(State.ambienteAtualId), anchorId: String(eq.id) });
   },
 
-  gerarQR(id) {
+  async gerarQR(id) {
     if (State.perfilAtual !== 'admin') { alert('Somente administrador pode gerar QR de referência espacial.'); return; }
     const eq = this.listar().find(item => String(item.id) === String(id));
     const area = document.getElementById('spatial-anchor-qr');
@@ -30,8 +30,12 @@ const SpatialAnchors = {
     const qr = document.createElement('div'); qr.id = 'spatial-anchor-qr-render';
     const code = document.createElement('code'); code.textContent = String(eq.id);
     area.append(title, description, qr, code);
-    if (typeof QRCode !== 'function') { qr.textContent = 'Biblioteca de QR indisponível. Verifique a conexão com a internet.'; return; }
-    new QRCode(qr, { text: this.payloadQR(eq), width: 180, height: 180, colorDark: '#07192b', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    try {
+      await DependencyLoader.load('qrcode');
+      new QRCode(qr, { text: this.payloadQR(eq), width: 180, height: 180, colorDark: '#07192b', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    } catch (error) {
+      qr.textContent = error.message || 'Não foi possível carregar a biblioteca de QR Code.';
+    }
   },
 
   definir(id) {
