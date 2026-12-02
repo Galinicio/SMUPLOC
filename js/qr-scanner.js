@@ -11,6 +11,7 @@ const QRScannerModule = {
   trilhaFocoConfigurada: null,
   cameraToqueConfigurado: false,
   timerIndicadorFoco: null,
+  carregandoDecoder: false,
 
   detectarAssinaturaSmup(payload) {
     return typeof DeviceSignatures !== 'undefined'
@@ -111,6 +112,18 @@ const QRScannerModule = {
     this.agendarLeitura();
   },
 
+  async carregarDecoderQR() {
+    if (this.carregandoDecoder || typeof jsQR === 'function') return;
+    this.carregandoDecoder = true;
+    try {
+      await DependencyLoader.load('jsqr');
+    } catch (error) {
+      console.warn('SMUPLOC: leitor QR ainda indisponível.', error);
+    } finally {
+      this.carregandoDecoder = false;
+    }
+  },
+
   pararLoop() {
     this.executando = false;
     if (this.timerLoop) {
@@ -139,9 +152,12 @@ const QRScannerModule = {
       !canvas ||
       video.readyState < 2 ||
       !video.videoWidth ||
-      !video.videoHeight ||
-      typeof jsQR !== 'function'
+      !video.videoHeight
     ) return;
+    if (typeof jsQR !== 'function') {
+      this.carregarDecoderQR();
+      return;
+    }
 
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
