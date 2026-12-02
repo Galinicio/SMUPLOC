@@ -16,12 +16,6 @@
   <link rel="apple-touch-icon" href="/assets/pwa-icon.svg">
   
   <!-- Libs Externas -->
-  <script defer src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  
   <!-- Identidade tipográfica SMUPLOC: interface, títulos e dados técnicos -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -436,6 +430,7 @@
   <canvas id="qr-canvas" style="display:none;"></canvas>
 
   <!-- Scripts Modulares -->
+  <script defer src="js/dependency-loader.js"></script>
   <script defer src="js/api-client.js"></script>
   <script defer src="js/auth-ui.js"></script>
   <script defer src="js/spatial-model.js"></script>
