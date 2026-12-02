@@ -16,19 +16,12 @@
   <link rel="apple-touch-icon" href="/assets/pwa-icon.svg">
   
   <!-- Libs Externas -->
-  <script defer src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  
   <!-- Identidade tipográfica SMUPLOC: interface, títulos e dados técnicos -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
   <!-- CSS Modular -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/indoor-positioning.css">
   <link rel="stylesheet" href="css/offline-ops.css">
@@ -436,6 +429,7 @@
   <canvas id="qr-canvas" style="display:none;"></canvas>
 
   <!-- Scripts Modulares -->
+  <script defer src="js/dependency-loader.js"></script>
   <script defer src="js/api-client.js"></script>
   <script defer src="js/auth-ui.js"></script>
   <script defer src="js/spatial-model.js"></script>
@@ -456,7 +450,6 @@
   <script defer src="js/spatial-editor.js"></script>
   <script defer src="js/ar-capabilities.js"></script>
   <script defer src="js/camera-access.js"></script>
-  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script defer src="js/external-map.js"></script>
   <script defer src="js/mapear.js"></script>
   <script defer src="js/ui-shell.js"></script>

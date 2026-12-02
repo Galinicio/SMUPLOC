@@ -259,7 +259,7 @@ const MinimapModule = {
     this.desenharNavegacao(ctx, escala, cx, cy, true);
   },
 
-  uploadPlanta(event) {
+  async uploadPlanta(event) {
     if (State.perfilAtual !== 'admin') {
       alert('Ação disponível apenas no modo administrador local.');
       return;
@@ -274,8 +274,10 @@ const MinimapModule = {
       return;
     }
     if (isPdf) {
-      if (typeof pdfjsLib === 'undefined') {
-        alert('O leitor de PDF não carregou. Verifique a conexão com a internet e tente novamente.');
+      try {
+        await DependencyLoader.load('pdfjs');
+      } catch (error) {
+        alert(error.message || 'Não foi possível carregar o leitor de PDF. Verifique a conexão e tente novamente.');
         event.target.value = '';
         return;
       }

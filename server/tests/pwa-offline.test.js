@@ -49,18 +49,17 @@ test('o cache não inclui respostas autenticadas nem endpoints da API', async ()
 });
 
 
-test('scripts do aplicativo não bloqueiam a análise inicial do HTML', async () => {
+test('bibliotecas externas opcionais não bloqueiam a inicialização do aplicativo', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+  const loader = await readFile(new URL('../../js/dependency-loader.js', import.meta.url), 'utf8');
   const tags = Array.from(html.matchAll(/<script\b([^>]*)>/g), match => match[1]);
-  const external = tags.filter(attrs => /\bsrc=/.test(attrs));
-  assert.ok(external.length > 0, 'scripts externos devem existir');
-  for (const attrs of external) assert.match(attrs, /\bdefer\b/, 'script sem defer: ' + attrs);
-  const ordered = [
-    'aframe.io/releases/1.4.0/aframe.min.js',
-    'mind-ar@1.2.2/dist/mindar-image-aframe.prod.js',
-    'jsqr@1.4.0/dist/jsQR.js',
-    'qrcodejs/1.0.0/qrcode.min.js',
-    'pdf.js/3.11.174/pdf.min.js'
-  ].map(url => html.indexOf(url));
-  assert.ok(ordered.every((position, index) => position >= 0 && (index === 0 || position > ordered[index - 1])), 'bibliotecas externas devem manter a ordem de dependência');
+  const remoteScripts = tags.filter(attrs => /src=["']https?:\/\//i.test(attrs));
+  assert.equal(remoteScripts.length, 0, 'CDNs não devem participar da fila crítica de scripts');
+  assert.ok(html.indexOf('js/dependency-loader.js') < html.indexOf('js/api-client.js'), 'carregador deve vir antes dos módulos');
+  for (const name of ['aframe', 'mindar', 'jsqr', 'qrcode', 'pdfjs', 'leaflet']) {
+    assert.match(loader, new RegExp(name + ':\\s*\\{'), 'dependência sem definição: ' + name);
+  }
+  assert.match(loader, /DEFAULT_TIMEOUT = 15000/);
+  assert.match(loader, /script\.async = true/);
+  assert.match(loader, /pending\.delete\(name\)/, 'falha deve permitir nova tentativa');
 });

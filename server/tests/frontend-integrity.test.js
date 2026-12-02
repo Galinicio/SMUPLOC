@@ -38,3 +38,11 @@ test('desenho de paredes bloqueia arraste de ativos nos eventos de ponteiro', as
   assert.match(app, /IndoorRouting\.ativo\s*&&\s*IndoorRouting\.registrarToque\(evento\)/);
   assert.match(app, /MinimapModule\.bloquearArraste\s*=\s*true/);
 });
+
+test('carregador de dependências mantém sintaxe válida e possui timeout/repetição', async () => {
+  const loader = await readFile(new URL('../../js/dependency-loader.js', import.meta.url), 'utf8');
+  assert.doesNotThrow(() => new Function(loader));
+  assert.match(loader, /setTimeout/);
+  assert.match(loader, /script\.async = true/);
+  assert.match(loader, /pending\.delete\(name\)/);
+});
