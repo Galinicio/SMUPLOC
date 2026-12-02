@@ -6,18 +6,20 @@ import { constants } from 'node:fs';
 test('manifesto PWA informa nome, escopo, modo standalone e ícone', async () => {
   const raw = await readFile(new URL('../../manifest.webmanifest', import.meta.url), 'utf8');
   const manifest = JSON.parse(raw);
-  assert.equal(manifest.start_url, '/');
-  assert.equal(manifest.scope, '/');
+  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.scope, './');
   assert.equal(manifest.display, 'standalone');
-  assert.ok(manifest.icons.some(icon => icon.src === '/assets/pwa-icon.svg'));
+  assert.ok(manifest.icons.some(icon => icon.src === './assets/pwa-icon.svg'));
 });
 
 test('service worker guarda o shell mas sempre ignora respostas da API', async () => {
   const worker = await readFile(new URL('../../service-worker.js', import.meta.url), 'utf8');
-  assert.match(worker, /cache\.addAll\(SHELL\)/);
-  assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)\) return fetch\(request\)/);
+  assert.match(worker, /cache\.addAll\(SHELL\.map\(appUrl\)\)/);
+  assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)/);
+  assert.match(worker, /appRelativePath\.startsWith\("api\/"\)\) return fetch\(request\)/);
   assert.match(worker, /offline\.html/);
   assert.match(worker, /skipWaiting/);
+  assert.match(worker, /new URL\(path, APP_SCOPE\)\.href/);
 });
 
 test('interface inclui tarefas, check-in QR, exportação e registro do service worker', async () => {
@@ -27,7 +29,8 @@ test('interface inclui tarefas, check-in QR, exportação e registro do service 
     assert.ok(html.includes('id="' + id + '"'), 'Controle ausente: ' + id);
   }
   assert.ok(html.includes('manifest.webmanifest'));
-  assert.match(pwa, /serviceWorker\.register/);
+  assert.match(pwa, /new URL\("service-worker\.js", document\.baseURI\)/);
+  assert.match(pwa, /new URL\("\.\/", document\.baseURI\)\.pathname/);
 });
 
 test('sintaxe do Service Worker é válida e todos os recursos do shell existem', async () => {
@@ -36,15 +39,17 @@ test('sintaxe do Service Worker é válida e todos os recursos do shell existem'
   const shellMatch = worker.match(/const SHELL = \[([\s\S]*?)\];/);
   assert.ok(shellMatch, 'lista SHELL não encontrada');
   const resources = Array.from(shellMatch[1].matchAll(/"([^"]+)"/g), match => match[1]);
-  assert.ok(resources.includes('/'), 'raiz da aplicação precisa estar no cache');
-  for (const resource of resources.filter(item => item !== '/')) {
-    await access(new URL('../../' + resource.replace(/^\//, ''), import.meta.url), constants.R_OK);
+  assert.ok(resources.includes('.'), 'raiz da aplicação precisa estar no cache');
+  const projectRoot = new URL('../../', import.meta.url);
+  for (const resource of resources) {
+    await access(new URL(resource, projectRoot), constants.R_OK);
   }
 });
 
 test('o cache não inclui respostas autenticadas nem endpoints da API', async () => {
   const worker = await readFile(new URL('../../service-worker.js', import.meta.url), 'utf8');
-  assert.match(worker, /if \(url\.pathname\.startsWith\("\/api\/"\)\) return fetch\(request\)/);
+  assert.match(worker, /url\.pathname === "\/api" \|\| url\.pathname\.startsWith\("\/api\/"\)/);
+  assert.match(worker, /appRelativePath === "api" \|\| appRelativePath\.startsWith\("api\/"\)/);
   assert.doesNotMatch(worker, /cache\.put\(request, response\.clone\(\)\)[\s\S]{0,80}\/api\//);
 });
 

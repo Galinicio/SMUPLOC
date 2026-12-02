@@ -28,6 +28,6 @@ test('interface carrega o estilo e o roteiro guiado', () => {
 });
 
 test('service worker inclui os arquivos do tutorial no cache offline', () => {
-  assert.ok(worker.includes('"/css/test-walkthrough.css"'));
-  assert.ok(worker.includes('"/js/tutorial-testes-guiados.js"'));
+  assert.ok(worker.includes('"css/test-walkthrough.css"'));
+  assert.ok(worker.includes('"js/tutorial-testes-guiados.js"'));
 });

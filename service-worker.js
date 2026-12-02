@@ -1,19 +1,22 @@
 /* SMUPLOC PWA — não armazena respostas autenticadas da API. */
 const CACHE_PREFIX = "smuploc-";
-const SHELL_CACHE = "smuploc-shell-v4-12";
-const RUNTIME_CACHE = "smuploc-runtime-v4-12";
+const SHELL_CACHE = "smuploc-shell-v4-13";
+const RUNTIME_CACHE = "smuploc-runtime-v4-13";
 const SHELL = [
-  "/", "/index.html", "/offline.html", "/manifest.webmanifest",
-  "/assets/pwa-icon.svg",
-  "/css/styles.css", "/css/interface-refresh.css", "/css/auth-polish.css", "/css/gta-navigation.css", "/css/indoor-positioning.css", "/css/user-guide.css", "/css/offline-ops.css", "/css/test-walkthrough.css", "/css/camera-access.css",
-  "/js/dependency-loader.js", "/js/api-client.js", "/js/auth-ui.js", "/js/spatial-model.js", "/js/state.js",
-  "/js/environments.js", "/js/equipments.js", "/js/device-signatures.js", "/js/qr-scanner.js",
-  "/js/device-panel.js", "/js/minimap.js", "/js/plan-analysis.js", "/js/scanner.js",
-  "/js/indoor-positioning.js", "/js/indoor-tracker.js", "/js/spatial-anchors.js",
-  "/js/indoor-routing.js", "/js/indoor-graph.js", "/js/spatial-editor.js",
-  "/js/ar-capabilities.js", "/js/camera-access.js", "/js/external-map.js", "/js/mapear.js", "/js/ui-shell.js",
-  "/js/offline-core.js", "/js/offline-ops.js", "/js/pwa.js", "/js/app.js", "/js/user-guide.js", "/js/interface-refresh.js", "/js/gta-navigation.js", "/js/tutorial-testes-guiados.js"
+  ".", "index.html", "offline.html", "manifest.webmanifest",
+  "assets/pwa-icon.svg",
+  "css/styles.css", "css/interface-refresh.css", "css/auth-polish.css", "css/gta-navigation.css", "css/indoor-positioning.css", "css/user-guide.css", "css/offline-ops.css", "css/test-walkthrough.css", "css/camera-access.css",
+  "js/dependency-loader.js", "js/api-client.js", "js/auth-ui.js", "js/spatial-model.js", "js/state.js",
+  "js/environments.js", "js/equipments.js", "js/device-signatures.js", "js/qr-scanner.js",
+  "js/device-panel.js", "js/minimap.js", "js/plan-analysis.js", "js/scanner.js",
+  "js/indoor-positioning.js", "js/indoor-tracker.js", "js/spatial-anchors.js",
+  "js/indoor-routing.js", "js/indoor-graph.js", "js/spatial-editor.js",
+  "js/ar-capabilities.js", "js/camera-access.js", "js/external-map.js", "js/mapear.js", "js/ui-shell.js",
+  "js/offline-core.js", "js/offline-ops.js", "js/pwa.js", "js/app.js", "js/user-guide.js", "js/interface-refresh.js", "js/gta-navigation.js", "js/tutorial-testes-guiados.js"
 ];
+const APP_SCOPE = new URL(self.registration.scope);
+const APP_BASE_PATH = APP_SCOPE.pathname;
+const appUrl = path => new URL(path, APP_SCOPE).href;
 const CDN_HOSTS = new Set([
   "aframe.io", "cdn.jsdelivr.net", "cdnjs.cloudflare.com", "unpkg.com",
   "fonts.googleapis.com", "fonts.gstatic.com"
@@ -29,7 +32,7 @@ const EXTERNAL_PRELOAD_URLS = [
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
-    await cache.addAll(SHELL);
+    await cache.addAll(SHELL.map(appUrl));
     await self.skipWaiting();
   })());
 });
@@ -45,7 +48,11 @@ self.addEventListener("activate", event => {
 
 async function sameOriginRequest(request) {
   const url = new URL(request.url);
-  if (url.pathname.startsWith("/api/")) return fetch(request);
+  const appRelativePath = url.pathname.startsWith(APP_BASE_PATH)
+    ? url.pathname.slice(APP_BASE_PATH.length)
+    : url.pathname;
+  if (url.pathname === "/api" || url.pathname.startsWith("/api/") ||
+      appRelativePath === "api" || appRelativePath.startsWith("api/")) return fetch(request);
   const cache = await caches.open(SHELL_CACHE);
   const cached = await cache.match(request, { ignoreSearch: true });
   if (cached) return cached;
@@ -58,7 +65,7 @@ async function sameOriginRequest(request) {
     return response;
   } catch (error) {
     if (request.mode === "navigate") {
-      return (await cache.match("/offline.html")) || new Response("Offline", { status: 503 });
+      return (await cache.match(appUrl("offline.html"))) || new Response("Offline", { status: 503 });
     }
     throw error;
   }

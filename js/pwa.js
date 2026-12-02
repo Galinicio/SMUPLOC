@@ -25,7 +25,10 @@ const PWAModule = {
     });
     if ("serviceWorker" in navigator && window.isSecureContext) {
       try {
-        const registration = await navigator.serviceWorker.register("/service-worker.js", { scope: "/" });
+        const registration = await navigator.serviceWorker.register(
+          new URL("service-worker.js", document.baseURI),
+          { scope: new URL("./", document.baseURI).pathname }
+        );
         this.registration = registration;
         const preload = document.getElementById("pwa-cache-externals-button");
         if (preload) preload.disabled = false;
