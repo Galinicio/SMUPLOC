@@ -81,6 +81,8 @@ const CameraAccessModule = {
 
       // Dispara os pedidos de sensores ainda dentro do clique; são opcionais para a câmera/QR.
       const pedidosSensores = this.solicitarPermissoesSensores();
+      if (status) status.textContent = 'Carregando mecanismo de câmera e realidade aumentada…';
+      await DependencyLoader.loadMany(['aframe', 'mindar']);
       await this.aguardarCena();
       const system = this.scene.systems && this.scene.systems['mindar-image-system'];
       if (!system || typeof system.start !== 'function') {
