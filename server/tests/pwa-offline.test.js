@@ -52,14 +52,14 @@ test('o cache não inclui respostas autenticadas nem endpoints da API', async ()
 test('bibliotecas externas opcionais não bloqueiam a inicialização do aplicativo', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
   const loader = await readFile(new URL('../../js/dependency-loader.js', import.meta.url), 'utf8');
-  const tags = Array.from(html.matchAll(/<script\\b([^>]*)>/g), match => match[1]);
-  const remoteScripts = tags.filter(attrs => /src=["']https?:\\/\\//i.test(attrs));
+  const tags = Array.from(html.matchAll(/<script\b([^>]*)>/g), match => match[1]);
+  const remoteScripts = tags.filter(attrs => /src=["']https?:\/\//i.test(attrs));
   assert.equal(remoteScripts.length, 0, 'CDNs não devem participar da fila crítica de scripts');
   assert.ok(html.indexOf('js/dependency-loader.js') < html.indexOf('js/api-client.js'), 'carregador deve vir antes dos módulos');
   for (const name of ['aframe', 'mindar', 'jsqr', 'qrcode', 'pdfjs', 'leaflet']) {
-    assert.match(loader, new RegExp(name + ':\\\\s*\\\\{'), 'dependência sem definição: ' + name);
+    assert.match(loader, new RegExp(name + ':\\s*\\{'), 'dependência sem definição: ' + name);
   }
   assert.match(loader, /DEFAULT_TIMEOUT = 15000/);
-  assert.match(loader, /script\\.async = true/);
-  assert.match(loader, /pending\\.delete\\(name\\)/, 'falha deve permitir nova tentativa');
+  assert.match(loader, /script\.async = true/);
+  assert.match(loader, /pending\.delete\(name\)/, 'falha deve permitir nova tentativa');
 });
