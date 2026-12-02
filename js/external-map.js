@@ -1,26 +1,32 @@
 /** Mapa externo SMUPLOC: Leaflet + tiles OpenStreetMap. Pontos salvos localmente. */
 const MapaExternoModule = {
   map:null, camadaPontos:null, marcadorUsuario:null, modoAdicionar:false, pontos:[], chave:'smuploc_pontos_interesse_v1',
-  iniciar(){
-    if(this.map||typeof L==='undefined')return;
-    const el=document.getElementById('mapa-externo-leaflet'); if(!el)return;
+  async iniciar(){
+    if(this.map)return true;
+    const el=document.getElementById('mapa-externo-leaflet'); if(!el)return false;
+    try { await DependencyLoader.load('leaflet'); }
+    catch(error) { this.status(error.message || 'Não foi possível carregar o mapa externo.'); return false; }
+    if(typeof L==='undefined')return false;
     this.map=L.map(el,{zoomControl:false,scrollWheelZoom:true}).setView([-15.7939,-47.8828],12);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(this.map);
     this.camadaPontos=L.layerGroup().addTo(this.map);
     try{const s=JSON.parse(localStorage.getItem(this.chave)||'[]');this.pontos=Array.isArray(s)?s.filter(p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))):[]}catch(_){this.pontos=[]}
     this.renderizarPontos();
     this.map.on('click',e=>{if(!this.modoAdicionar)return;const nome=prompt('Nome deste ponto de interesse:');if(nome===null||!nome.trim())return;this.adicionarPonto(nome.trim(),e.latlng.lat,e.latlng.lng);this.alternarModoPonto(false)});
+    return true;
   },
   status(t){const e=document.getElementById('mapa-externo-status');if(e)e.textContent=t},
-  mostrar(){const a=document.getElementById('mapa-externo'),b=document.getElementById('mapa-interno-painel');if(a)a.style.display='flex';if(b)b.classList.remove('ativo');if(typeof UIShell!=='undefined')UIShell.atualizarPainelNavegacao(false);document.querySelectorAll('[data-mapa-aba]').forEach(x=>x.classList.toggle('ativa',x.dataset.mapaAba==='externo'));if(!this.map)this.iniciar();requestAnimationFrame(()=>this.map&&this.map.invalidateSize())},
+  async mostrar(){const a=document.getElementById('mapa-externo'),b=document.getElementById('mapa-interno-painel');if(a)a.style.display='flex';if(b)b.classList.remove('ativo');if(typeof UIShell!=='undefined')UIShell.atualizarPainelNavegacao(false);document.querySelectorAll('[data-mapa-aba]').forEach(x=>x.classList.toggle('ativa',x.dataset.mapaAba==='externo'));if(!this.map)await this.iniciar();requestAnimationFrame(()=>this.map&&this.map.invalidateSize())},
   mostrarInterno(){const a=document.getElementById('mapa-externo'),b=document.getElementById('mapa-interno-painel');if(a)a.style.display='none';if(b)b.classList.add('ativo');if(typeof UIShell!=='undefined')UIShell.atualizarPainelNavegacao(true);document.querySelectorAll('[data-mapa-aba]').forEach(x=>x.classList.toggle('ativa',x.dataset.mapaAba==='interno'));if(typeof MinimapModule!=='undefined')MinimapModule.renderExpandido()},
   localizar(){this.obterGPS(false)},
   marcarCasa(){this.obterGPS(true)},
   obterGPS(casa){
     if(!navigator.geolocation){this.status('Este navegador não oferece geolocalização.');return}
     this.status(casa?'Obtendo GPS para marcar sua casa…':'Solicitando sua localização…');
-    navigator.geolocation.getCurrentPosition(pos=>{
-      const ll=[pos.coords.latitude,pos.coords.longitude];if(!this.map)this.iniciar();this.map.setView(ll,casa?19:18);
+    navigator.geolocation.getCurrentPosition(async pos=>{
+      const ll=[pos.coords.latitude,pos.coords.longitude];
+      if(!this.map && !(await this.iniciar())) return;
+      this.map.setView(ll,casa?19:18);
       if(casa){this.pontos=this.pontos.filter(p=>p.tipo!=='casa');this.adicionarPonto('Minha casa (laboratório)',ll[0],ll[1],'casa');this.status('Casa marcada neste navegador. Você pode arrastar o marcador para ajustar.')}
       else{if(this.marcadorUsuario)this.marcadorUsuario.setLatLng(ll);else this.marcadorUsuario=L.marker(ll).addTo(this.map).bindPopup('Você está aqui');this.marcadorUsuario.openPopup();this.status('Localização encontrada. Precisão aproximada informada pelo aparelho: '+Math.round(pos.coords.accuracy)+' m.')}
     },err=>{const m={1:'Permissão de localização negada.',2:'Localização indisponível.',3:'Tempo esgotado ao buscar localização.'};this.status(m[err.code]||'Não foi possível obter a localização.')},{enableHighAccuracy:true,timeout:15000,maximumAge:casa?0:10000})
