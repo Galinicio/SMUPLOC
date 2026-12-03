@@ -137,6 +137,21 @@ test('largura estreita ou tipo escada não é classificado como acessível', () 
   assert.equal(normalized.edges[0].accessible, false);
 });
 
+test('refresh atualiza seletores sem chamar uma função global inexistente', () => {
+  const context = {
+    document: {
+      addEventListener() {},
+      getElementById() { return null; }
+    },
+    State: {
+      ambientes: [],
+      obterAmbienteAtual() { return null; }
+    }
+  };
+  vm.runInNewContext(source + ';globalThis.__graph = IndoorGraph;', context);
+  assert.doesNotThrow(() => context.__graph.refresh());
+});
+
 test('otimizador sugere sequência de visitas pelo menor próximo percurso conectado', () => {
   const input = {
     buildingId: 'building-a',
