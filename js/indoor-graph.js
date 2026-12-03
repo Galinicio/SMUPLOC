@@ -555,7 +555,7 @@ const IndoorGraph = (() => {
   }
 
   function refresh() {
-    atualizarInterface();
+    refreshSelectors();
     calculateRoute();
     refreshMapOnly();
     renderInstructions();
