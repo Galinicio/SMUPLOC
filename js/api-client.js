@@ -1,7 +1,7 @@
 /**
  * Cliente da API própria SMUPLOC.
- * Desativado por padrão: sem apiBaseUrl configurada, o app continua 100% no modo local.
- * Token fica apenas na sessão do navegador; não salva credenciais no localStorage.
+ * Sem apiBaseUrl, o app continua no modo local. A sessão autenticada será fornecida
+ * pelo fluxo oficial da SMUP; não há login avulso por usuário e senha.
  */
 const SmupLocApi = {
   token: null,
@@ -36,17 +36,6 @@ const SmupLocApi = {
       throw new Error(dados.error || 'Falha ao consultar a API SMUPLOC (' + resposta.status + ').');
     }
     return dados;
-  },
-
-  async login(email, password) {
-    const dados = await this.requisitar('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-      headers: {}
-    });
-    this.token = dados.token;
-    try { sessionStorage.setItem('smuploc_api_token', this.token); } catch (_) {}
-    return dados.user;
   },
 
   logout() {

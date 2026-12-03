@@ -1,7 +1,7 @@
 # SMUPLOC — política de identidade, acesso e hierarquia
 
 ## Estado desta entrega
-A interface de autenticação e o fluxo de primeiro acesso estão preparados no frontend. **Não há autenticação real até publicar e configurar a API HTTPS e PostgreSQL.** O botão “Demonstração local” é explicitamente não autenticado, usa perfil cliente e não deve ser usado para dados reais.
+A interface não oferece login avulso por usuário e senha. **A autenticação real ainda depende do contrato e da integração oficial com a SMUP**, que poderá iniciar pelo aplicativo da SMUP ou pelo bot oficial. Enquanto essa integração não estiver configurada, o botão de demonstração fica disponível também no site público: não autentica ninguém, usa perfil cliente e grava dados apenas no navegador. Não insira dados reais ou confidenciais. Quando a API estiver configurada, a demonstração é ocultada e a tela aguarda o fluxo oficial; não cria fallback de login local.
 
 Nenhuma senha, CPF, token de bootstrap ou credencial administrativa pode ser gravada em HTML, JavaScript, CSS, Git, localStorage ou documentação operacional.
 
@@ -43,47 +43,44 @@ Nenhuma senha, CPF, token de bootstrap ou credencial administrativa pode ser gra
 - CPF é dado pessoal: coletar somente quando necessário, com aviso de privacidade, base legal, controle de acesso e retenção definida.
 
 
-## Autenticação dos usuários pela SMUP e acesso administrativo local
+## Autenticação institucional SMUP e acesso administrativo local
 
-### Decisão de arquitetura
+### Decisão atual
 
-O SMUPLOC terá duas vias de acesso, com finalidades e autoridades distintas:
+Usuários reais devem usar no SMUPLOC a mesma identidade/conta e autenticação institucional que usam no SMUP. O canal de entrada ainda não foi definido: poderá ser pelo aplicativo da SMUP ou pelo bot oficial no Telegram, conforme decisão e contrato da SMUP. O SMUPLOC não deve criar um login ou senha paralelos para esses usuários.
 
-1. **Usuários comuns — autenticação integral pela SMUP:** o usuário informa e-mail e número de telefone no fluxo oficial já utilizado pela SMUP. A SMUP envia o token por SMS e realiza a validação. Após a autenticação, o SMUPLOC recebe uma confirmação de identidade por integração oficial e confiável com o backend/serviço de identidade da SMUP. O SMUPLOC não envia o SMS, não valida o código e não mantém senha própria para esses usuários.
-2. **Administrador de manutenção do SMUPLOC — autenticação local separada:** conta administrativa própria, restrita à manutenção técnica, configuração e administração do SMUPLOC. Essa conta não substitui nem participa do login normal dos usuários autenticados pela SMUP.
-
-O login local de administrador não deve ser apresentado como alternativa comum para usuários finais. A interface deve deixar clara a separação entre “Entrar com a SMUP” e o acesso administrativo restrito.
+O uso de uma conta administrativa local para manutenção técnica é uma decisão separada e não pode servir como alternativa de login para usuários reais. Seu escopo e existência precisam de aprovação explícita.
 
 ### Integração com a autenticação SMUP
 
-- O SMUPLOC deve atuar como cliente/consumidor da autenticação oficial da SMUP; não deve recriar o fluxo de e-mail, telefone ou SMS.
+- O SMUPLOC deve atuar como cliente/consumidor da autenticação oficial da SMUP; não deve recriar nem substituir o fluxo institucional.
 - A confirmação de autenticação precisa ser entregue ao backend SMUPLOC por mecanismo oficial e verificável (por exemplo, protocolo de federação/SSO, token assinado ou troca server-to-server), conforme o contrato que a SMUP disponibilizar.
 - **Não presumir OIDC, OAuth, API ou webhook específico** antes de receber documentação oficial. O adaptador de identidade deve isolar o protocolo para permitir implementação quando o contrato real for conhecido.
 - O backend deve validar origem, assinatura/credenciais, emissor, público, validade, nonce/state ou proteção contra replay, conforme o mecanismo oficial escolhido.
-- Não aceitar como prova de identidade isolada o username do Telegram, telefone digitado, e-mail informado, chat_id, captura de tela, mensagem do bot ou payload enviado diretamente pelo navegador.
+- Não aceitar como prova de identidade isolada um nome de usuário, telefone ou e-mail digitado, identificador de chat, captura de tela, mensagem ou payload enviado diretamente pelo navegador.
 - O navegador nunca recebe segredos da integração. Credenciais e chaves ficam somente no ambiente protegido/secret manager do backend.
-- Após a confirmação oficial, o SMUPLOC resolve a identidade externa para uma conta local e aplica os papéis e organizações cadastrados no próprio SMUPLOC. A autenticação SMUP não concede automaticamente papel administrativo nem acesso a qualquer organização.
-- Contas comuns devem ser provisionadas ou vinculadas segundo regra aprovada pela SMUP; contas não reconhecidas devem seguir fluxo controlado, sem criar privilégios automaticamente.
+- Após a confirmação oficial, o SMUPLOC aplica a identidade, organização e permissões fornecidas/confirmadas pela SMUP, conforme o contrato aprovado. Não conceder papel ou acesso com base apenas em cadastro local.
+- Contas não reconhecidas ou sem permissões suficientes devem seguir fluxo controlado, sem criar privilégios automaticamente.
 - A indisponibilidade do serviço de identidade SMUP não deve provocar fallback silencioso para login local comum. O acesso administrativo de manutenção permanece separado e restrito.
-- Não criar, registrar ou modificar outro bot. O bot/fluxo oficial existente da SMUP permanece sob responsabilidade da SMUP.
+- Não criar, registrar ou modificar outro bot. Se a SMUP definir o bot como canal de entrada, usar apenas o fluxo oficial sob responsabilidade da SMUP.
 
 ### Contrato futuro e preparação do código
 
-Criar uma interface de provedor de identidade (adaptador SMUP) independente do protocolo. Ela deverá receber uma resposta autenticada do serviço oficial e devolver ao núcleo de autenticação uma identidade externa estável e validada. O núcleo então cria a sessão local SMUPLOC e carrega permissões/organizações do banco local.
+Criar uma interface de provedor de identidade (adaptador SMUP) independente do protocolo e do canal de entrada. Ela deverá receber uma resposta autenticada do serviço oficial e devolver ao núcleo de autenticação uma identidade externa estável e validada. O núcleo então cria uma sessão segura do SMUPLOC com o escopo e as permissões confirmadas.
 
-As rotas definitivas, campos, callbacks e formato dos tokens ficam **pendentes da documentação e autorização da SMUP**. Não implementar endpoints fictícios nem simular validação SMS.
+O canal de entrada (aplicativo da SMUP ou bot oficial no Telegram), as rotas, campos, callbacks e formato dos tokens ficam **pendentes de decisão, documentação e autorização da SMUP**. Não implementar endpoints fictícios nem simular autenticação institucional.
 
 ### Acesso administrativo de manutenção
 
-- Manter uma conta local administrativa separada, criada pelo fluxo de primeiro acesso seguro descrito acima.
+- Se aprovada, manter uma conta local administrativa separada, criada pelo fluxo de primeiro acesso seguro descrito acima.
 - A conta local serve para manutenção/configuração do SMUPLOC; não deve ser usada para autenticar clientes, técnicos ou usuários comuns.
 - Exigir senha forte, hash Argon2id (preferencial) ou bcrypt, MFA antes de produção, sessão segura, rate limit, auditoria e recuperação controlada.
 - Não embutir credenciais administrativas no frontend, no Git ou na documentação.
 - Proteger rotas administrativas no backend; esconder telas no frontend não é controle de acesso suficiente.
 
 ## Contrato de API esperado pelo frontend
-- `POST /api/auth/login`: `{ username, password }` → `{ token, user: { id, username, name, role } }`
-- `POST /api/auth/bootstrap/send-code`: `{ email }` → envia código somente ao e-mail bootstrap autorizado, sem revelar se outros endereços existem.\n- `POST /api/auth/first-access`: `{ bootstrapUsername, bootstrapPassword, email, emailCode, username, password }` → valida código e e-mail, invalida bootstrap e conclui configuração inicial.
+- A rota e o contrato de autenticação de usuários reais serão definidos a partir da integração oficial da SMUP. Não usar o login legado por usuário/senha como substituto.
+- As rotas administrativas de bootstrap/primeiro acesso, se mantidas, destinam-se somente à manutenção técnica e não autenticam usuários reais do SMUP.
 - Futuro: `POST /api/auth/logout`, `GET /api/me`, renovação/revogação de sessão, MFA e recuperação de senha.
 
 As rotas de primeiro acesso devem ser limitadas, idempotentes e fechadas após a criação do primeiro administrador. Não aceitar o CPF como prova de identidade sem validação adicional apropriada.

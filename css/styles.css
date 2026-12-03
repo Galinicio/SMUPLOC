@@ -1256,6 +1256,7 @@ body.device-detail-open #mapa-container { opacity: .15; pointer-events: none; }
 /* Autenticação SMUPLOC — camada de entrada, mobile-first e sem credenciais locais. */
 .auth-gate{position:fixed;inset:0;z-index:200000;background:radial-gradient(ellipse at 15% 10%,rgba(0,94,147,.32),transparent 45%),#061321;display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto;color:#f8fafc;box-sizing:border-box}
 .auth-gate[hidden]{display:none}
+#auth-demo-note[hidden],#auth-provider-note[hidden],#auth-local-demo[hidden]{display:none!important}
 .auth-card{width:min(100%,440px);background:rgba(10,29,48,.97);border:1px solid rgba(148,190,220,.22);border-radius:22px;padding:clamp(22px,5vw,38px);box-shadow:0 28px 90px rgba(0,0,0,.48);box-sizing:border-box}
 .auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:32px}.auth-mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#005e93;color:#fff;font-size:24px;font-weight:900}.auth-brand strong{display:block;letter-spacing:.16em;font-size:15px}.auth-brand small{display:block;color:#8da9bf;font-size:9px;letter-spacing:.16em;margin-top:4px}
 .auth-eyebrow{color:#65c5f1;font-size:10px;font-weight:800;letter-spacing:.18em;margin:0 0 9px}.auth-card h1{font-size:clamp(25px,6vw,32px);margin:0 0 9px;color:#fff}.auth-intro{font-size:13px;line-height:1.55;color:#a9bdce;margin:0 0 24px}

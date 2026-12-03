@@ -5,6 +5,7 @@
   "description": "SMUPLOC API and static indoor asset navigation application",
   "type": "module",
   "scripts": {
+    "dev": "node server/local-static.js",
     "start": "node server/index.js",
     "test": "node --test",
     "check": "node --check server/index.js && npm test"

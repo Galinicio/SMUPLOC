@@ -6,7 +6,7 @@ Esta API é um backend próprio do SMUPLOC. Ela **não integra a API oficial da 
 
 - API Node.js/Express com PostgreSQL.
 - Isolamento de dados por organização.
-- Login com senha armazenada em hash bcrypt e token JWT com expiração.
+- O backend ainda mantém login próprio legado para testes isolados; não é a autenticação oficial da SMUP e não é usado pelo frontend.
 - Papéis iniciais: `admin`, `technician` e `client`.
 - Ambientes e ativos com operações de leitura/criação/atualização/remoção conforme papel.
 - Registro de auditoria para alterações.
@@ -33,16 +33,24 @@ O bootstrap cria a organização e o administrador somente quando ainda não há
 
 ## Executar localmente
 
-1. Instale Node.js 20 ou superior e PostgreSQL.
-2. Crie um banco e defina as variáveis acima.
-3. Execute `npm install`.
-4. Execute `npm start`.
-5. Consulte `GET /api/health`.
+### Testar a aplicação (frontend)
+
+Esse modo não inicia a API e não precisa de PostgreSQL, credenciais da SMUP ou chaves externas:
+
+1. Instale Node.js 20 ou superior e execute `npm install` na raiz do projeto.
+2. Execute `npm run dev`.
+3. Abra `http://127.0.0.1:4173` e selecione **Entrar na demonstração**. Enquanto a API não estiver configurada, a mesma demonstração também fica disponível no site estático público.
+
+A demonstração não autentica usuários reais e salva dados apenas no navegador/dispositivo. Não use informações reais ou confidenciais. Ela não testa API, login institucional nem sincronização entre dispositivos. O frontend não possui login avulso: a autenticação real será iniciada pelo aplicativo SMUP ou bot oficial, conforme o contrato futuro.
+
+### Testar a API própria
+
+Para testar os endpoints do backend, instale PostgreSQL, crie um banco local e configure `DATABASE_URL`, `JWT_SECRET` e as demais variáveis necessárias acima. Depois execute `npm start` e consulte `GET /api/health`. Isso testa a API própria, não a integração oficial da SMUP.
 
 ## Rotas iniciais
 
 - `GET /api/health`: saúde da API e conexão com banco.
-- `POST /api/auth/login`: autenticação.
+- `POST /api/auth/login`: rota legada do backend próprio, não usada pelo frontend nem válida como autenticação institucional SMUP.
 - `GET /api/me`: identidade do usuário autenticado.
 - `GET /api/users`: lista usuários da organização (somente administrador).
 - `POST /api/users`: cria usuário da organização (somente administrador; senha inicial forte definida pelo administrador).
@@ -58,7 +66,7 @@ O bootstrap cria a organização e o administrador somente quando ainda não há
 1. Provisionar PostgreSQL e serviço web somente depois de revisar e aprovar os custos, configurar segredos e validar HTTPS/CORS.
 2. Executar testes de integração com PostgreSQL, login, autorização multi-organização e isolamento de dados.
 3. Configurar a URL HTTPS da API no frontend e confirmar o endpoint de saúde.
-4. Criar interface de login com estados claros (servidor indisponível, sessão expirada, sem conexão).
+4. Implementar o início de autenticação pelo aplicativo SMUP ou bot oficial conforme o contrato; não adicionar login avulso por usuário/senha.
 5. Mapear os perfis do frontend (`admin`, `tecnico`, `cliente`) para os papéis da API (`admin`, `technician`, `client`).
 6. Implementar sincronização incremental e fila offline sem substituir os dados locais automaticamente.
 7. Criar exportação/backup, prévia de conflitos e confirmação antes da primeira migração; testar restauração.

@@ -5,7 +5,7 @@ Este guia acompanha o botão **▶ Roteiro de testes** dentro de **Configuraçõ
 ## Antes de começar
 
 1. Abra o SMUPLOC publicado em HTTPS.
-2. Entre somente pela demonstração local se estiver testando a interface. Ela não é autenticação real.
+2. Entre pela demonstração sem login enquanto a integração oficial estiver indisponível. Ela não é autenticação real; use apenas dados fictícios.
 3. Toque no minimapa no canto inferior para abrir o painel do ambiente.
 4. Abra **Configurações** e escolha **Roteiro de testes**.
 5. Use dados fictícios com o prefixo TESTE. Não cadastre pacientes, credenciais, sensores reais ou informações confidenciais.
@@ -28,7 +28,7 @@ O roteiro registra a confirmação do usuário; não é um robô de testes e nã
 
 ## O que não é validado por este tutorial
 
-- Login real pelo Telegram e API oficial da SMUP.
+- Login real pela autenticação oficial da SMUP (canal de entrada ainda a definir) e acesso à API.
 - Sincronização entre diferentes técnicos/dispositivos.
 - Persistência compartilhada no servidor e banco de dados.
 - Telemetria real, histórico oficial e comandos para sensores/centrais.
