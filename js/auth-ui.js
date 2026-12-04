@@ -1,7 +1,6 @@
 /**
- * SMUPLOC Auth UI — interface preparada para API.
- * Sem API configurada, somente modo local de demonstração (perfil cliente).
- * Verificação de e-mail e autenticação dependem exclusivamente da API; nenhum código é validado no navegador.
+ * A autenticação real começa no canal oficial da SMUP.
+ * Esta interface só valida uma sessão existente ou abre a demonstração local.
  */
 const AuthUI = {
   usuario: null,
@@ -43,21 +42,32 @@ const AuthUI = {
     el.textContent = texto;
     el.dataset.state = erro ? 'error' : 'info';
   },
-  alternar(tela) {
-    document.querySelectorAll('[data-auth-view]').forEach(el => { el.hidden = el.dataset.authView !== tela; });
-    this.mensagem('');
-  },
   init() {
     const gate = document.getElementById('auth-gate');
     if (!gate) return;
     const config = window.SMUPLOC_CONFIG || {};
     const api = String(config.apiBaseUrl || '').trim();
     const status = document.getElementById('auth-api-status');
-    if (status) status.textContent = api ? 'API configurada · aguardando autenticação' : 'Modo protegido · API ainda não conectada';
-    document.getElementById('auth-login-form')?.addEventListener('submit', e => this.entrar(e));
-    document.getElementById('auth-local-demo')?.addEventListener('click', () => this.entrarLocal());
+    const localDemo = document.getElementById('auth-local-demo');
+    const demoNote = document.getElementById('auth-demo-note');
+    const providerNote = document.getElementById('auth-provider-note');
+    const eyebrow = document.getElementById('auth-eyebrow');
+    const title = document.getElementById('auth-title');
+    const intro = document.getElementById('auth-intro');
+    const footerLabel = document.getElementById('auth-footer-label');
+    if (status) status.textContent = api ? 'API configurada · acesso SMUP pendente' : 'Demonstração temporária · sem API';
+    if (localDemo) localDemo.hidden = !!api;
+    if (demoNote) demoNote.hidden = !!api;
+    if (providerNote) providerNote.hidden = !api;
+    if (eyebrow) eyebrow.textContent = api ? 'ACESSO INSTITUCIONAL' : 'MODO DEMONSTRAÇÃO';
+    if (title) title.textContent = api ? 'Acesso pela SMUP' : 'Conheça o SMUPLOC';
+    if (intro) intro.textContent = api
+      ? 'A autenticação será iniciada pelo aplicativo SMUP ou pelo bot oficial, conforme o fluxo definido pela SMUP.'
+      : 'Explore a interface em modo demonstração, sem criar uma conta.';
+    if (footerLabel) footerLabel.textContent = api ? 'SMUPLOC · Integração pendente' : 'SMUPLOC · Demonstração pública';
+    localDemo?.addEventListener('click', () => this.entrarLocal());
     document.getElementById('auth-logout')?.addEventListener('click', () => this.sair());
-    this.alternar('login');
+    this.mensagem('');
     gate.hidden = false;
     document.body.classList.add('auth-locked');
     if (api) window.addEventListener("online", () => {
@@ -73,7 +83,7 @@ const AuthUI = {
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
         this.sair();
-        this.mensagem('Sessão expirada ou revogada. Entre novamente quando houver conexão.', true);
+        this.mensagem('Sessão expirada ou revogada. Inicie novamente pelo canal oficial da SMUP.', true);
         return;
       }
       if (!response.ok || !data.user) throw new Error('A API não confirmou a sessão.');
@@ -96,29 +106,12 @@ const AuthUI = {
       }
     }
   },
-  async entrar(evento) {
-    evento.preventDefault();
-    const api = String((window.SMUPLOC_CONFIG || {}).apiBaseUrl || '').trim().replace(/\/+$/, '');
-    if (!api) return this.mensagem('A autenticação real será liberada quando a API HTTPS estiver publicada. Use a demonstração local apenas para testar a interface.', true);
-    const username = document.getElementById('auth-username').value.trim();
-    const password = document.getElementById('auth-password').value;
-    if (!username || !password) return this.mensagem('Informe usuário e senha.', true);
-    try {
-      const response = await fetch(api + '/api/auth/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.token || !data.user) throw new Error(data.error || 'Não foi possível autenticar.');
-      sessionStorage.setItem('smuploc_api_token', data.token);
-      this.salvarSessaoOffline(data.user, data.expiresIn || 28800, data.token);
-      if (window.SmupLocApi) { SmupLocApi.token = data.token; SmupLocApi.baseUrl = api; }
-      this.ativarSessao(data.user, false);
-    } catch (error) { this.mensagem(error.message || 'Falha de conexão com a API.', true); }
-  },
   entrarLocal() {
+    if (String((window.SMUPLOC_CONFIG || {}).apiBaseUrl || '').trim()) {
+      return this.mensagem('A demonstração fica indisponível enquanto a API estiver configurada.', true);
+    }
     this.modoLocal = true;
-    this.ativarSessao({ name: 'Demonstração local', role: 'client' }, true);
+    this.ativarSessao({ name: 'Demonstração sem login', role: 'client' }, true);
   },
   ativarSessao(usuario, local) {
     this.usuario = usuario;
@@ -155,7 +148,7 @@ const AuthUI = {
     document.getElementById('auth-session-actions').hidden = true;
     document.getElementById('auth-gate').hidden = false;
     document.body.classList.add('auth-locked');
-    this.alternar('login');
+    this.mensagem('');
   }
 };
 document.addEventListener('DOMContentLoaded', () => AuthUI.init());

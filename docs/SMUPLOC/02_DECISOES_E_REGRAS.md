@@ -4,25 +4,32 @@ Estas regras prevalecem sobre sugestões de implementação feitas por qualquer 
 
 ## Acesso e identidade
 
-1. Usuários reais só poderão entrar no SMUPLOC partindo do fluxo oficial do bot Telegram da SMUP.
-2. O Telegram é o ponto de entrada; não é um provedor de identidade independente criado pelo SMUPLOC.
+1. Usuários reais devem usar no SMUPLOC a mesma identidade/conta e autenticação institucional que usam no SMUP.
+2. O canal de entrada ainda não foi definido: poderá ser pelo aplicativo da SMUP ou pelo bot oficial no Telegram, conforme decisão e contrato da SMUP.
 3. A SMUP valida a pessoa e é a fonte oficial de identidade, perfil, cargo, hierarquia, organização/cliente e permissões.
 4. O SMUPLOC não cria cargos, não permite que o usuário escolha seu próprio perfil e não concede privilégios por cadastro local.
 5. Não criar login paralelo por CPF, telefone, e-mail/senha ou conta administrativa local para usuários reais.
-6. Demonstração local, se mantida, deve ser exclusivamente para desenvolvimento em localhost, isolada e indisponível em produção.
+6. Enquanto a integração oficial não estiver disponível, a demonstração sem login pode ser acessada para avaliação. Ela não autentica usuários, mantém dados somente no navegador e não deve receber informações reais ou confidenciais. O SMUPLOC não terá login avulso: o acesso real começará pelo aplicativo da SMUP ou pelo bot oficial, conforme o contrato a ser definido.
 7. A autorização deve ser validada no backend em toda operação protegida. Ocultar botões no frontend não é segurança.
 
 ## Fluxo federado esperado
 
 Fluxo-alvo conceitual, sujeito ao contrato oficial da SMUP:
-1. Usuário inicia pelo bot oficial Telegram da SMUP.
-2. SMUP autentica e identifica o usuário.
-3. SMUP fornece um código temporário de uso único ou mecanismo oficial equivalente ao fluxo do SMUPLOC.
-4. Backend SMUPLOC valida o retorno diretamente com a SMUP, incluindo estado/nonce, emissor, audiência, destino, expiração e prevenção de replay.
-5. Backend SMUPLOC emite sessão própria segura contendo apenas identidade e permissões verificadas.
+1. Usuário inicia a autenticação pelo canal oficial que a SMUP definir (aplicativo da SMUP ou bot oficial no Telegram).
+2. A SMUP autentica e identifica o usuário com a mesma conta institucional usada nos serviços SMUP.
+3. A SMUP disponibiliza ao SMUPLOC um mecanismo oficial de autenticação e retorno de identidade; formato e canal ainda estão pendentes de definição.
+4. Backend SMUPLOC valida a resposta diretamente com a SMUP conforme o contrato oficial, incluindo as proteções contra falsificação e reutilização que esse mecanismo exigir.
+5. Backend SMUPLOC emite sessão própria segura com identidade e permissões verificadas pela SMUP.
 6. A cada requisição protegida, backend verifica sessão, permissão e organização.
 
-Não inventar URL, endpoint, payload, algoritmo, segredo ou nome final de permissão. Usar contrato real quando a equipe SMUP o fornecer.
+Não inventar URL, endpoint, payload, algoritmo, segredo, fluxo de entrada ou nome final de permissão. Usar o contrato real quando a equipe SMUP o fornecer.
+
+## Teste local da aplicação
+
+1. A interface deve poder ser executada em `localhost` para teste sem API oficial, credenciais da SMUP, PostgreSQL ou sincronização remota.
+2. O comando de desenvolvimento é `npm run dev`; a aplicação fica disponível em `http://127.0.0.1:4173`.
+3. Enquanto a integração oficial não estiver configurada, a demonstração sem login pode ser usada em localhost e no site estático público. Ela não autentica o usuário, salva dados apenas no navegador e não deve ser usada com informações reais ou confidenciais. O frontend não oferece formulário de usuário/senha; o acesso autenticado será pelo aplicativo SMUP ou bot oficial, após definição do contrato.
+4. Testes do backend e da sincronização são uma etapa separada; exigem banco local e configuração de desenvolvimento, mas não devem depender de credenciais da API oficial até a integração ser autorizada.
 
 ## Hardware e monitoramento
 

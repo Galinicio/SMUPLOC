@@ -36,23 +36,16 @@
   <section id="auth-gate" class="auth-gate" aria-labelledby="auth-title">
     <div class="auth-card">
       <div class="auth-brand"><img class="auth-logo" src="assets/smup-logo.svg" alt="Logo oficial SMUP"><div><strong>SMUPLOC</strong><small>LOCALIZAÇÃO INTELIGENTE</small></div></div>
-      <div data-auth-view="login">
-        <p class="auth-eyebrow">ACESSO SEGURO</p>
-        <h1 id="auth-title">Bem-vindo de volta</h1>
-        <p class="auth-intro">Entre com suas credenciais para acessar os ambientes autorizados.</p>
-        <form id="auth-login-form" autocomplete="on">
-          <div class="auth-field-label"><label for="auth-username">Identificação de acesso</label><details class="auth-help"><summary aria-label="Ajuda sobre identificação de acesso">?</summary><p>Use a identificação vinculada à sua conta autorizada pela SMUP, conforme o fluxo oficial de liberação pelo atendimento interno.</p></details></div>
-          <input id="auth-username" name="username" autocomplete="username" placeholder="Identificação fornecida pela SMUP" maxlength="40" required>
-          <div class="auth-field-label"><label for="auth-password">Senha</label><details class="auth-help"><summary aria-label="Ajuda sobre senha">?</summary><p>Use a credencial definida no processo oficial de autenticação da SMUP. O SMUPLOC não cria uma senha independente para usuários reais.</p></details></div>
-          <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="Senha da conta autorizada" required>
-          <button class="auth-primary" type="submit">Entrar <span>→</span></button>
-        </form>
-        <p class="auth-link auth-support-note">Primeiro acesso? Entre em contato com o suporte interno da SMUP.</p>
-        <button id="auth-local-demo" class="auth-secondary" type="button">Entrar na demonstração local</button>
+      <div>
+        <p id="auth-eyebrow" class="auth-eyebrow">MODO DEMONSTRAÇÃO</p>
+        <h1 id="auth-title">Conheça o SMUPLOC</h1>
+        <p id="auth-intro" class="auth-intro">Explore a interface em modo demonstração, sem criar uma conta.</p>
+        <button id="auth-local-demo" class="auth-secondary" type="button">Entrar na demonstração</button>
       </div>
+      <div id="auth-demo-note" class="auth-security-note"><span>i</span><p><strong>Demonstração sem autenticação</strong><br>Os dados ficam apenas neste navegador. Não insira informações reais ou confidenciais.</p></div>
       <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
-      <div class="auth-security-note"><span>◈</span><p><strong>Segurança em primeiro lugar</strong><br>Senhas e códigos de verificação não são salvos neste dispositivo. A autenticação real depende da API HTTPS.</p></div>
-      <div class="auth-footer"><span id="auth-api-status">Verificando configuração…</span><span>SMUPLOC · Acesso controlado</span></div>
+      <div id="auth-provider-note" class="auth-security-note" hidden><span>◈</span><p><strong>Login pelo canal oficial da SMUP</strong><br>Não há login próprio por usuário e senha. O acesso pelo aplicativo SMUP ou bot oficial será habilitado quando o fluxo e a API forem definidos.</p></div>
+      <div class="auth-footer"><span id="auth-api-status">Demonstração temporária · sem API</span><span id="auth-footer-label">SMUPLOC · Demonstração pública</span></div>
     </div>
   </section>
   <div id="auth-session-actions" class="auth-session-actions" hidden>
