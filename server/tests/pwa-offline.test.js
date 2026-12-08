@@ -41,6 +41,7 @@ test('sintaxe do Service Worker é válida e todos os recursos do shell existem'
   const resources = Array.from(shellMatch[1].matchAll(/"([^"]+)"/g), match => match[1]);
   assert.ok(resources.includes('.'), 'raiz da aplicação precisa estar no cache');
   const projectRoot = new URL('../../', import.meta.url);
+  assert.ok(resources.includes('js/spatial-model.js'), 'modelo espacial ativo precisa estar no shell offline');
   for (const resource of resources) {
     await access(new URL(resource, projectRoot), constants.R_OK);
   }
@@ -60,5 +61,6 @@ test('bibliotecas externas opcionais não bloqueiam a inicialização do aplicat
   const remoteScripts = tags.filter(attrs => /src=["']https?:\/\//i.test(attrs));
   assert.equal(remoteScripts.length, 0, 'CDNs não devem participar da fila crítica de scripts');
   assert.ok(html.includes('js/reboot-app.js'));
+  assert.ok(html.includes('js/spatial-model.js'));
   assert.ok(html.includes('js/pwa.js'));
 });

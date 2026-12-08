@@ -26,7 +26,10 @@ test("reboot inicializa uma interface operacional local completa", async () => {
     "offline-checkin-button",
     "offline-checkout-button",
     "offline-report-button",
-    "offline-sync-button"
+    "offline-sync-button",
+    "building-select",
+    "floor-select",
+    "large-floor-map"
   ]) {
     assert.ok(html.includes(`id="${id}"`), `controle ausente: ${id}`);
   }
@@ -42,8 +45,11 @@ test("reboot inicializa uma interface operacional local completa", async () => {
   assert.match(app, /exportBackup\(\)/);
   assert.match(app, /importBackup\(event\)/);
   assert.match(app, /renderMetrics\(\)/);
-  assert.match(app, /version: 2/);
-  assert.match(app, /!\[1, 2\]\.includes\(parsed\.version\)/);
+  assert.match(app, /version: 3/);
+  assert.match(app, /!\[1, 2, 3\]\.includes\(parsed\.version\)/);
+  assert.match(app, /SpatialModel\.groupFloorModels/);
+  assert.match(app, /renderFloorSummary\(\)/);
+  assert.match(html, /js\/spatial-model\.js/);
   assert.match(css, /@media\s*\(max-width:\s*620px\)/);
 });
 

@@ -43,11 +43,15 @@ function escapeHtml(value) {
 }
 
 function readLocalState() {
-  const demo = () => ({
-    environments: JSON.parse(JSON.stringify(DEMO_ENVIRONMENTS)),
-    equipment: JSON.parse(JSON.stringify(DEMO_EQUIPMENT)),
-    tasks: JSON.parse(JSON.stringify(DEMO_TASKS))
-  });
+  const demo = () => {
+    const environments = JSON.parse(JSON.stringify(DEMO_ENVIRONMENTS));
+    return {
+      environments,
+      spatialFloors: SpatialModel.groupFloorModels(environments),
+      equipment: JSON.parse(JSON.stringify(DEMO_EQUIPMENT)),
+      tasks: JSON.parse(JSON.stringify(DEMO_TASKS))
+    };
+  };
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return demo();
@@ -78,7 +82,11 @@ function readLocalState() {
           environmentByName.get(String(task.location).toLocaleLowerCase("pt-BR")) || ""
       };
     });
-    return { environments, equipment, tasks };
+    const spatialFloors = SpatialModel.groupFloorModels(
+      environments,
+      Array.isArray(parsed.spatialFloors) ? parsed.spatialFloors : []
+    );
+    return { environments, spatialFloors, equipment, tasks };
   } catch (error) {
     queueMicrotask(() => rebootApp.toast("Nao foi possivel carregar os dados locais: " + error.message));
     return demo();
@@ -86,7 +94,7 @@ function readLocalState() {
 }
 
 const rebootApp = {
-  state: { ...readLocalState(), filter: "all" },
+  state: { ...readLocalState(), filter: "all", selectedBuildingId: "", selectedFloorId: "" },
 
   init() {
     this.bindNavigation();
@@ -103,17 +111,21 @@ const rebootApp = {
     this.renderTasks();
     this.renderEnvironmentOptions("task-environment", document.getElementById("task-environment").value, true);
     this.renderEquipmentOptions(document.getElementById("task-equipment").value, document.getElementById("task-environment").value);
+    this.renderMap();
     this.renderMetrics();
     this.renderActivity();
   },
 
   persist() {
     try {
+      const spatialFloors = SpatialModel.groupFloorModels(this.state.environments, this.state.spatialFloors);
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         environments: this.state.environments,
+        spatialFloors,
         equipment: this.state.equipment,
         tasks: this.state.tasks
       }));
+      this.state.spatialFloors = spatialFloors;
       return true;
     } catch (error) {
       this.toast("Falha ao salvar neste dispositivo: " + error.message);
@@ -674,10 +686,88 @@ const rebootApp = {
 
   bindMapActions() {
     document.getElementById("open-map-button").addEventListener("click", () => this.openView("mapa"));
+    document.getElementById("building-select").addEventListener("change", event => {
+      this.state.selectedBuildingId = event.target.value;
+      this.state.selectedFloorId = "";
+      this.renderMap();
+    });
+    document.getElementById("floor-select").addEventListener("change", event => {
+      this.state.selectedFloorId = event.target.value;
+      this.renderFloorSummary();
+    });
     document.getElementById("offline-checkin-button").addEventListener("click", () => this.toast("Check-in ainda e demonstrativo; o QR/localizacao nao esta ativo."));
     document.getElementById("offline-checkout-button").addEventListener("click", () => this.toast("Check-out ainda e demonstrativo; nenhum evento foi registrado."));
     document.getElementById("offline-report-button").addEventListener("click", () => this.exportBackup());
     document.getElementById("offline-sync-button").addEventListener("click", () => this.toast("API desativada: seus dados permanecem somente neste dispositivo."));
+  },
+
+  renderMap() {
+    const buildingSelect = document.getElementById("building-select");
+    const floorSelect = document.getElementById("floor-select");
+    const buildings = new Map();
+    this.state.spatialFloors.forEach(model => buildings.set(model.building.id, model.building));
+    const buildingList = Array.from(buildings.values()).sort((left, right) =>
+      [left.siteName, left.name].join(" / ").localeCompare([right.siteName, right.name].join(" / "), "pt-BR"));
+    if (!buildingList.length) {
+      buildingSelect.innerHTML = '<option value="">Nenhum edificio cadastrado</option>';
+      floorSelect.innerHTML = '<option value="">Nenhum pavimento cadastrado</option>';
+      this.state.selectedBuildingId = "";
+      this.state.selectedFloorId = "";
+      this.renderFloorSummary();
+      return;
+    }
+
+    if (!buildingList.some(building => building.id === this.state.selectedBuildingId)) {
+      this.state.selectedBuildingId = buildingList[0].id;
+    }
+    buildingSelect.innerHTML = buildingList.map(building => `
+      <option value="${escapeHtml(building.id)}" ${building.id === this.state.selectedBuildingId ? "selected" : ""}>
+        ${escapeHtml(building.name)}${building.siteName === "Instituição não identificada" ? "" : ` · ${escapeHtml(building.siteName)}`}
+      </option>`).join("");
+    const floors = this.state.spatialFloors.filter(model => model.building.id === this.state.selectedBuildingId);
+    if (!floors.some(model => model.id === this.state.selectedFloorId)) {
+      this.state.selectedFloorId = floors[0]?.id || "";
+    }
+    floorSelect.innerHTML = floors.map(model => `
+      <option value="${escapeHtml(model.id)}" ${model.id === this.state.selectedFloorId ? "selected" : ""}>
+        ${escapeHtml(model.floor.name)}
+      </option>`).join("") || '<option value="">Nenhum pavimento cadastrado</option>';
+    this.renderFloorSummary();
+  },
+
+  renderFloorSummary() {
+    const container = document.getElementById("large-floor-map");
+    const model = this.state.spatialFloors.find(item => item.id === this.state.selectedFloorId);
+    if (!model) {
+      container.innerHTML = '<div class="floor-model-placeholder"><h2>Nenhum pavimento disponivel</h2><p>Cadastre um ambiente para iniciar o modelo espacial local.</p></div>';
+      return;
+    }
+    const environmentNames = this.state.environments
+      .filter(environment => model.environmentIds.includes(environment.id))
+      .map(environment => environment.name);
+    const level = Number.isFinite(model.floor.level) ? `Nivel ${model.floor.level}` : "Nivel nao classificado";
+    const location = [
+      model.building.siteName === "Instituição não identificada" ? "" : model.building.siteName,
+      level
+    ].filter(Boolean).join(" · ");
+    const environmentList = environmentNames.length
+      ? `<ul>${environmentNames.map(name => `<li>${escapeHtml(name)}</li>`).join("")}</ul>`
+      : "<p>Nenhum ambiente atualmente vinculado a este pavimento.</p>";
+    container.innerHTML = `
+      <article class="floor-model-placeholder">
+        <p class="eyebrow">MODELO ESPACIAL LOCAL</p>
+        <h2>${escapeHtml(model.building.name)} · ${escapeHtml(model.floor.name)}</h2>
+        <p>${escapeHtml(location)}</p>
+        <div class="floor-model-facts">
+          <div><span>Ambientes vinculados</span><strong>${environmentNames.length}</strong></div>
+          <div><span>Espacos mapeados</span><strong>${model.spaces.length}</strong></div>
+          <div><span>Coordenadas</span><strong>X/Z · metros</strong></div>
+          <div><span>Escala</span><strong>${model.coordinateSystem.calibrated ? "Calibrada" : "Pendente"}</strong></div>
+        </div>
+        <h3>Ambientes deste pavimento</h3>
+        ${environmentList}
+        <p class="map-disclaimer">Planta e geometrias ainda nao cadastradas. Nenhuma rota ou coordenada real e exibida.</p>
+      </article>`;
   },
 
   newId(prefix) {
@@ -687,9 +777,10 @@ const rebootApp = {
   exportBackup() {
     const payload = {
       format: "smuploc-local-demo",
-      version: 2,
+      version: 3,
       generatedAt: new Date().toISOString(),
       environments: this.state.environments,
+      spatialFloors: SpatialModel.groupFloorModels(this.state.environments, this.state.spatialFloors),
       equipment: this.state.equipment,
       tasks: this.state.tasks
     };
@@ -705,12 +796,19 @@ const rebootApp = {
 
   restoreDemo() {
     if (!window.confirm("Substituir todos os dados locais pelos exemplos demonstrativos? Exporte um backup antes se quiser guardar suas alteracoes.")) return;
-    const previous = { environments: this.state.environments, equipment: this.state.equipment, tasks: this.state.tasks };
+    const previous = {
+      environments: this.state.environments,
+      spatialFloors: this.state.spatialFloors,
+      equipment: this.state.equipment,
+      tasks: this.state.tasks
+    };
     this.state.environments = JSON.parse(JSON.stringify(DEMO_ENVIRONMENTS));
+    this.state.spatialFloors = [];
     this.state.equipment = JSON.parse(JSON.stringify(DEMO_EQUIPMENT));
     this.state.tasks = JSON.parse(JSON.stringify(DEMO_TASKS));
     if (!this.persist()) {
       this.state.environments = previous.environments;
+      this.state.spatialFloors = previous.spatialFloors;
       this.state.equipment = previous.equipment;
       this.state.tasks = previous.tasks;
       return;
@@ -724,15 +822,18 @@ const rebootApp = {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      if (parsed.format !== "smuploc-local-demo" || ![1, 2].includes(parsed.version) ||
+      if (parsed.format !== "smuploc-local-demo" || ![1, 2, 3].includes(parsed.version) ||
           !Array.isArray(parsed.equipment) || !Array.isArray(parsed.tasks)) {
         throw new Error("Formato de backup SMUPLOC invalido.");
+      }
+      if (parsed.version === 3 && !Array.isArray(parsed.spatialFloors)) {
+        throw new Error("O backup nao contem uma lista valida de pavimentos espaciais.");
       }
       if (!parsed.equipment.every(item => item && item.id && item.name && item.type && item.sector) ||
           !parsed.tasks.every(task => task && task.id && task.title && task.location && Array.isArray(task.history))) {
         throw new Error("O arquivo contem equipamentos ou ordens incompletos.");
       }
-      const environments = parsed.version === 2 ? parsed.environments : JSON.parse(JSON.stringify(DEMO_ENVIRONMENTS));
+      const environments = parsed.version >= 2 ? parsed.environments : JSON.parse(JSON.stringify(DEMO_ENVIRONMENTS));
       if (!Array.isArray(environments) ||
           !environments.every(item => item && item.id && item.name && item.building && item.floor && item.type)) {
         throw new Error("O backup nao contem uma lista valida de ambientes.");
@@ -754,12 +855,22 @@ const rebootApp = {
           tasks.some(task => task.environmentId && !environments.some(environment => environment.id === task.environmentId))) {
         throw new Error("O backup referencia um ambiente que nao esta incluido.");
       }
-      const previous = { environments: this.state.environments, equipment: this.state.equipment, tasks: this.state.tasks };
+      const previous = {
+        environments: this.state.environments,
+        spatialFloors: this.state.spatialFloors,
+        equipment: this.state.equipment,
+        tasks: this.state.tasks
+      };
       this.state.environments = environments;
+      this.state.spatialFloors = SpatialModel.groupFloorModels(
+        environments,
+        parsed.version === 3 ? parsed.spatialFloors : []
+      );
       this.state.equipment = equipment;
       this.state.tasks = tasks;
       if (!this.persist()) {
         this.state.environments = previous.environments;
+        this.state.spatialFloors = previous.spatialFloors;
         this.state.equipment = previous.equipment;
         this.state.tasks = previous.tasks;
         return;

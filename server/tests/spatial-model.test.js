@@ -36,7 +36,77 @@ test('identificadores de edifício são estáveis para os mesmos dados locais', 
   const a = model.normalizeEnvironment(environment({ id: 'a' }));
   const b = model.normalizeEnvironment(environment({ id: 'b' }));
   assert.equal(a.building.id, b.building.id);
-  assert.notEqual(a.floor.id, b.floor.id);
+  assert.equal(a.floor.id, b.floor.id);
+  const firstFloor = model.normalizeEnvironment(environment({ id: 'first', andar: '1º andar' }));
+  assert.notEqual(a.floor.id, firstFloor.floor.id);
+});
+
+test('modelo do reboot agrupa ambientes no mesmo edifício e pavimento sem misturar coordenadas', () => {
+  const floors = model.groupFloorModels([
+    { id: 'room-a', name: 'Sala A', building: 'Hospital Demo', floor: 'Terreo', type: 'Sala' },
+    { id: 'room-b', name: 'Sala B', building: 'Hospital Demo', floor: 'Piso térreo', type: 'Sala' },
+    { id: 'room-c', name: 'Sala C', building: 'Hospital Demo', floor: '1o andar', type: 'Sala' },
+    { id: 'room-d', name: 'Sala D', building: 'Anexo', floor: 'Terreo', type: 'Sala' }
+  ]);
+  const ground = floors.find(item => item.building.name === 'Hospital Demo' && item.floor.level === 0);
+  const first = floors.find(item => item.building.name === 'Hospital Demo' && item.floor.level === 1);
+
+  assert.equal(floors.length, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(ground.environmentIds)), ['room-a', 'room-b']);
+  assert.notEqual(ground.id, first.id);
+  assert.deepEqual(JSON.parse(JSON.stringify(ground.coordinateSystem.axes)), ['x', 'z']);
+  assert.equal(ground.coordinateSystem.unit, 'm');
+  assert.equal(ground.coordinateSystem.calibrated, false);
+  const calibratedGround = {
+    ...ground,
+    coordinateSystem: {
+      ...ground.coordinateSystem,
+      pixelsPerMeter: 31.5,
+      calibrated: true,
+      calibrationMethod: 'two-point-distance'
+    }
+  };
+  const isolated = model.groupFloorModels(
+    [
+      { id: 'room-a', name: 'Sala A', building: 'Hospital Demo', floor: 'Terreo', type: 'Sala' },
+      { id: 'room-c', name: 'Sala C', building: 'Hospital Demo', floor: '1o andar', type: 'Sala' }
+    ],
+    [calibratedGround]
+  );
+  const isolatedGround = isolated.find(item => item.floor.level === 0);
+  const isolatedFirst = isolated.find(item => item.floor.level === 1);
+  assert.equal(isolatedGround.coordinateSystem.pixelsPerMeter, 31.5);
+  assert.equal(isolatedFirst.coordinateSystem.pixelsPerMeter, 22);
+  assert.equal(isolatedFirst.coordinateSystem.calibrated, false);
+});
+
+test('modelos espaciais existentes continuam disponíveis e não são perdidos ao desvincular um pavimento', () => {
+  const environment = { id: 'room-a', name: 'Sala A', building: 'Hospital Demo', floor: 'Terreo', type: 'Sala' };
+  const initial = model.groupFloorModels([environment]);
+  const stored = [{
+    ...initial[0],
+    coordinateSystem: {
+      ...initial[0].coordinateSystem,
+      pixelsPerMeter: 31.5,
+      calibrated: true,
+      calibrationMethod: 'two-point-distance',
+      calibratedAt: '2026-12-08T12:00:00.000Z'
+    },
+    spaces: [{
+      id: 'room-polygon',
+      name: 'Sala desenhada',
+      type: 'room',
+      geometry: { type: 'Polygon', coordinates: [[[0, 0], [4, 0], [4, 3], [0, 3]]] }
+    }]
+  }];
+  const updated = model.groupFloorModels([environment], stored);
+  const orphaned = model.groupFloorModels([], updated);
+
+  assert.equal(updated[0].coordinateSystem.calibrated, true);
+  assert.equal(updated[0].coordinateSystem.pixelsPerMeter, 31.5);
+  assert.equal(updated[0].spaces[0].name, 'Sala desenhada');
+  assert.deepEqual(JSON.parse(JSON.stringify(orphaned[0].environmentIds)), []);
+  assert.equal(orphaned[0].spaces[0].name, 'Sala desenhada');
 });
 
 test('níveis conhecidos são interpretados sem inventar nível para nomes livres', () => {
@@ -135,10 +205,13 @@ test('calibração de dois pontos é persistida como metadado explícito', () =>
   assert.equal(model.registerCalibration(env, 101), false);
 });
 
-test('modelo espacial legado continua fora da interface ativa do reboot', async () => {
+test('reboot carrega o modelo espacial, mas mantém o editor de canvas legado fora da interface', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(html, /js\/spatial-model\.js|js\/spatial-editor\.js/);
+  assert.match(html, /js\/spatial-model\.js/);
+  assert.doesNotMatch(html, /js\/spatial-editor\.js/);
   assert.match(html, /id="view-mapa"/);
+  assert.match(html, /id="building-select"/);
+  assert.match(html, /id="floor-select"/);
 });
 
 test('marcadores de portas e conectores verticais são desenhados no minimapa', async () => {

@@ -10,13 +10,13 @@
 
 ## Plano vigente de reconstrução do frontend — iniciado em 2026-12-08
 
-> Esta sequência passa a ser a referência para a nova aplicação. A interface de reboot atual é uma demonstração local: equipamentos, ambientes e ordens podem ser cadastrados e editados neste dispositivo; mapa/rota são ilustrativos; check-in/out não persistem eventos. Os registros históricos abaixo descrevem código e entregas anteriores e não significam que essas funções estejam conectadas à nova interface.
+> Esta sequência passa a ser a referência para a nova aplicação. A interface de reboot atual é uma demonstração local: equipamentos, ambientes e ordens podem ser cadastrados e editados neste dispositivo; o mapa já organiza edifícios e pavimentos, mas ainda não possui planta importada ou rota real; check-in/out não persistem eventos. Os registros históricos abaixo descrevem código e entregas anteriores e não significam que essas funções estejam conectadas à nova interface.
 >
 > **Escopo aprovado neste momento:** frontend primeiro, sem API; todos os dados de demonstração devem ser fictícios e identificados. QR e navegação por realidade aumentada continuam no produto planejado, mas não estão disponíveis na interface ativa.
 
 ### Fase 0 — Base e contratos do frontend
 - [x] 0.1 Manter a interface responsiva com as áreas Operação, Equipamentos, Ordens e Mapa.
-- [ ] 0.2 Definir os modelos locais de unidade, edifício, pavimento, ambiente, equipamento, ordem e evento de campo.
+- [~] 0.2 Definir os modelos locais de unidade, edifício, pavimento, ambiente, equipamento, ordem e evento de campo. Edifício/pavimento e coordenadas locais X/Z começaram na Fase 2.1.
 - [ ] 0.3 Separar regras de domínio, interface e armazenamento para permitir integração futura sem exigir API agora.
 - [x] 0.4 Identificar dados e ações demonstrativos; remover indicadores estáticos que pareçam operacionais.
 
@@ -33,12 +33,14 @@
 **Concluído em 2026-12-08:** cadastro, edição, busca e exclusão local de ambientes e equipamentos; vínculos entre ambientes, equipamentos e ordens; edição das ordens com registro de alterações no histórico; prioridade, responsável, prazo, filtros, indicadores, persistência e backup JSON. A exclusão de ambientes com vínculos é bloqueada. Foram validados no navegador a persistência após recarga, a importação de backups v1/v2, a proteção dos vínculos e a ausência de overflow horizontal em viewport de 390 px. `npm test` passou com 84 testes e `npm run check` com 82 testes. QR, AR, check-in/out persistente e sincronização não estão ativos; mapa/rota continuam ilustrativos. Testes de campo em aparelhos permanecem pendentes.
 
 ### Fase 2 — Modelo espacial e editor de mapas
-- [ ] 2.1 Modelar edifícios e pavimentos com identificadores estáveis e coordenadas isoladas por pavimento.
+- [x] 2.1 Modelar edifícios e pavimentos com identificadores estáveis e coordenadas isoladas por pavimento.
 - [ ] 2.2 Importar uma planta e calibrar sua escala com medida conhecida.
 - [ ] 2.3 Desenhar ambientes, corredores, portas e áreas restritas; posicionar equipamentos.
 - [ ] 2.4 Salvar, reabrir e exportar mapas sem perder vínculos ou geometria.
 
 **Aceite:** o mapa pode ser criado e editado em desktop e celular; dados de pavimentos diferentes não se misturam.
+
+**Andamento em 2026-12-08:** o modelo espacial foi conectado à interface ativa. Ambientes do mesmo edifício/pavimento compartilham um identificador estável; pavimentos mantêm modelos e coordenadas métricas X/Z separados. O seletor de edifício/pavimento mostra vínculos e estado da escala sem apresentar planta ou rota inexistente. Modelos locais são persistidos e exportados no backup v3; importação v1/v2 continua aceita. Testes automatizados passaram e a navegação entre pavimentos foi validada em desktop e viewport de 390 px. Importação/calibração de planta e desenho de geometrias continuam pendentes.
 
 ### Fase 3 — Navegação indoor calculada
 - [ ] 3.1 Cadastrar pontos de passagem e conexões caminháveis verificadas.
@@ -152,7 +154,7 @@ O **SMUPLOC — Gestão Inteligente de Ativos e Ambientes** é pensado para ajud
 - [x] O SMUPLOC permanece read-only em relação aos sensores e centrais: nenhuma fase autoriza enviar comandos ou alterar configurações de hardware.
 - [x] O Redmi 15C é dispositivo-alvo de teste informado pelo usuário; compatibilidade só será considerada validada depois dos testes práticos da Fase 6.
 
-## Registro de entregas e publicação — 2026-11-30
+## Registro de entregas e publicação — atualizado em 2026-12-08
 
 > Estado conferido no GitHub e no Render em 30/11/2026 (horário de Brasília). Mesclar uma PR e publicar o frontend não equivale a concluir os testes manuais nem a validar o piloto em campo.
 
@@ -167,9 +169,17 @@ O **SMUPLOC — Gestão Inteligente de Ativos e Ambientes** é pensado para ajud
 | [#39](https://github.com/Galinicio/SMUPLOC/pull/39) | Adiciona acionamento do Deploy Hook Render após CI verde na `main`, fixando o SHA aprovado. | [x] Mesclada na `main` — commit `cc89e9a70d5f1c665f5ea265e79cddabcb7a7902`. CI da PR aprovada; primeiro disparo falhou porque o segredo `RENDER_DEPLOY_HOOK_URL` ainda não existe no GitHub. |
 | [#41](https://github.com/Galinicio/SMUPLOC/pull/41) | Corrige a anotação da validação do merge automático com evidências das PRs #40 e #41. | [x] Mesclada automaticamente após CI verde — commit `9a72755740a9795138357eba9e157433b3018fd6`; workflow run `46547052891` concluiu com sucesso. |
 | [#40](https://github.com/Galinicio/SMUPLOC/pull/40) | Cria o roadmap anotado para leitura, corrige a documentação de CI/CD e registra sugestões e dependências. | [x] Mesclada automaticamente após CI verde — commit `81cbd79d47ced9a16044fabdb9200503848a9efe`. |
+| [#57](https://github.com/Galinicio/SMUPLOC/pull/57) | Reconstrói a interface local, conclui gestão de ambientes/equipamentos/ordens e compatibilidade de backup. | [x] Mesclada em 2026-12-08 — commit `244f9c54142e82c9f35d35dbe7dc635a54c53a22`; CI da `main` passou (run `48144487936`) e o Render aceitou o deploy (run `48144537524`). Estado `live` ainda não foi confirmado. |
 
-### CI/CD automático — estado real verificado em 30/11/2026
+### Atualização de publicação — 2026-12-08
 
+- [x] A PR #57 foi mesclada e a CI da `main` passou no commit `244f9c54142e82c9f35d35dbe7dc635a54c53a22`.
+- [x] O workflow Render aceitou o deploy desse SHA (execução `48144537524`); o segredo e o Deploy Hook estão configurados e funcionais.
+- [!] A automação ainda não acompanha o deploy até `live` nem executa smoke test; publicação efetiva permanece sem confirmação.
+
+### CI/CD automático — registro histórico verificado em 30/11/2026
+
+> Os itens abaixo registram a verificação feita em 30/11. Para o resultado mais recente, prevalece a atualização de publicação de 08/12 acima.
 - [x] Workflow de CI do GitHub ativo: executa `npm install` e `npm run check` em PRs para `main` e em pushes nas branches configuradas.
 - [x] Workflow de auto-merge adicionado pela PR #38: somente considera PRs do próprio repositório abertas por `Galinicio`, destinadas à `main`, não draft, com o mesmo SHA aprovado pela CI e sem etiquetas de bloqueio.
 - [x] Auto-merge validado ponta a ponta na PR documental #40: CI da PR aprovada, job `auto-merge` concluído com sucesso (execução `46546714421`) e merge registrado automaticamente.
@@ -178,10 +188,10 @@ O **SMUPLOC — Gestão Inteligente de Ativos e Ambientes** é pensado para ajud
 - [x] O auto-merge exclui workflows, backend, configuração Render, autenticação, autorização, cliente de API e núcleo offline; essas mudanças continuam exigindo revisão manual.
 - [x] Workflow de deploy Render adicionado pela PR #39: após CI verde em push para `main`, verifica se o SHA ainda é o atual e chama o Deploy Hook para esse commit.
 - [x] Serviço Render configurado com branch `main`, Auto-Deploy ligado e gatilho `checksPass`.
-- [!] O primeiro disparo do workflow Render falhou por ausência do segredo `RENDER_DEPLOY_HOOK_URL` nas GitHub Actions Secrets. A automação de deploy ainda não está operacional de ponta a ponta.
-- [!] O último deploy confirmado como `live` continua no commit da PR #36 (`6d5cde9`). Os commits posteriores #37, #38 e #39 foram integrados à `main`, mas não há deploy Render confirmado para eles.
-- [ ] Criar o Deploy Hook do serviço Render e salvar a URL somente no segredo GitHub `RENDER_DEPLOY_HOOK_URL`.
-- [ ] Depois de cadastrar o segredo, validar: CI verde → merge/commit na `main` → workflow Render aceito → deploy Render `live` no mesmo SHA.
+- [x] O primeiro disparo do workflow Render falhou em 30/11 pela ausência do segredo `RENDER_DEPLOY_HOOK_URL`; o segredo foi configurado depois e o deploy do commit da PR #57 foi aceito em 08/12.
+- [!] O último deploy confirmado como `live` nesta verificação continua no commit da PR #36 (`6d5cde9`); o Render aceitou um deploy posterior, mas o estado `live` ainda não foi consultado.
+- [x] Criar o Deploy Hook do serviço Render e salvar a URL somente no segredo GitHub `RENDER_DEPLOY_HOOK_URL`.
+- [~] CI verde e aceitação do hook foram confirmados para a PR #57; falta confirmar o deploy `live` no mesmo SHA.
 - [ ] Configurar proteção da branch `main` no GitHub, exigindo PR e check `test`; a consulta de branch protection não pôde ser concluída pela integração atual. A consulta de rulesets não encontrou regras configuradas.
 - [ ] Evoluir o workflow de deploy para acompanhar o ID/status até `live` e executar smoke test HTTP; hoje ele apenas solicita o deploy e registra a resposta.
 

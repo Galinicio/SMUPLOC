@@ -40,8 +40,8 @@ const SpatialModel = (() => {
   }
 
   function stableBuildingId(environment) {
-    const client = cleanText(environment && environment.cliente, 100).toLocaleLowerCase("pt-BR");
-    const building = cleanText(environment && environment.unidade, 100).toLocaleLowerCase("pt-BR");
+    const client = cleanText(environment && (environment.cliente || environment.siteName), 100).toLocaleLowerCase("pt-BR");
+    const building = cleanText(environment && (environment.unidade || environment.building), 100).toLocaleLowerCase("pt-BR");
     if (!client && !building) return "building_local_" + safeId(environment && environment.id);
     return "building_" + hash(client + "\u0000" + building);
   }
@@ -156,9 +156,18 @@ const SpatialModel = (() => {
     const floorInput = spatial.floor && typeof spatial.floor === "object" ? spatial.floor : {};
     const coordinateInput = spatial.coordinateSystem && typeof spatial.coordinateSystem === "object"
       ? spatial.coordinateSystem : {};
-    const floorName = cleanText(floorInput.name || env.andar, 60) || "Pavimento não identificado";
+    const floorName = cleanText(floorInput.name || env.andar || env.floor, 60) || "Pavimento não identificado";
     const rawScale = Number(env.escala);
     const pixelsPerMeter = Number.isFinite(rawScale) && rawScale >= 4 && rawScale <= 100 ? rawScale : 22;
+    const buildingId = safeId(buildingInput.id, stableBuildingId(env));
+    const buildingName = cleanText(buildingInput.name || env.unidade || env.building, 100) || "Edifício não identificado";
+    const siteName = cleanText(buildingInput.siteName || env.cliente || env.siteName, 100) || "Instituição não identificada";
+    const floorLevel = typeof floorInput.level === "number" && Number.isFinite(floorInput.level)
+      ? floorInput.level
+      : parseFloorLevel(floorName);
+    const floorKey = floorLevel === null
+      ? floorName.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      : "level:" + floorLevel;
     const spaces = Array.isArray(spatial.spaces)
       ? spatial.spaces.map((item, index) => normalizeSpace(item, env.id, index)).filter(Boolean)
       : [];
@@ -169,14 +178,14 @@ const SpatialModel = (() => {
     return {
       schemaVersion: VERSION,
       building: {
-        id: safeId(buildingInput.id, stableBuildingId(env)),
-        name: cleanText(buildingInput.name || env.unidade, 100) || "Edifício não identificado",
-        siteName: cleanText(buildingInput.siteName || env.cliente, 100) || "Instituição não identificada"
+        id: buildingId,
+        name: buildingName,
+        siteName
       },
       floor: {
-        id: safeId(floorInput.id, "floor_" + safeId(env.id)),
+        id: safeId(floorInput.id, "floor_" + hash(buildingId + "\u0000" + floorKey)),
         name: floorName,
-        level: typeof floorInput.level === "number" && Number.isFinite(floorInput.level) ? floorInput.level : parseFloorLevel(floorName)
+        level: floorLevel
       },
       coordinateSystem: {
         id: "local-metric-xz",
@@ -223,6 +232,100 @@ const SpatialModel = (() => {
         return sa.name.localeCompare(sb.name, "pt-BR");
       })
     })).sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+  }
+
+  function normalizeCoordinateSystem(input, fallback) {
+    const source = input && typeof input === "object" ? input : {};
+    const defaults = fallback && typeof fallback === "object" ? fallback : {};
+    const requestedScale = Number(source.pixelsPerMeter);
+    const validScale = Number.isFinite(requestedScale) && requestedScale >= 4 && requestedScale <= 100;
+    const fallbackScale = Number(defaults.pixelsPerMeter);
+    const pixelsPerMeter = validScale
+      ? requestedScale
+      : Number.isFinite(fallbackScale) && fallbackScale >= 4 && fallbackScale <= 100 ? fallbackScale : 22;
+    const origin = source.origin && typeof source.origin === "object" ? source.origin : {};
+    const originX = Number(origin.x);
+    const originZ = Number(origin.z);
+    const calibrated = source.calibrated === true && validScale;
+    return {
+      id: "local-metric-xz",
+      unit: "m",
+      axes: ["x", "z"],
+      origin: {
+        x: Number.isFinite(originX) ? Number(originX.toFixed(4)) : 0,
+        z: Number.isFinite(originZ) ? Number(originZ.toFixed(4)) : 0
+      },
+      pixelsPerMeter,
+      calibrated,
+      calibrationMethod: calibrated && source.calibrationMethod === "two-point-distance" ? "two-point-distance" : null,
+      calibratedAt: calibrated ? cleanText(source.calibratedAt, 40) || null : null
+    };
+  }
+
+  function createFloorModel(metadata, stored = {}) {
+    return {
+      schemaVersion: VERSION,
+      id: metadata.floor.id,
+      building: metadata.building,
+      floor: metadata.floor,
+      coordinateSystem: normalizeCoordinateSystem(stored.coordinateSystem, metadata.coordinateSystem),
+      spaces: Array.isArray(stored.spaces)
+        ? stored.spaces.map((space, index) => normalizeSpace(space, metadata.floor.id, index)).filter(Boolean)
+        : [],
+      environmentIds: []
+    };
+  }
+
+  function normalizeStoredFloorModel(input) {
+    if (!input || typeof input !== "object" || !input.building || !input.floor) return null;
+    const environment = {
+      id: input.id || input.floor.id || "stored-floor",
+      building: input.building.name,
+      siteName: input.building.siteName,
+      floor: input.floor.name,
+      spatial: {
+        building: input.building,
+        floor: input.floor,
+        coordinateSystem: input.coordinateSystem,
+        spaces: input.spaces
+      }
+    };
+    const metadata = normalizeEnvironment(environment, environment.spatial);
+    const model = createFloorModel(metadata, input);
+    if (Array.isArray(input.environmentIds)) {
+      model.environmentIds = Array.from(new Set(input.environmentIds.map(id => cleanText(id, 120)).filter(Boolean)));
+    }
+    return model;
+  }
+
+  function groupFloorModels(environments, storedModels = []) {
+    const stored = new Map((Array.isArray(storedModels) ? storedModels : [])
+      .map(normalizeStoredFloorModel)
+      .filter(Boolean)
+      .map(model => [model.id, model]));
+    const floors = new Map();
+    (Array.isArray(environments) ? environments : []).forEach(environment => {
+      const metadata = normalizeEnvironment(environment, environment && environment.spatial);
+      let model = floors.get(metadata.floor.id);
+      if (!model) {
+        model = createFloorModel(metadata, stored.get(metadata.floor.id));
+        floors.set(model.id, model);
+      }
+      const id = cleanText(environment && environment.id, 120);
+      if (id && !model.environmentIds.includes(id)) model.environmentIds.push(id);
+    });
+    stored.forEach(model => {
+      if (!floors.has(model.id)) floors.set(model.id, { ...model, environmentIds: [] });
+    });
+    return Array.from(floors.values()).sort((a, b) => {
+      const buildingOrder = [a.building.siteName, a.building.name].join(" / ")
+        .localeCompare([b.building.siteName, b.building.name].join(" / "), "pt-BR");
+      if (buildingOrder) return buildingOrder;
+      const left = a.floor.level;
+      const right = b.floor.level;
+      if (Number.isFinite(left) && Number.isFinite(right) && left !== right) return left - right;
+      return a.floor.name.localeCompare(b.floor.name, "pt-BR");
+    });
   }
 
   function geometryPoints(geometry) {
@@ -300,6 +403,7 @@ const SpatialModel = (() => {
     normalizeSpace,
     normalizeEnvironment,
     groupEnvironments,
+    groupFloorModels,
     geometryPoints,
     centroid,
     addSpace,

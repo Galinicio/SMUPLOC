@@ -135,13 +135,14 @@
       <section class="view" id="view-mapa" data-view-name="Mapa indoor">
         <div class="map-workspace">
           <div class="map-controls">
-            <label>Pavimento<select id="floor-select"><option>Terreo</option><option>1o andar</option><option>2o andar</option></select></label>
+            <label>Edificio<select id="building-select"></select></label>
+            <label>Pavimento<select id="floor-select"></select></label>
             <button class="secondary-button" id="offline-checkin-button" type="button">Check-in</button>
             <button class="secondary-button" id="offline-checkout-button" type="button">Check-out</button>
             <button class="secondary-button" id="offline-report-button" type="button">Exportar</button>
             <button class="secondary-button" id="offline-sync-button" type="button">API desativada</button>
           </div>
-          <div class="floor-map large" id="large-floor-map"></div>
+          <div class="floor-map large" id="large-floor-map" aria-live="polite"></div>
         </div>
       </section>
     </main>
@@ -165,6 +166,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="js/pwa.js"></script>
+  <script src="js/spatial-model.js"></script>
   <script src="js/reboot-app.js"></script>
 </body>
 </html>
