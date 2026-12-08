@@ -22,12 +22,16 @@ test('roteiro registra progresso, permite marcar bloqueios e exporta relatório'
   assert.match(roteiro, /registrarAcaoDetectada/);
 });
 
-test('interface carrega o estilo e o roteiro guiado', () => {
-  assert.ok(html.includes('css/test-walkthrough.css'));
-  assert.ok(html.includes('js/tutorial-testes-guiados.js'));
+test('interface reboot nao carrega o roteiro legado como parte do produto', () => {
+  assert.ok(html.includes('css/reboot.css'));
+  assert.ok(html.includes('js/reboot-app.js'));
+  assert.ok(!html.includes('css/test-walkthrough.css'));
+  assert.ok(!html.includes('js/tutorial-testes-guiados.js'));
 });
 
-test('service worker inclui os arquivos do tutorial no cache offline', () => {
-  assert.ok(worker.includes('"css/test-walkthrough.css"'));
-  assert.ok(worker.includes('"js/tutorial-testes-guiados.js"'));
+test('service worker inclui somente os recursos ativos do reboot no shell', () => {
+  assert.ok(worker.includes('"css/reboot.css"'));
+  assert.ok(worker.includes('"js/reboot-app.js"'));
+  assert.ok(!worker.includes('"css/test-walkthrough.css"'));
+  assert.ok(!worker.includes('"js/tutorial-testes-guiados.js"'));
 });

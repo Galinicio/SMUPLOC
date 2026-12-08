@@ -1,458 +1,170 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="preconnect" href="https://aframe.io" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <link rel="preconnect" href="https://unpkg.com" crossorigin>
-  <title>SMUPLOC</title>
-  <link rel="icon" type="image/svg+xml" href="assets/smup-logo.svg">
-  <meta name="theme-color" content="#045c94">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081c2f">
+  <meta name="description" content="SMUPLOC - localizacao indoor demonstrativa, mapas e operacao offline.">
+  <title>SMUPLOC | Centro de Operacao</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="assets/pwa-icon.svg">
-  
-  <!-- Libs Externas -->
-  <!-- Identidade tipográfica SMUPLOC: interface, títulos e dados técnicos -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-
-  <!-- CSS Modular -->
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/indoor-positioning.css">
-  <link rel="stylesheet" href="css/offline-ops.css">
-  <link rel="stylesheet" href="css/user-guide.css">
-  <link rel="stylesheet" href="css/test-walkthrough.css">
-  <link rel="stylesheet" href="css/interface-refresh.css">
-  <link rel="stylesheet" href="css/auth-polish.css">
-  <link rel="stylesheet" href="css/gta-navigation.css">
-  <link rel="stylesheet" href="css/camera-access.css">
+  <link rel="icon" href="assets/pwa-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/reboot.css">
 </head>
 <body>
-  <section id="auth-gate" class="auth-gate" aria-labelledby="auth-title" hidden>
-    <div class="auth-card">
-      <div class="auth-brand"><img class="auth-logo" src="assets/smup-logo.svg" alt="Logo oficial SMUP"><div><strong>SMUPLOC</strong><small>LOCALIZAÇÃO INTELIGENTE</small></div></div>
-      <div>
-        <p id="auth-eyebrow" class="auth-eyebrow">MODO DEMONSTRAÇÃO</p>
-        <h1 id="auth-title">Conheça o SMUPLOC</h1>
-        <p id="auth-intro" class="auth-intro">Explore a interface em modo demonstração, sem criar uma conta.</p>
-        <button id="auth-local-demo" class="auth-secondary" type="button">Entrar na demonstração</button>
-      </div>
-      <div id="auth-demo-note" class="auth-security-note"><span>i</span><p><strong>Demonstração sem autenticação</strong><br>Os dados ficam apenas neste navegador. Não insira informações reais ou confidenciais.</p></div>
-      <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
-      <div id="auth-provider-note" class="auth-security-note" hidden><span>◈</span><p><strong>Login pelo canal oficial da SMUP</strong><br>Não há login próprio por usuário e senha. O acesso pelo aplicativo SMUP ou bot oficial será habilitado quando o fluxo e a API forem definidos.</p></div>
-      <div class="auth-footer"><span id="auth-api-status">Demonstração temporária · sem API</span><span id="auth-footer-label">SMUPLOC · Demonstração pública</span></div>
-    </div>
-  </section>
-  <div id="auth-session-actions" class="auth-session-actions" hidden>
-    <span id="auth-session-label"></span>
-    <button id="auth-logout" type="button">Sair</button>
-  </div>
-
-
-  <!-- Topo Status -->
-  <div id="badge-topo">
-    <span class="dot-status"></span> SMUPLOC AR
-  </div>
-
-  <button id="btn-explorar" type="button" aria-label="Encontrar equipamento" title="Encontrar equipamento" aria-haspopup="dialog" onclick="ScannerModule.abrir()">🔎</button>
-  <div id="dica-inicial">Aponte a câmera para uma etiqueta QR ou toque em “Encontrar equipamento”.</div>
-
-  <section id="scanner-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="scanner-title">
-    <div class="scanner-painel">
-      <div class="scanner-cabecalho"><div><span class="scanner-eyebrow">SMUPLOC / BUSCA INTERNA</span><h2 id="scanner-title">O que você procura?</h2><p id="scanner-ambiente"></p></div><div class="scanner-cabecalho-acoes"><button type="button" onclick="ScannerModule.fechar()" aria-label="Fechar">✕</button></div></div>
-      <nav class="scanner-abas" aria-label="Ações de equipamentos">
-        <button type="button" class="scanner-aba ativa" data-scanner-aba="buscar" onclick="ScannerModule.abrirBusca()">Encontrar</button>
-        <button type="button" class="scanner-aba" data-scanner-aba="cadastrar" id="scanner-aba-cadastrar" onclick="ScannerModule.abrirCadastro()" hidden>＋ Cadastrar equipamento</button>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegacao principal">
+      <a class="brand" href="#" aria-label="SMUPLOC inicio">
+        <span class="brand-mark">S</span>
+        <span><strong>SMU</strong><b>LOC</b></span>
+      </a>
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="operacao" type="button"><span class="nav-icon">01</span><span>Operacao</span></button>
+        <button class="nav-item" data-view="equipamentos" type="button"><span class="nav-icon">02</span><span>Equipamentos</span></button>
+        <button class="nav-item" data-view="ambientes" type="button"><span class="nav-icon">03</span><span>Ambientes</span></button>
+        <button class="nav-item" data-view="tarefas" type="button"><span class="nav-icon">04</span><span>Ordens</span></button>
+        <button class="nav-item" data-view="mapa" type="button"><span class="nav-icon">05</span><span>Mapa indoor</span></button>
       </nav>
-      <section id="scanner-busca-painel">
-        <input id="scanner-busca" type="search" placeholder="Buscar geladeira, freezer, setor..." autocomplete="off">
-        <div id="scanner-lista" class="scanner-lista"></div>
-      </section>
-      <form id="scanner-cadastro-form" class="scanner-cadastro" hidden>
-        <div class="scanner-cadastro-intro"><strong>Novo equipamento</strong><span>O cadastro será salvo no ambiente atual. Depois, posicione o ponto na planta interna.</span></div>
-        <label for="scanner-eq-nome">Nome / identificação *</label>
-        <input id="scanner-eq-nome" name="nome" maxlength="100" placeholder="Ex.: Refrigerador de vacinas 01" required>
-        <div class="scanner-form-grid">
-          <div><label for="scanner-eq-tipo">Tipo *</label><select id="scanner-eq-tipo" name="tipo" required><option value="UR">UR</option><option value="UC">UC</option><option value="UC HYB">UC HYB</option><option value="US">US</option><option value="PT100">PT100</option></select></div>
-          <div><label for="scanner-eq-id">ID / código *</label><input id="scanner-eq-id" name="id" maxlength="80" placeholder="Ex.: HCB-UR-001" required></div>
-        </div>
-        <label for="scanner-eq-setor">Setor / localização</label>
-        <input id="scanner-eq-setor" name="setor" maxlength="100" placeholder="Ex.: CAF · Sala de armazenamento">
-        <div class="scanner-form-grid">
-          <div><label for="scanner-eq-modelo">Fabricante / modelo</label><input id="scanner-eq-modelo" name="modelo" maxlength="120"></div>
-          <div><label for="scanner-eq-serial">Número de série</label><input id="scanner-eq-serial" name="numeroSerie" maxlength="100"></div>
-        </div>
-        <label for="scanner-eq-patrimonio">Patrimônio / etiqueta</label>
-        <input id="scanner-eq-patrimonio" name="patrimonio" maxlength="100">
-        <label for="scanner-eq-observacoes">Observações técnicas</label>
-        <textarea id="scanner-eq-observacoes" name="observacoes" rows="3" maxlength="1000" placeholder="Informações úteis para identificação em campo"></textarea>
-        <div class="scanner-form-acoes"><button type="button" class="scanner-cancelar" onclick="ScannerModule.abrirBusca()">Cancelar</button><button type="submit" class="scanner-salvar">Salvar equipamento</button></div>
-        <p class="scanner-cadastro-aviso">Cadastro local demonstrativo. A sincronização com a API oficial SMUP ainda não está conectada.</p>
-      </form>
-      <p class="scanner-nota">Os pontos exibidos foram cadastrados previamente neste ambiente. Selecione um para marcar o destino no minimapa.</p>
-    </div>
-  </section>
-
-  <!-- Minimapa Clicável -->
-  <div id="mapa-container" role="button" tabindex="0" aria-label="Abrir menu do ambiente" onclick="UIShell.abrirPainel()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();UIShell.abrirPainel()}">
-    <div id="mapa-header"><span>SMUPLOC</span><span class="minimap-live"><i></i><span id="pwa-mini-status">LOCAL</span></span></div>
-    <canvas id="mapa-canvas" width="180" height="180"></canvas>
-    <div class="minimap-compass" aria-hidden="true">N</div>
-    <div class="minimap-hint" aria-hidden="true">TOQUE PARA ABRIR</div>
-  </div>
-
-  <!-- Toast Reativo de Leitura -->
-  <div id="toast-info">
-    <div id="toast-title"><b>Aguardando leitura de QR...</b></div>
-    <div id="toast-body">Apunte a câmera para o QR Code SMUP.</div>
-    <div id="toast-action"></div>
-  </div>
-
-  <!-- Modal da Planta Baixa Expandida -->
-  <div id="modal-planta">
-    <div class="modal-header">
-      <div>
-        <div class="modal-title">🗺️ Seu ambiente</div>
-        <div class="subtitle-perfil" id="texto-modo-perfil">Modo: CLIENTE</div>
+      <div class="sidebar-status">
+        <span class="status-dot"></span>
+        <div><small>Demonstracao ficticia</small><strong id="pwa-status">Preparando armazenamento local...</strong></div>
       </div>
-      <div class="modal-header-actions">
-        <button class="btn-fechar" onclick="UIShell.fecharPainel()" aria-label="Fechar menu">✕</button>
-      </div>
-    </div>
+    </aside>
 
-    <div id="perfil-acoes" class="perfil-acesso-status">Acesso controlado pela conta autenticada</div>
-    <details id="ambientes-acoes"><summary>Ambientes e compartilhamento</summary>
-    <section id="ambientes-toolbar" aria-label="Ambientes cadastrados">
-      <label for="ambiente-select">Ambiente ativo</label>
-      <select id="ambiente-select" onchange="EnvironmentModule.selecionar(this.value)"></select>
-      <button type="button" onclick="EnvironmentModule.novo()">＋ Novo ambiente</button>
-      <button type="button" onclick="EnvironmentModule.gerarQR()">QR do ambiente</button>
-      <button type="button" onclick="EnvironmentModule.exportar()">Exportar cadastro</button>
-      <label class="btn-importar-ambiente">Importar cadastro<input id="input-importar-ambiente" type="file" accept="application/json,.json" hidden></label>
-      <div id="ambiente-atual-label" aria-live="polite"></div>
-      <p id="spatial-model-summary" class="spatial-model-summary" aria-live="polite"></p>
-      <section id="spatial-editor-panel" class="spatial-editor" aria-labelledby="spatial-editor-title">
-        <div class="spatial-editor-heading">
-          <strong id="spatial-editor-title">Estrutura espacial do pavimento</strong>
-          <span>Cadastre salas e corredores como áreas; portas, elevadores, escadas e rampas como pontos.</span>
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="view-eyebrow">CENTRO DE OPERACAO</p>
+          <h1 id="view-title">Operacao</h1>
         </div>
-        <div class="spatial-editor-fields">
-          <div>
-            <label for="spatial-space-type">Tipo de espaço</label>
-            <select id="spatial-space-type">
-              <option value="room">Sala / ambiente (área)</option>
-              <option value="corridor">Corredor (área)</option>
-              <option value="area">Área geral</option>
-              <option value="restricted">Área restrita</option>
-              <option value="door">Porta / passagem (ponto)</option>
-              <option value="elevator">Elevador (ponto)</option>
-              <option value="stair">Escada (ponto)</option>
-              <option value="ramp">Rampa (ponto)</option>
-              <option value="other">Outro (área)</option>
-            </select>
-          </div>
-          <div>
-            <label for="spatial-space-name">Nome</label>
-            <input id="spatial-space-name" type="text" maxlength="100" placeholder="Ex.: Corredor da UTI">
-          </div>
+        <div class="topbar-actions">
+          <button class="icon-button" id="notification-button" type="button" aria-label="Notificacoes">!</button>
+          <button class="profile-button" type="button">
+            <span class="avatar">TC</span>
+            <span><small>Usuario demo</small><strong>Tecnico</strong></span>
+          </button>
         </div>
-        <div class="spatial-editor-actions">
-          <button type="button" onclick="SpatialEditor.iniciar()">Marcar no mapa</button>
-          <button type="button" onclick="SpatialEditor.concluir()">Concluir área</button>
-          <button type="button" onclick="SpatialEditor.cancelar()">Cancelar</button>
-        </div>
-        <p id="spatial-editor-status" role="status" aria-live="polite">Selecione o tipo e o nome de um espaço para começar.</p>
-        <ul id="spatial-space-list" class="spatial-space-list" aria-label="Espaços cadastrados"></ul>
-        <details class="indoor-graph-editor">
-          <summary>Rede de caminhos e conexões entre pavimentos</summary>
-          <p class="indoor-graph-help">Cadastre pontos nos cruzamentos, portas e conectores. Depois ligue os pontos que realmente têm passagem livre entre si. O sistema não inventa corredores nem atravessa pavimentos sem uma conexão cadastrada.</p>
-          <div class="spatial-editor-fields">
-            <div>
-              <label for="indoor-node-type">Tipo do ponto</label>
-              <select id="indoor-node-type">
-                <option value="waypoint">Ponto de passagem</option>
-                <option value="door">Porta</option>
-                <option value="entrance">Entrada</option>
-                <option value="elevator">Elevador</option>
-                <option value="stair">Escada</option>
-                <option value="ramp">Rampa</option>
-              </select>
-            </div>
-            <div>
-              <label for="indoor-node-name">Identificação do ponto</label>
-              <input id="indoor-node-name" type="text" maxlength="100" placeholder="Ex.: Cruzamento corredor UTI">
-            </div>
-          </div>
-          <div class="spatial-editor-actions">
-            <button type="button" onclick="IndoorGraph.startNodeCapture()">＋ Marcar ponto no mapa</button>
-          </div>
-          <ul id="indoor-node-list" class="spatial-space-list" aria-label="Pontos de navegação"></ul>
-          <div class="indoor-graph-divider"></div>
-          <strong class="indoor-graph-subtitle">Conectar dois pontos</strong>
-          <div class="spatial-editor-fields">
-            <div><label for="indoor-edge-from">De</label><select id="indoor-edge-from"></select></div>
-            <div><label for="indoor-edge-to">Até</label><select id="indoor-edge-to"></select></div>
-            <div><label for="indoor-edge-type">Tipo da conexão</label>
-              <select id="indoor-edge-type">
-                <option value="walk">Caminho / corredor</option>
-                <option value="door">Passagem por porta</option>
-                <option value="elevator">Elevador (entre pavimentos)</option>
-                <option value="stair">Escada (entre pavimentos)</option>
-                <option value="ramp">Rampa (entre pavimentos)</option>
-              </select>
-            </div>
-            <div><label for="indoor-edge-width">Largura livre (m)</label><input id="indoor-edge-width" type="number" min="0.4" max="8" step="0.1" value="1.2"></div>
-          </div>
-          <label class="indoor-accessible-label"><input id="indoor-edge-accessible" type="checkbox" checked> Conexão acessível para cadeira de rodas</label>
-          <div class="spatial-editor-actions"><button type="button" onclick="IndoorGraph.addConnection()">Conectar pontos</button></div>
-          <ul id="indoor-edge-list" class="spatial-space-list" aria-label="Conexões da rede"></ul>
-          <div class="indoor-graph-divider"></div>
-          <strong class="indoor-graph-subtitle">Otimizar sequência de visitas</strong>
-          <p class="indoor-graph-help">Marque os pontos ou equipamentos que precisa visitar. A sugestão usa o menor próximo percurso cadastrado e respeita a opção de acessibilidade.</p>
-          <ul id="indoor-visit-target-list" class="spatial-space-list indoor-visit-target-list" aria-label="Destinos da visita"></ul>
-          <div class="spatial-editor-actions"><button type="button" onclick="IndoorGraph.otimizarVisitas()">Otimizar ordem das visitas</button></div>
-          <p id="indoor-visit-status" role="status" aria-live="polite">Marque dois ou mais destinos para sugerir uma sequência.</p>
-          <ol id="indoor-visit-order" aria-label="Ordem sugerida das visitas"></ol>
-          <p id="indoor-graph-status" role="status" aria-live="polite">Cadastre pontos no mapa e conecte os trechos caminháveis.</p>
-        </details>
-      </section>
-      <div id="ambiente-qr-area" hidden></div>
-      <p class="aviso-sincronizacao">Mapas e cadastros são locais neste piloto. A sincronização institucional depende da autenticação oficial e do contrato da API SMUP.</p>
-      <details class="offline-ops">
-        <summary>Operação de campo · disponível offline</summary>
-        <p class="offline-ops-intro">Crie tarefas, marque checklists, registre ocorrências e faça check-in/out por QR mesmo sem internet. Os dados ficam neste dispositivo até uma sincronização autorizada.</p>
-        <div class="offline-pwa-actions">
-          <span id="pwa-status" aria-live="polite">Preparando modo offline…</span>
-          <button id="pwa-install-button" type="button" hidden>Instalar SMUPLOC</button>
-          <button id="pwa-cache-externals-button" type="button" disabled>Preparar câmera e QR offline</button>
-        </div>
-        <form id="offline-task-form" class="offline-task-form">
-          <strong>Nova tarefa de campo</strong>
-          <label for="offline-task-title">Identificação da tarefa *</label>
-          <input id="offline-task-title" maxlength="140" required placeholder="Ex.: Verificar sensores da CAF">
-          <label for="offline-task-notes">Descrição / observações</label>
-          <textarea id="offline-task-notes" maxlength="4000" placeholder="Registre o serviço, contexto e observações…"></textarea>
-          <label for="offline-task-checklist">Checklist (um item por linha)</label>
-          <textarea id="offline-task-checklist" placeholder="Conferir etiqueta QR&#10;Verificar posição no mapa&#10;Registrar condição do equipamento"></textarea>
-          <label for="offline-new-task-evidence">Fotos da nova tarefa (até 4 imagens de 5 MB cada)</label>
-          <input id="offline-new-task-evidence" type="file" accept="image/*" capture="environment" multiple>
-          <div class="offline-form-actions"><button type="submit">Salvar tarefa neste dispositivo</button></div>
-        </form>
-        <div class="offline-form-actions">
-          <button id="offline-checkin-button" type="button">Check-in por QR</button>
-          <button id="offline-checkout-button" type="button">Check-out por QR</button>
-          <button id="offline-report-button" type="button">Exportar relatório local</button>
-          <button id="offline-sync-button" type="button" disabled>Sincronizar pendências</button>
-        </div>
-        <p id="offline-ops-status" class="offline-ops-status" role="status" aria-live="polite">Aguardando sessão.</p>
-        <div class="offline-divider"></div>
-        <strong>Tarefas deste ambiente</strong>
-        <div id="offline-task-list" class="offline-task-list"></div>
-        <div class="offline-divider"></div>
-        <strong>Check-ins e check-outs</strong>
-        <div id="offline-event-list" class="offline-event-list"></div>
-        <div class="offline-divider"></div>
-        <strong>Adicionar fotos a uma tarefa existente</strong>
-        <label for="offline-evidence-task">Tarefa</label>
-        <select id="offline-evidence-task"></select>
-        <label for="offline-evidence-input">Fotos (até 4 no total por tarefa)</label>
-        <input id="offline-evidence-input" type="file" accept="image/*" capture="environment" multiple>
-        <div class="offline-form-actions"><button id="offline-evidence-attach-button" type="button">Anexar à tarefa selecionada</button></div>
-      </details>
-    </section></details>
-
-    <div id="canvas-expandido-container">
-      <canvas id="canvas-expandido" width="360" height="360"></canvas>
-      <div id="navegacao-controles">
-<div id="navegacao-destino">Escolha um equipamento para definir o destino.</div>
-<div class="indoor-route-panel">
-  <label for="indoor-route-destination">Rota pela rede cadastrada</label>
-  <select id="indoor-route-destination"><option value="">Escolha um ponto ou equipamento</option></select>
-  <label class="indoor-accessible-label"><input id="indoor-accessible-only" type="checkbox"> Somente rota acessível</label>
-  <p id="indoor-route-status" role="status" aria-live="polite">A rota por rede exige pontos e conexões cadastrados.</p>
-  <ol id="indoor-route-steps" aria-label="Instruções da rota"></ol>
-</div>
-<div id="tracking-status" role="status">Sua posição ainda não foi definida.</div>
-<p id="indoor-position-quality" class="indoor-position-quality" aria-live="polite">Aguardando QR do ambiente, QR de referência ou marcação manual.</p>
-<div class="acoes-navegacao">
-<button class="acao-principal" type="button" onclick="ScannerModule.marcarMinhaPosicao()">📍 Marcar onde estou</button>
-<button type="button" onclick="IndoorTracker.iniciar()">▶ Começar a orientação</button>
-<button type="button" onclick="IndoorTracker.parar()">Pausar</button>
-</div>
-<details class="opcoes-secundarias"><summary>Mais opções</summary>
-<button type="button" onclick="IndoorTracker.calibrarDirecaoMapa()">Ajustar direção da planta</button>
-<button type="button" onclick="IndoorTracker.recalibrarPasso()">Ajustar tamanho do passo</button>
-<button type="button" onclick="IndoorTracker.calibrarPassoComDistancia()">Calibrar passo com distância medida</button>
-<button type="button" onclick="ScannerModule.limparDestino()">Limpar destino</button>
-<button type="button" onclick="ScannerModule.definirMarcoZero()">Definir marco zero (admin)</button>
-<div class="obstaculo-config">
-<label for="obstacle-width">Largura da parede (m)</label>
-<input id="obstacle-width" type="number" min="0.05" max="2" step="0.05" value="0.15" inputmode="decimal">
-</div>
-<button id="btn-obstaculo-iniciar" type="button" aria-pressed="false" onclick="IndoorRouting.iniciarCadastro()">＋ Adicionar parede</button>
-<button type="button" onclick="IndoorRouting.cancelarCadastro()">Cancelar marcação</button>
-<button type="button" onclick="IndoorRouting.desfazerObstaculo()">Desfazer última parede</button>
-<button type="button" onclick="ARCapabilityModule.verificar()">Verificar compatibilidade AR</button>
-</details></div>
-    </div>
-
-    <section id="painel-equipamentos" class="painel-equipamentos" hidden aria-label="Gerenciamento de equipamentos">
-      <div class="painel-equipamentos-cabecalho">
-        <strong>Equipamentos cadastrados (<span id="contador-equipamentos">0</span>)</strong>
-        <button type="button" class="btn-fechar-painel" onclick="EquipmentModule.fechar()">Fechar lista</button>
-      </div>
-      <span id="spatial-anchor-count" aria-live="polite"></span>
-      <div id="spatial-anchor-qr" class="spatial-anchor-qr" hidden></div>
-      <div id="lista-equipamentos" class="lista-equipamentos"></div>
-    </section>
-
-    <details id="ferramentas-avancadas"><summary>⚙️ Ferramentas</summary><div class="modal-controls">
-      <div class="mapear-seletor">
-        <button class="btn-mapear" type="button" onclick="UIShell.alternarOpcoesMapeamento()" aria-expanded="false">📍 Mapear local</button>
-        <div id="mapear-opcoes" hidden>
-          <button type="button" onclick="UIShell.selecionarMapeamento('planta')">🗺️ Pela planta baixa</button>
-          <button type="button" onclick="UIShell.selecionarMapeamento('camera')">📷 Pela câmera (visual)</button>
-        </div>
-      </div>
-      <button class="btn-admin btn-dark" type="button" onclick="MapearModule.iniciarCalibracao()">📐 Calibrar por 2 pontos</button>
-      <button class="btn-admin btn-dark" type="button" onclick="PlanAnalysis.analisar()">🔎 Analisar planta</button>
-      <div id="controles-admin">
-        <button class="btn-admin btn-dark" type="button" onclick="EquipmentModule.abrir()">📋 Equipamentos</button>
-        <label class="btn-admin btn-blue">
-          📤 Subir Planta
-          <input type="file" id="input-planta" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="MinimapModule.uploadPlanta(event)">
-        </label>
-        <button class="btn-admin btn-dark" onclick="State.limparTudo()">🔄 Limpar Tudo</button>
-      </div>
-    </div></details>
-  </div>
-
-  <section id="camera-mapeamento" hidden aria-label="Mapeamento visual pela câmera">
-    <div class="camera-mapeamento-topo">
-      <strong>Mapeamento pela câmera</strong>
-      <p>Use a imagem ao vivo para reconhecer o espaço. Para registrar medidas e posições precisas, escolha “Pela planta baixa”.</p>
-    </div>
-    <div class="camera-reticulo" aria-hidden="true"></div>
-    <button type="button" onclick="UIShell.voltarDaCamera()">Voltar ao menu</button>
-  </section>
-
-  <!-- HUD Modo MAPEAR -->
-  <div id="mapear-hud">
-    <div id="mapear-tutorial">
-      <h4>📐 Como Mapear o Cômodo:</h4>
-      <div class="step-item"><span class="step-num">1</span> Toque no mapa exatamente onde fica cada canto do cômodo.</div>
-      <div class="step-item"><span class="step-num">2</span> Marque pelo menos três pontos, seguindo o contorno da sala.</div>
-      <div class="step-item"><span class="step-num">3</span> Ajuste a escala antes de começar; a área será uma estimativa.</div>
-      <div class="stats-area">
-        Cantos Marcados: <span id="mp-count">0</span> | Área Estimada: <span id="mp-area">0</span> m²
-      </div>
-    </div>
-
-    <div class="crosshair-center"></div>
-
-    <div id="mapear-controls">
-      <button class="btn-mp-action" onclick="MapearModule.ajustarEscala()">⚖️ Escala</button>
-      <button class="btn-mp-action" onclick="MapearModule.desfazerCanto()">↩ Desfazer</button>
-      <button class="btn-mp-action btn-mp-success" onclick="MapearModule.finalizar()">🏁 Finalizar</button>
-      <button class="btn-mp-action btn-mp-danger" onclick="MapearModule.cancelar()">❌ Cancelar</button>
-    </div>
-  </div>
-
-  <!-- Ativação explícita da câmera após o primeiro acesso autenticado -->
-  <section id="camera-access-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="camera-access-title">
-    <div class="camera-access-card">
-      <p class="camera-access-eyebrow">SMUPLOC · CONFIGURAÇÃO INICIAL</p>
-      <h2 id="camera-access-title">Prepare o acesso à câmera</h2>
-      <p id="camera-access-message">A câmera é necessária para leitura de etiquetas QR e visualização AR.</p>
-      <p id="camera-access-status" role="status" aria-live="polite">A câmera ainda não foi iniciada.</p>
-      <button id="camera-access-start" type="button">Ativar câmera</button>
-      <button id="camera-access-skip" type="button">Continuar sem câmera</button>
-    </div>
-  </section>
-
-  <!-- Cena A-Frame AR (iniciada após ação explícita do usuário) -->
-  <a-scene 
-    mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.0001; filterBeta: 0.001; uiLoading: no; uiScanning: no; autoStart: false;" 
-    color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" 
-    vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
-    
-    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-
-    <a-entity mindar-image-target="targetIndex: 0" id="target-anchor">
-      <a-ring position="0 0 0" rotation="-90 0 0" radius-inner="0.2" radius-outer="0.25" material="color: #f4bc04; shader: flat; opacity: 0.95;"></a-ring>
-      <a-cylinder position="0 0.3 0" radius="0.005" height="0.6" material="color: #045c94; shader: flat; opacity: 0.8;"></a-cylinder>
-
-      <a-entity position="0 0.7 0">
-        <a-plane width="1.3" height="0.75" material="color: #0a2540; opacity: 0.94; transparent: true; side: double;"></a-plane>
-        <a-plane width="1.34" height="0.79" position="0 0 -0.001" material="color: #f4bc04; opacity: 0.95; shader: flat; side: double;"></a-plane>
-        <a-text value="EQUIPAMENTO SMUP" position="0 0.26 0.01" scale="0.38 0.38 0.38" align="center" color="#f4bc04" bold="true"></a-text>
-        <a-plane position="0 0.2 0.01" width="1.1" height="0.006" material="color: #f4bc04; shader: flat;"></a-plane>
-        <a-text id="ar-card-body" value="AGUARDANDO LEITURA..." position="0 -0.08 0.01" scale="0.28 0.28 0.28" align="center" color="#ffffff"></a-text>
-      </a-entity>
-    </a-entity>
-  </a-scene>
-
-  <section id="device-detail-overlay" class="device-detail-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="device-detail-title">
-    <article class="device-detail-card">
-      <header class="device-detail-header">
-        <div class="device-detail-heading">
-          <span class="device-detail-eyebrow">SMUPLOC · FICHA DIGITAL</span>
-          <h2 id="device-detail-title">Dispositivo</h2>
-          <p id="device-detail-subtitle">Identificação do equipamento</p>
-        </div>
-        <button type="button" class="device-detail-close" onclick="DevicePanelModule.fechar()" aria-label="Fechar ficha">✕</button>
       </header>
-      <div class="device-detail-live"><span class="device-detail-live-dot"></span><span id="device-detail-live-status">Dados cadastrados neste dispositivo</span></div>
-      <nav id="device-detail-tabs" class="device-detail-tabs" aria-label="Páginas da ficha"></nav>
-      <main id="device-detail-content" class="device-detail-content" aria-live="polite"></main>
-      <footer class="device-detail-footer">
-        <button type="button" id="device-detail-prev" onclick="DevicePanelModule.anterior()">Anterior</button>
-        <span id="device-detail-page-count">1 / 6</span>
-        <button type="button" id="device-detail-next" onclick="DevicePanelModule.proxima()">Próxima</button>
-      </footer>
-      <p class="device-detail-disclaimer">As informações exibidas dependem do cadastro local e da integração oficial com a Nuvem SMUP. Dados indisponíveis não são estimados.</p>
-    </article>
-  </section>
 
-  <canvas id="qr-canvas" style="display:none;"></canvas>
+      <section class="view active" id="view-operacao" data-view-name="Operacao">
+        <div class="metric-grid">
+          <article class="metric-card"><span>Equipamentos</span><strong id="metric-equipments">0</strong><small>cadastros demonstrativos locais</small></article>
+          <article class="metric-card"><span>Ordens abertas</span><strong id="metric-orders">0</strong><small id="metric-priority-orders">0 com prioridade alta</small></article>
+          <article class="metric-card"><span>Ambientes</span><strong id="metric-environments">0</strong><small>cadastros demonstrativos locais</small></article>
+          <article class="metric-card"><span>Dados</span><strong>Locais</strong><small>sem API ou sincronizacao</small></article>
+        </div>
+        <div class="operation-grid">
+          <article class="panel map-panel">
+            <div class="panel-header">
+              <div><p class="eyebrow">MAPA DEMONSTRATIVO</p><h2>Hospital Demo - Térreo</h2><small class="map-disclaimer">Planta e rota ilustrativas; roteamento ainda nao ativo.</small></div>
+              <button class="secondary-button" id="open-map-button" type="button">Expandir mapa</button>
+            </div>
+            <div class="floor-map" id="floor-map" aria-label="Mapa interno demonstrativo">
+              <svg viewBox="0 0 800 460" role="img" aria-label="Planta baixa do térreo">
+                <rect class="building" x="55" y="35" width="690" height="390" rx="16"/>
+                <rect class="room" x="75" y="55" width="180" height="150" rx="8"/>
+                <rect class="room" x="275" y="55" width="250" height="150" rx="8"/>
+                <rect class="room" x="545" y="55" width="180" height="150" rx="8"/>
+                <rect class="room" x="75" y="225" width="180" height="180" rx="8"/>
+                <rect class="room" x="545" y="225" width="180" height="180" rx="8"/>
+                <rect class="corridor" x="275" y="225" width="250" height="180" rx="8"/>
+                <path class="route" d="M 365 360 L 365 300 L 525 300 L 525 130 L 630 130"/>
+                <g class="map-point" data-equipment="Freezer Farmacia 01" transform="translate(630 130)">
+                  <circle r="16"/><circle class="point-core" r="5"/>
+                </g>
+                <g class="map-point" data-equipment="Geladeira Vacinas" transform="translate(155 130)">
+                  <circle r="16"/><circle class="point-core" r="5"/>
+                </g>
+                <g class="map-point" data-equipment="Central de Monitoramento" transform="translate(365 300)">
+                  <circle r="16"/><circle class="point-core" r="5"/>
+                </g>
+                <g class="user-position" transform="translate(365 360)">
+                  <circle r="18"/><path d="M0 -10 L7 7 L0 3 L-7 7 Z"/>
+                </g>
+              </svg>
+              <div class="map-legend"><span><i class="legend-you"></i>Você</span><span><i class="legend-route"></i>Destino</span></div>
+            </div>
+          </article>
 
-  <!-- Scripts Modulares -->
-  <script defer src="js/dependency-loader.js"></script>
-  <script defer src="js/api-client.js"></script>
-  <script defer src="js/auth-ui.js"></script>
-  <script defer src="js/spatial-model.js"></script>
-  <script defer src="js/state.js"></script>
-  <script defer src="js/environments.js"></script>
-  <script defer src="js/equipments.js"></script>
-  <script defer src="js/device-signatures.js"></script>
-  <script defer src="js/qr-scanner.js"></script>
-  <script defer src="js/device-panel.js"></script>
-  <script defer src="js/minimap.js"></script>
-  <script defer src="js/plan-analysis.js"></script>
-  <script defer src="js/scanner.js"></script>
-  <script defer src="js/indoor-positioning.js"></script>
-  <script defer src="js/indoor-tracker.js"></script>
-  <script defer src="js/spatial-anchors.js"></script>
-  <script defer src="js/indoor-routing.js"></script>
-  <script defer src="js/indoor-graph.js"></script>
-  <script defer src="js/spatial-editor.js"></script>
-  <script defer src="js/ar-capabilities.js"></script>
-  <script defer src="js/camera-access.js"></script>
-  <script defer src="js/external-map.js"></script>
-  <script defer src="js/mapear.js"></script>
-  <script defer src="js/ui-shell.js"></script>
-  <script defer src="js/app.js"></script>
-  <script defer src="js/user-guide.js"></script>
-  <script defer src="js/interface-refresh.js"></script>
-  <script defer src="js/gta-navigation.js"></script>
-  <script defer src="js/offline-core.js"></script>
-  <script defer src="js/offline-ops.js"></script>
-  <script defer src="js/pwa.js"></script>
-  <script defer src="js/tutorial-testes-guiados.js"></script>
+          <aside class="panel activity-panel">
+            <div class="panel-header"><div><p class="eyebrow">ATIVIDADE LOCAL</p><h2>Historico demonstrativo</h2></div></div>
+            <div class="activity-list" id="activity-list" aria-live="polite"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-equipamentos" data-view-name="Equipamentos">
+        <div class="toolbar">
+          <label class="search-box"><span>Buscar</span><input id="equipment-search" type="search" placeholder="Nome, tipo ou setor"></label>
+          <button class="secondary-button" id="equipment-export-button" type="button">Backup</button>
+          <label class="secondary-button import-backup-button">Restaurar backup<input id="equipment-import-input" type="file" accept="application/json,.json" hidden></label>
+          <button class="secondary-button" id="restore-demo-button" type="button">Restaurar exemplos</button>
+          <button class="primary-button" id="add-equipment-button" type="button">+ Novo equipamento</button>
+        </div>
+        <div class="equipment-grid" id="equipment-grid"></div>
+      </section>
+
+      <section class="view" id="view-ambientes" data-view-name="Ambientes">
+        <div class="toolbar">
+          <label class="search-box"><span>Buscar ambiente</span><input id="environment-search" type="search" placeholder="Nome, predio, andar ou setor"></label>
+          <button class="primary-button" id="add-environment-button" type="button">+ Novo ambiente</button>
+        </div>
+        <div class="environment-grid" id="environment-grid"></div>
+      </section>
+
+      <section class="view" id="view-tarefas" data-view-name="Ordens">
+        <div class="toolbar">
+          <div class="segmented-control" aria-label="Filtro de ordens">
+            <button class="active" type="button" data-filter="all">Todas</button>
+            <button type="button" data-filter="open">Abertas</button>
+            <button type="button" data-filter="done">Concluidas</button>
+          </div>
+        </div>
+        <form class="task-form" id="offline-task-form">
+          <label>Titulo<input id="task-title" name="title" required placeholder="Ex.: Verificar sensor de temperatura"></label>
+          <label>Local<input id="task-location" name="location" required placeholder="Ex.: Sala de vacinas"></label>
+          <label>Ambiente<select id="task-environment" name="environmentId" required></select></label>
+          <label>Equipamento<select id="task-equipment" name="equipmentId"><option value="">Sem equipamento vinculado</option></select></label>
+          <label>Prioridade<select id="task-priority" name="priority"><option value="Baixa">Baixa</option><option value="Media" selected>Media</option><option value="Alta">Alta</option></select></label>
+          <label>Responsavel<input id="task-assignee" name="assignee" placeholder="Ex.: Tecnico demonstrativo"></label>
+          <label>Prazo<input id="task-due-date" name="dueDate" type="date"></label>
+          <button class="primary-button" type="submit">Criar ordem local</button>
+        </form>
+        <div class="task-list" id="offline-task-list"></div>
+      </section>
+
+      <section class="view" id="view-mapa" data-view-name="Mapa indoor">
+        <div class="map-workspace">
+          <div class="map-controls">
+            <label>Pavimento<select id="floor-select"><option>Terreo</option><option>1o andar</option><option>2o andar</option></select></label>
+            <button class="secondary-button" id="offline-checkin-button" type="button">Check-in</button>
+            <button class="secondary-button" id="offline-checkout-button" type="button">Check-out</button>
+            <button class="secondary-button" id="offline-report-button" type="button">Exportar</button>
+            <button class="secondary-button" id="offline-sync-button" type="button">API desativada</button>
+          </div>
+          <div class="floor-map large" id="large-floor-map"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Navegacao mobile">
+    <button class="active" data-view="operacao" type="button"><span>01</span><small>Operacao</small></button>
+    <button data-view="equipamentos" type="button"><span>02</span><small>Equipamentos</small></button>
+    <button data-view="ambientes" type="button"><span>03</span><small>Ambientes</small></button>
+    <button data-view="tarefas" type="button"><span>04</span><small>Ordens</small></button>
+    <button data-view="mapa" type="button"><span>05</span><small>Mapa</small></button>
+  </nav>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="equipment-drawer" id="equipment-drawer" aria-modal="true" role="dialog" aria-labelledby="drawer-title" hidden>
+    <button class="drawer-close" id="drawer-close" type="button" aria-label="Fechar">Fechar</button>
+    <p class="eyebrow" id="drawer-eyebrow">CADASTRO LOCAL</p>
+    <h2 id="drawer-title">Equipamento</h2>
+    <div id="drawer-content"></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/pwa.js"></script>
+  <script src="js/reboot-app.js"></script>
 </body>
 </html>

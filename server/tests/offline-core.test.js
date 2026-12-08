@@ -63,15 +63,14 @@ test('converte snapshot remoto em tarefa sincronizada', () => {
   assert.equal(item.title, 'Revisar freezer');
 });
 
-test('fotos da criação de tarefa e de tarefa existente usam campos independentes', async () => {
+test('reboot fornece ordens locais mas nao anuncia evidencias ou sincronizacao ativa', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
   const ops = await readFile(new URL('../../js/offline-ops.js', import.meta.url), 'utf8');
-  assert.ok(html.includes('id="offline-new-task-evidence"'));
-  assert.ok(html.includes('id="offline-evidence-input"'));
-  assert.ok(html.includes('id="offline-evidence-attach-button"'));
+  assert.ok(html.includes('id="offline-task-form"'));
+  assert.ok(html.includes('id="offline-task-list"'));
+  assert.doesNotMatch(html, /offline-evidence-input|offline-sync-button[^>]*>Sincronizar/);
+  assert.doesNotMatch(html, /js\/offline-ops\.js/);
   assert.match(ops, /offline-new-task-evidence/);
-  assert.match(ops, /offline-evidence-attach-button/);
-  assert.doesNotMatch(ops, /offline-evidence-input.*addEventListener\("change"/);
 });
 
 test('sessão API valida issuer, audience e algoritmo do JWT', async () => {

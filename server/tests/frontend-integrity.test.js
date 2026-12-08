@@ -23,13 +23,12 @@ test('todos os módulos JavaScript do navegador mantêm sintaxe válida', async 
   }
 });
 
-test('HTML carrega assinaturas QR antes do leitor e mantém a ficha digital', async () => {
+test('reboot carrega os novos modulos locais e nao ativa QR legado', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
-  assert.ok(html.indexOf('js/device-signatures.js') >= 0);
-  assert.ok(html.indexOf('js/device-signatures.js') < html.indexOf('js/qr-scanner.js'));
-  for (const id of ['device-detail-overlay', 'device-detail-tabs', 'device-detail-content', 'device-detail-page-count']) {
-    assert.ok(html.includes('id="' + id + '"') || html.includes("id='" + id + "'"), 'ID ausente: ' + id);
-  }
+  assert.ok(html.includes('css/reboot.css'));
+  assert.ok(html.includes('js/reboot-app.js'));
+  assert.ok(html.includes('equipment-grid'));
+  assert.doesNotMatch(html, /js\/qr-scanner\.js|js\/device-signatures\.js/);
 });
 
 
