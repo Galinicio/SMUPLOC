@@ -47,7 +47,7 @@
 - Isso não representa a decisão final de autenticação do produto.
 - O cliente `js/api-client.js` ainda contém chamadas legadas de e-mail/senha.
 - A interface da `main` consultada ainda exibe login e configuração inicial de administrador.
-- O PR #33 (`feat/smup-telegram-auth-adapter`) está aberto e não mesclado nesta auditoria. Ele prepara a adaptação Telegram/SMUP, mas declara expressamente que a integração real ainda não existe e não deve ser tratada como autenticação pronta para produção.
+- O PR #33 (`feat/smup-telegram-auth-adapter`) está aberto e não mesclado nesta auditoria. Ele prepara uma adaptação baseada em Telegram, mas o canal oficial de entrada (aplicativo da SMUP ou bot) ainda não foi definido; a integração real não existe e não deve ser tratada como autenticação pronta para produção.
 - Antes de qualquer deploy de autenticação, confirmar o contrato oficial de integração com a equipe SMUP, mover sessão para cookie seguro gerenciado pelo backend, validar código temporário contra SMUP e revisar autorização/isolamento por organização.
 
 ## Dependências externas atualmente carregadas no HTML
@@ -157,7 +157,7 @@ A branch adiciona a primeira versão de operação offline-first:
 - Endpoints `/api/offline/records` e `/api/offline/sync` com autenticação JWT, papel, isolamento por organização, idempotência, versionamento otimista, bloqueio de concorrência e auditoria.
 - Feature gate exige simultaneamente `ENABLE_OFFLINE_SYNC=true` e `SMUPLOC_SYNC_AUTH_APPROVED=true`; por padrão, a sincronização remota fica desabilitada. O frontend também exige `SMUPLOC_CONFIG.offlineSyncEnabled=true`.
 
-**Limites:** fotos/evidências binárias permanecem locais e não são enviadas ao servidor nesta entrega. O Service Worker não armazena respostas de API. O navegador não garante sincronização em segundo plano; o envio é manual quando a rede volta. O logout bloqueia o contexto local da aplicação mas preserva trabalho pendente; IndexedDB não é criptografado em repouso. A sincronização só deve ser habilitada depois da integração/revisão da autenticação oficial SMUP/Telegram; a autenticação JWT de e-mail/senha antiga da API própria não equivale ao provedor oficial.
+**Limites:** fotos/evidências binárias permanecem locais e não são enviadas ao servidor nesta entrega. O Service Worker não armazena respostas de API. O navegador não garante sincronização em segundo plano; o envio é manual quando a rede volta. O logout bloqueia o contexto local da aplicação mas preserva trabalho pendente; IndexedDB não é criptografado em repouso. A sincronização só deve ser habilitada depois da integração/revisão da autenticação oficial da SMUP; a autenticação JWT de e-mail/senha antiga da API própria não equivale ao provedor oficial.
 
 Guia: `docs/SMUPLOC/08_GUIA_OPERACAO_OFFLINE.md`.
 

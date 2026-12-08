@@ -5,7 +5,7 @@
 ## Fluxo pretendido
 
 1. Uma PR é aberta ou atualizada.
-2. O GitHub executa `.github/workflows/ci.yml`: `npm install` e `npm run check`.
+2. O GitHub executa `.github/workflows/ci.yml`: `npm install` e `npm run check`, que valida o frontend sem iniciar a API nem exigir banco de dados.
 3. Quando a CI de uma PR termina com sucesso, `.github/workflows/auto-merge.yml` avalia se ela pode ser mesclada automaticamente.
 4. Uma PR elegível é integrada via squash na `main`.
 5. O push na `main` dispara novamente a CI.
@@ -31,6 +31,13 @@ Exigem revisão manual:
 **Importante:** para mudanças rotineiras elegíveis, o workflow faz o merge sem uma aprovação humana adicional. Caso se prefira revisar todas as PRs antes do merge, a regra deve ser alterada para exigir uma etiqueta explícita `auto-merge` em vez de liberar por padrão as mudanças elegíveis.
 
 O workflow usa `workflow_run`, não faz checkout nem executa código da PR com permissões elevadas, e confere o SHA e os checks antes de mesclar.
+
+### Validação do frontend e backend separado
+
+- `npm run dev` ou `npm start` serve a demonstração local em `http://127.0.0.1:4173`, sem iniciar a API nem precisar de PostgreSQL.
+- `npm run check` e `npm run check:frontend` executam os testes do frontend; esse é o escopo do CI.
+- `npm run backend:start` inicia a API antiga explicitamente. `npm run check:backend` valida apenas a sintaxe do servidor e o schema; esses comandos não fazem parte do fluxo de validação do frontend.
+- `npm test` continua disponível para executar a suíte completa, inclusive os testes do schema.
 
 ### Validação ponta a ponta do auto-merge
 
@@ -95,5 +102,5 @@ A integração atual não conseguiu consultar o endpoint de branch protection; p
 
 - Testes físicos no Redmi 15C: câmera, QR, toque, instalação PWA e modo avião.
 - Revisão de mudanças críticas de autenticação, backend, segurança e infraestrutura.
-- Integração Telegram/SMUP e sincronização multiusuário, dependentes de contrato, autorização e credenciais oficiais.
+- Integração da autenticação oficial SMUP (canal ainda a definir) e sincronização multiusuário, dependentes de contrato, autorização e credenciais oficiais.
 - Aceite operacional do piloto. CI verde e deploy `live` não comprovam sozinho o uso em campo.

@@ -40,7 +40,7 @@ A sincronização remota permanece desativada por padrão. Para liberar, são ne
 
 E a configuração do frontend `SMUPLOC_CONFIG.offlineSyncEnabled=true`, além de API HTTPS e sessão autorizada de administrador/técnico.
 
-**Não habilite essas flags antes de integrar e revisar o provedor oficial de identidade da SMUP.** Os endpoints verificam JWT, papel e organização no servidor, mas a autenticação atual do repositório ainda é a implementação própria antiga; estas rotas não substituem nem simulam a autenticação oficial via Telegram/SMUP. O PR de autenticação institucional precisa ser integrado e validado primeiro.
+**Não habilite essas flags antes de integrar e revisar o provedor oficial de identidade da SMUP.** Os endpoints verificam JWT, papel e organização no servidor, mas a autenticação atual do repositório ainda é a implementação própria antiga; estas rotas não substituem nem simulam a autenticação institucional oficial. O canal de entrada (aplicativo da SMUP ou bot oficial no Telegram) ainda não foi definido. A autenticação institucional precisa ser integrada e validada primeiro.
 
 Os endpoints só sincronizam tarefas e eventos de campo. Fotos e arquivos binários ficam locais nesta entrega; não são enviados para a API. O cache do Service Worker nunca armazena respostas de `/api/`, tokens ou dados autenticados.
 
@@ -63,4 +63,4 @@ Depois de uma autenticação online confirmada pela API, o aplicativo mantém no
 - Quando a rede voltar, o aplicativo valida o token original novamente. Uma resposta 401 (expirado ou revogado) encerra a sessão e não mantém o fallback offline.
 - A persistência do armazenamento de sessão entre encerramentos do aplicativo depende do navegador e não é garantida em todos os perfis/modos privados.
 
-A sessão offline não autentica novamente a pessoa e não substitui o provedor oficial Telegram/SMUP. O prazo nunca ultrapassa a expiração já emitida pelo servidor.
+A sessão offline não autentica novamente a pessoa e não substitui o provedor oficial de identidade da SMUP. O prazo nunca ultrapassa a expiração já emitida pelo servidor.
