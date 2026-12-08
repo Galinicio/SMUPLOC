@@ -2,13 +2,17 @@
   "name": "smuploc",
   "version": "0.2.0",
   "private": true,
-  "description": "SMUPLOC API and static indoor asset navigation application",
+  "description": "SMUPLOC frontend-first indoor asset navigation application",
   "type": "module",
   "scripts": {
     "dev": "node server/local-static.js",
-    "start": "node server/index.js",
+    "start": "node server/local-static.js",
+    "backend:start": "node server/index.js",
     "test": "node --test",
-    "check": "node --check server/index.js && npm test"
+    "test:frontend": "node --test server/tests/auth-ui.test.js server/tests/api-client.test.js server/tests/device-signatures.test.js server/tests/frontend-integrity.test.js server/tests/indoor-graph.test.js server/tests/indoor-positioning.test.js server/tests/indoor-routing.test.js server/tests/mobile-css.test.js server/tests/offline-core.test.js server/tests/offline-session.test.js server/tests/offline-sync.test.js server/tests/pwa-offline.test.js server/tests/spatial-model.test.js server/tests/test-walkthrough.test.js",
+    "check:frontend": "npm run test:frontend",
+    "check:backend": "node --check server/index.js && node --test server/tests/api-schema.test.js",
+    "check": "npm run check:frontend"
   },
   "engines": {
     "node": ">=20"

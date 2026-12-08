@@ -57,7 +57,8 @@ O **SMUPLOC — Gestão Inteligente de Ativos e Ambientes** é pensado para ajud
 
 ### Acesso e origem dos dados
 
-- **Usuários reais:** o acesso deverá ocorrer exclusivamente pelo fluxo oficial do bot do Telegram da SMUP. Identidade, cargo, organização, hierarquia e permissões vêm da SMUP; o SMUPLOC não deve oferecer cadastro público nem login independente.
+- **Usuários reais:** devem usar no SMUPLOC a mesma identidade/conta e autenticação institucional que usam no SMUP. O canal de entrada (aplicativo da SMUP ou bot oficial no Telegram) ainda não foi definido. Identidade, cargo, organização, hierarquia e permissões vêm da SMUP; o SMUPLOC não deve oferecer cadastro público nem login independente.
+- **Teste local:** a aplicação deve continuar testável em `localhost` sem API oficial ou credenciais da SMUP. A demonstração local não autentica usuários reais, não sincroniza dados e deve ficar indisponível fora do ambiente local.
 - **Dados geográficos:** podem vir de fontes públicas ou de informações ainda pendentes de validação. Isso não significa que o local seja cliente confirmado da SMUP.
 - **Dados de ativos e sensores:** informações reais dependem de fontes autorizadas e da integração oficial. Dados fictícios usados em demonstrações devem ser identificados.
 - **Registros de manutenção:** podem ser desenvolvidos e testados localmente no piloto; uso compartilhado por vários técnicos depende de backend, banco de dados e controle de acesso no servidor.
@@ -131,8 +132,8 @@ O **SMUPLOC — Gestão Inteligente de Ativos e Ambientes** é pensado para ajud
 ### Decisões aprovadas e regras de escopo
 
 - [x] Manter a PR #34 como base mesclada na `main`; validar em aparelhos e navegadores reais antes de considerar a experiência de campo aceita.
-- [x] Manter a PR #33 aberta/em espera. Não mesclar nem publicar como autenticação pronta enquanto não houver contrato, URLs, autorização e fluxo oficial Telegram → SMUP → SMUPLOC.
-- [x] Usuários reais devem iniciar o acesso exclusivamente pelo bot oficial do Telegram da SMUP. A SMUP é a fonte de verdade para identidade, cargo, hierarquia, organização e permissões; o SMUPLOC não permite seleção livre de perfil ou autoelevação. Acesso administrativo local, se mantido para manutenção, é separado e restrito.
+- [x] Manter a PR #33 aberta/em espera. Não mesclar nem publicar como autenticação pronta enquanto não houver contrato, URLs, autorização e fluxo oficial de autenticação SMUP → SMUPLOC.
+- [x] Usuários reais devem usar a mesma identidade/conta e autenticação institucional que usam no SMUP. O canal de entrada (aplicativo da SMUP ou bot oficial no Telegram) permanece indefinido até decisão e contrato oficial. A SMUP é a fonte de verdade para identidade, cargo, hierarquia, organização e permissões; o SMUPLOC não permite seleção livre de perfil ou autoelevação.
 - [x] Preservar a hierarquia espacial: Cliente → Unidade → Prédio → Andar → Setor → Ambiente.
 - [x] Fluxo espacial aprovado: mapa externo → clientes/unidades próximos → seleção manual quando necessário → leitura obrigatória do QR Marco Zero → mapa indoor → busca de ativos/equipamentos. O QR identifica local/âncora; não autentica o usuário nem substitui dados operacionais da API.
 - [x] Considerar a UC HYB como possível SMUPLOC Anchor quando exibir o QR identificador previsto; coordenadas e dados mutáveis devem vir do cadastro/API. Não usar senha de Wi-Fi como identificador individual nem expor segredo.
@@ -179,7 +180,7 @@ O **SMUPLOC — Gestão Inteligente de Ativos e Ambientes** é pensado para ajud
 - [ ] 5.1 Separar fontes demonstrativas, armazenamento local e futuras fontes remotas por adaptadores/contratos estáveis; padronizar IDs, modelos e versionamento.
 - [ ] 5.2 Revisar e preparar backend e banco de dados para operações compartilhadas; o código existente não equivale a serviço implantado. Definir serviços Render, variáveis, segredos, backups e ambientes.
 - [ ] 5.3 Preparar sincronização offline/online com fila, idempotência, versionamento, resolução de conflitos e recuperação após falha; manter sincronização remota desativada até infraestrutura e testes estarem prontos.
-- [ ] 5.4 Preparar adaptador de autenticação para o fluxo oficial Telegram → SMUP → SMUPLOC sem inventar protocolo; aguardar documentação, credenciais, autorização e contrato real.
+- [ ] 5.4 Preparar adaptador de autenticação para o fluxo oficial SMUP → SMUPLOC sem inventar protocolo; aguardar a definição do canal de entrada (aplicativo da SMUP ou bot oficial no Telegram), documentação, credenciais, autorização e contrato real.
 - [ ] 5.5 Implementar/testar isolamento por organização, autorização server-side, auditoria, validação, rate limiting, proteção de sessão, gestão de segredos e política de retenção de evidências.
 
 #### Fase 6 — Aceite, testes de campo e apresentação (5 entregas)
@@ -192,7 +193,7 @@ O **SMUPLOC — Gestão Inteligente de Ativos e Ambientes** é pensado para ajud
 ### Trilha separada — itens que só podem ser concluídos com API/contrato oficial
 
 Esta trilha não bloqueia o desenvolvimento das seis fases acima, mas bloqueia a ativação de funcionalidades reais integradas:
-- [!] Autenticação de usuários reais pelo bot oficial do Telegram, incluindo troca/verificação do código, validação de origem, expiração, replay, issuer/audience/redirect e emissão de sessão segura pelo backend.
+- [!] Autenticação de usuários reais com a mesma identidade/conta institucional do SMUP; o canal (aplicativo da SMUP ou bot oficial no Telegram) e o mecanismo técnico ainda precisam ser definidos. O backend deverá validar a resposta oficial e emitir sessão segura.
 - [!] Obtenção de identidade, cargo, hierarquia, organização e permissões reais a partir da SMUP; mapear permissões com a equipe responsável.
 - [!] Leitura de cadastro e telemetria reais (clientes, unidades, prédios, ativos, sensores, centrais, leituras, alarmes e histórico) conforme endpoints autorizados.
 - [!] Sincronização compartilhada de ordens, checklists, ocorrências e evidências, se a SMUP aprovar esses fluxos e disponibilizar contrato/API. Até lá, os registros do piloto são locais ou demonstrativos.
@@ -214,9 +215,9 @@ Objetivo: garantir que o fluxo atual seja confiável antes de ampliar as funcion
 
 ### Autenticação e primeiro acesso — decisão vigente
 
-- [x] Decisão vigente: usuários reais entram exclusivamente pelo bot oficial do Telegram da SMUP; não haverá login independente por e-mail/senha, cadastro público, bootstrap de administrador por e-mail ou seletor de perfil para usuários da operação.
+- [x] Decisão vigente: usuários reais usam a mesma identidade/conta institucional que usam no SMUP. O canal de entrada (aplicativo da SMUP ou bot oficial no Telegram) ainda não foi definido. Não haverá login independente por e-mail/senha, cadastro público ou seletor de perfil para usuários da operação.
 - [x] A SMUP é a fonte de verdade para identidade, cargo, hierarquia, organização e permissões. O SMUPLOC valida e aplica as permissões recebidas; não cria privilégios operacionais nem permite autoelevação.
-- [!] O fluxo real depende de documentação, autorização, URLs, credenciais e contrato oficial Telegram → SMUP → SMUPLOC.
+- [!] O fluxo real depende da definição do canal de entrada e de documentação, autorização, URLs, credenciais e contrato oficial de autenticação SMUP → SMUPLOC.
 - [ ] Implementar a validação server-side do código/credencial temporária conforme o contrato oficial, incluindo state, issuer, audience, redirect, expiração e prevenção de replay; emitir sessão própria segura.
 - [ ] Aplicar autorização server-side em cada operação e testar isolamento entre organizações.
 - [ ] Se houver conta administrativa local para manutenção técnica do SMUPLOC, mantê-la separada dos usuários reais, restrita, auditada e protegida por MFA. Ela nunca será rota alternativa para técnicos ou clientes.
@@ -224,11 +225,11 @@ Objetivo: garantir que o fluxo atual seja confiável antes de ampliar as funcion
 
 ### Autenticação SMUP e acesso administrativo do SMUPLOC
 
-- [x] Decisão de produto: usuários reais entram exclusivamente pelo bot oficial do Telegram da SMUP; não haverá login independente por e-mail/senha, cadastro público ou seletor de perfil.
+- [x] Decisão de produto: usuários reais usam a mesma identidade/conta institucional do SMUP; o canal de entrada (aplicativo da SMUP ou bot oficial no Telegram) permanece a definir. Não haverá login independente por e-mail/senha, cadastro público ou seletor de perfil.
 - [x] A SMUP é a fonte de verdade para identidade, cargo, hierarquia, organização e permissões. O SMUPLOC consome e aplica essas informações; não permite autoelevação nem escolha manual de privilégios.
-- [x] O bot/fluxo oficial da SMUP realiza a validação de identidade e o mecanismo de token/código definido pela empresa; o SMUPLOC não substitui nem simula essa autenticação.
+- [x] A SMUP realiza a validação de identidade pelo canal e mecanismo oficiais que definir; o SMUPLOC não substitui nem simula essa autenticação.
 - [~] PR #33 prepara parte da arquitetura e interface do fluxo, mas permanece aberta/em espera e não está aprovada para merge/publicação como autenticação funcional.
-- [!] Obter documentação, URLs, credenciais, autorização e contrato técnico oficial do fluxo Telegram → SMUP → SMUPLOC.
+- [!] Definir o canal de entrada e obter documentação, URLs, credenciais, autorização e contrato técnico oficial do fluxo de autenticação SMUP → SMUPLOC.
 - [ ] Implementar no backend a validação do código temporário diretamente com a SMUP, incluindo state, issuer, audience, redirect, expiração e prevenção de replay; emitir sessão própria segura.
 - [ ] Aplicar autorização server-side em cada operação, com organização e permissões retornadas/confirmadas pela SMUP.
 - [ ] Migrar sessão para cookie HttpOnly, Secure e SameSite, com proteção CSRF; não manter token de produção em sessionStorage.

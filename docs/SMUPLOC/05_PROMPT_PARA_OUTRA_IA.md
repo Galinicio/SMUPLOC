@@ -17,7 +17,7 @@ Antes de programar, leia integralmente:
 ## Regras inegociáveis
 
 - Não invente contrato, endpoint, URL ou payload da SMUP.
-- Usuários reais só entram pelo fluxo oficial do Telegram da SMUP. A SMUP é a fonte de identidade, cargo, organização e permissões.
+- Usuários reais devem usar a mesma identidade/conta e autenticação institucional do SMUP. O canal de entrada (aplicativo da SMUP ou bot oficial no Telegram) ainda não foi definido. A SMUP é a fonte de identidade, cargo, organização e permissões.
 - Não crie login local, cadastro de usuários, seleção de perfil ou privilégio local.
 - Não altere autenticação ou segurança fora do escopo explicitamente atribuído.
 - Não envie comandos nem configurações para sensores ou centrais. O SMUPLOC é somente leitura em relação ao hardware.

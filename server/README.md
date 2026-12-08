@@ -4,6 +4,8 @@ Esta API é um backend próprio do SMUPLOC. Ela **não integra a API oficial da 
 
 ## Estado da implementação
 
+- O fluxo principal do projeto é estruturar e validar o frontend com dados locais/demonstrativos, sem depender desta API ou de PostgreSQL.
+- O CI executa somente a validação do frontend (`npm run check:frontend`). Mudanças neste backend não bloqueiam esse fluxo.
 - API Node.js/Express com PostgreSQL.
 - Isolamento de dados por organização.
 - O backend ainda mantém login próprio legado para testes isolados; não é a autenticação oficial da SMUP e não é usado pelo frontend.
@@ -45,7 +47,7 @@ A demonstração não autentica usuários reais e salva dados apenas no navegado
 
 ### Testar a API própria
 
-Para testar os endpoints do backend, instale PostgreSQL, crie um banco local e configure `DATABASE_URL`, `JWT_SECRET` e as demais variáveis necessárias acima. Depois execute `npm start` e consulte `GET /api/health`. Isso testa a API própria, não a integração oficial da SMUP.
+Para testar os endpoints do backend legado, instale PostgreSQL, crie um banco local e configure `DATABASE_URL`, `JWT_SECRET` e as demais variáveis necessárias acima. Depois execute `npm run backend:start` e consulte `GET /api/health`. Isso testa a API própria, não a integração oficial da SMUP.
 
 ## Rotas iniciais
 

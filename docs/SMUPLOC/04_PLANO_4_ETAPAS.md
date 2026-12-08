@@ -155,7 +155,7 @@ A branch adiciona a primeira versão de operação offline-first:
 - sincronização API preparada para tarefas e eventos, com chave idempotente por operação, versionamento otimista, isolamento por organização, log de auditoria e resolução explícita de conflitos;
 - feature gate duplo no servidor (`ENABLE_OFFLINE_SYNC` e `SMUPLOC_SYNC_AUTH_APPROVED`), ambas desabilitadas por padrão.
 
-**Limites e segurança:** fotos permanecem no IndexedDB local e não são enviadas à API nesta entrega. O relatório JSON inclui metadados, não os binários. O logout bloqueia a sessão de acesso às operações, mas preserva o trabalho não sincronizado; IndexedDB não é criptografado em repouso. A sincronização remota só deve ser habilitada depois da integração e revisão da autenticação institucional oficial; o JWT próprio legado do repositório não deve ser tratado como provedor oficial SMUP. O Service Worker não garante sincronização em segundo plano; a ação é manual e depende de rede.
+**Limites e segurança:** fotos permanecem no IndexedDB local e não são enviadas à API nesta entrega. O relatório JSON inclui metadados, não os binários. O logout bloqueia a sessão de acesso às operações, mas preserva o trabalho não sincronizado; IndexedDB não é criptografado em repouso. A sincronização remota só deve ser habilitada depois da integração e revisão da autenticação institucional oficial da SMUP; o JWT próprio legado do repositório não deve ser tratado como provedor oficial. O Service Worker não garante sincronização em segundo plano; a ação é manual e depende de rede.
 
 Guia operacional: `docs/SMUPLOC/08_GUIA_OPERACAO_OFFLINE.md`.
 

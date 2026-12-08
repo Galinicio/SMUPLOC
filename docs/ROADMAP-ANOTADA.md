@@ -156,10 +156,10 @@ Esta é minha ordem sugerida de trabalho. Ela complementa as seis fases e as 31 
 - [ ] Implementar autorização server-side e isolamento por organização.
 - [ ] Preparar sincronização offline/online com idempotência e resolução de conflitos.
 - [ ] Aguardar contrato, credenciais e autorização da API oficial da SMUP.
-- [ ] Integrar o fluxo real Telegram → SMUP → SMUPLOC.
+- [ ] Integrar o fluxo oficial de autenticação SMUP → SMUPLOC; o canal (aplicativo da SMUP ou bot oficial no Telegram) ainda precisa ser definido.
 - [ ] Só então habilitar autenticação e dados operacionais reais.
 
-**[DECISÃO APROVADA]** Usuários reais devem entrar exclusivamente pelo bot oficial do Telegram da SMUP. A SMUP é a fonte da verdade para identidade, cargo, hierarquia, organização e permissões. A PR #33 continua em espera.
+**[DECISÃO APROVADA]** Usuários reais devem usar a mesma identidade/conta e autenticação institucional que usam no SMUP. O canal de entrada (aplicativo da SMUP ou bot oficial no Telegram) ainda não foi definido. A SMUP é a fonte da verdade para identidade, cargo, hierarquia, organização e permissões. A PR #33 continua em espera até haver decisão e contrato oficial.
 
 **[IMPORTANTE]** O Render atual é um Static Site. Publicar o site não cria backend, banco nem sincronização multiusuário.
 
