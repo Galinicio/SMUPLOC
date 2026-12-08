@@ -68,12 +68,17 @@ const AuthUI = {
     localDemo?.addEventListener('click', () => this.entrarLocal());
     document.getElementById('auth-logout')?.addEventListener('click', () => this.sair());
     this.mensagem('');
+    if (!api) {
+      this.entrarLocal();
+      return;
+    }
+
     gate.hidden = false;
     document.body.classList.add('auth-locked');
-    if (api) window.addEventListener("online", () => {
+    window.addEventListener("online", () => {
       if (this.offlineOnly && this.tokenPresente()) this.restaurarSessao(api);
     });
-    if (api && this.tokenPresente()) this.restaurarSessao(api);
+    if (this.tokenPresente()) this.restaurarSessao(api);
   },
   tokenPresente() { try { return !!sessionStorage.getItem('smuploc_api_token'); } catch (_) { return false; } },
   async restaurarSessao(api) {
@@ -124,13 +129,17 @@ const AuthUI = {
     document.getElementById('auth-gate').hidden = true;
     document.body.classList.remove('auth-locked');
     // A câmera só é solicitada depois que o usuário entra no SMUPLOC.
-    if (typeof CameraAccessModule !== 'undefined') CameraAccessModule.mostrar();
+    if (!local && typeof CameraAccessModule !== 'undefined') CameraAccessModule.mostrar();
     document.getElementById('auth-session-label').textContent = local
       ? 'Modo demonstração'
       : (this.offlineOnly ? 'Sessão offline limitada · ' : '') + (usuario.name || usuario.username || usuario.email || 'Usuário');
     // A sessão local de demonstração não precisa de uma barra flutuante com botão Sair.
     // O controle de saída continua disponível para sessões autenticadas reais.
     document.getElementById('auth-session-actions').hidden = !!local;
+    const accessStatus = document.getElementById('perfil-acoes');
+    if (accessStatus) accessStatus.textContent = local
+      ? 'Demonstração local · dados salvos neste dispositivo'
+      : 'Acesso controlado pela conta autenticada';
     const selector = document.getElementById('perfil-select');
     if (selector) selector.disabled = true;
   },

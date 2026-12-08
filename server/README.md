@@ -41,7 +41,7 @@ Esse modo não inicia a API e não precisa de PostgreSQL, credenciais da SMUP ou
 
 1. Instale Node.js 20 ou superior e execute `npm install` na raiz do projeto.
 2. Execute `npm run dev`.
-3. Abra `http://127.0.0.1:4173` e selecione **Entrar na demonstração**. Enquanto a API não estiver configurada, a mesma demonstração também fica disponível no site estático público.
+3. Abra `http://127.0.0.1:4173`; sem API configurada, a aplicação inicia diretamente no modo de demonstração local. A mesma demonstração fica disponível no site estático público.
 
 A demonstração não autentica usuários reais e salva dados apenas no navegador/dispositivo. Não use informações reais ou confidenciais. Ela não testa API, login institucional nem sincronização entre dispositivos. O frontend não possui login avulso: a autenticação real será iniciada pelo aplicativo SMUP ou bot oficial, conforme o contrato futuro.
 

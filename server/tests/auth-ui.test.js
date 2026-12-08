@@ -6,7 +6,8 @@ import vm from 'node:vm';
 const source = fs.readFileSync(new URL('../../js/auth-ui.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 
-test('frontend não oferece login avulso e aguarda o fluxo oficial da SMUP', () => {
+test('frontend não oferece login avulso e mantém o fluxo oficial como caminho autenticado', () => {
+  assert.match(html, /<section id="auth-gate"[^>]*hidden>/);
   assert.doesNotMatch(html, /auth-login-form|auth-username|auth-password/);
   assert.match(html, /aplicativo SMUP ou bot oficial/);
   assert.doesNotMatch(html, /auth-first-access-form|auth-admin-email|auth-email-code|auth-show-first/);
@@ -22,6 +23,7 @@ test('demonstração sem login não oferece bootstrap administrativo', () => {
 
 function createAuthUI(apiBaseUrl = '') {
   const elements = new Map();
+  let cameraAccessPrompted = false;
   const getElement = id => {
     if (!elements.has(id)) elements.set(id, {
       hidden: false,
@@ -42,23 +44,25 @@ function createAuthUI(apiBaseUrl = '') {
       addEventListener() {},
       body: { classList: { add() {}, remove() {}, toggle() {} } }
     },
+    CameraAccessModule: { mostrar() { cameraAccessPrompted = true; } },
     sessionStorage: { getItem: () => null, removeItem() {} }
   };
   vm.runInNewContext(`${source}\nglobalThis.authUIUnderTest = AuthUI;`, sandbox);
   sandbox.authUIUnderTest.init();
-  return { authUI: sandbox.authUIUnderTest, elements };
+  return { authUI: sandbox.authUIUnderTest, elements, cameraAccessPrompted: () => cameraAccessPrompted };
 }
 
-test('sem API, demonstração entra sem login e informa que os dados são locais', () => {
-  const { authUI, elements } = createAuthUI();
+test('sem API, abre direto na demonstração local sem bloquear com gate ou câmera', () => {
+  const { authUI, elements, cameraAccessPrompted } = createAuthUI();
   assert.equal(elements.has('auth-login-form'), false);
   assert.equal(elements.get('auth-local-demo').hidden, false);
   assert.equal(elements.get('auth-demo-note').hidden, false);
   assert.equal(elements.get('auth-provider-note').hidden, true);
-
-  assert.doesNotThrow(() => authUI.entrarLocal());
+  assert.equal(elements.get('auth-gate').hidden, true);
   assert.equal(authUI.modoLocal, true);
   assert.equal(authUI.usuario.name, 'Demonstração sem login');
+  assert.equal(elements.get('perfil-acoes').textContent, 'Demonstração local · dados salvos neste dispositivo');
+  assert.equal(cameraAccessPrompted(), false);
 });
 
 test('com API configurada, aguarda a autenticação SMUP e bloqueia a demonstração', () => {
@@ -67,6 +71,8 @@ test('com API configurada, aguarda a autenticação SMUP e bloqueia a demonstra�
   assert.equal(elements.get('auth-local-demo').hidden, true);
   assert.equal(elements.get('auth-demo-note').hidden, true);
   assert.equal(elements.get('auth-provider-note').hidden, false);
+  assert.equal(elements.get('auth-gate').hidden, false);
+  assert.equal(authUI.modoLocal, false);
 
   authUI.entrarLocal();
   assert.equal(authUI.modoLocal, false);
