@@ -8,6 +8,79 @@
 > - [~] Em andamento
 > - [!] Depende de validação, API, infraestrutura ou hardware
 
+## Plano vigente de reconstrução do frontend — iniciado em 2026-12-08
+
+> Esta sequência passa a ser a referência para a nova aplicação. A interface de reboot atual é uma demonstração local: equipamentos, ambientes e ordens podem ser cadastrados e editados neste dispositivo; mapa/rota são ilustrativos; check-in/out não persistem eventos. Os registros históricos abaixo descrevem código e entregas anteriores e não significam que essas funções estejam conectadas à nova interface.
+>
+> **Escopo aprovado neste momento:** frontend primeiro, sem API; todos os dados de demonstração devem ser fictícios e identificados. QR e navegação por realidade aumentada continuam no produto planejado, mas não estão disponíveis na interface ativa.
+
+### Fase 0 — Base e contratos do frontend
+- [x] 0.1 Manter a interface responsiva com as áreas Operação, Equipamentos, Ordens e Mapa.
+- [ ] 0.2 Definir os modelos locais de unidade, edifício, pavimento, ambiente, equipamento, ordem e evento de campo.
+- [ ] 0.3 Separar regras de domínio, interface e armazenamento para permitir integração futura sem exigir API agora.
+- [x] 0.4 Identificar dados e ações demonstrativos; remover indicadores estáticos que pareçam operacionais.
+
+**Aceite:** aplicação utilizável com dados fictícios consistentes; nenhum controle aparenta concluir uma ação que não persistiu.
+
+### Fase 1 — Gestão local funcional
+- [x] 1.1 Implementar cadastro, edição, busca e remoção de equipamentos e ambientes, protegendo ambientes com registros vinculados.
+- [x] 1.2 Implementar ordens de serviço com prioridade, estado, local/ativo, responsável demonstrativo e histórico.
+- [x] 1.3 Derivar indicadores do painel dos registros locais.
+- [x] 1.4 Implementar persistência local, conjunto demonstrativo restaurável e importação/exportação de backup.
+
+**Aceite:** alterações persistem após recarregar; filtros e indicadores refletem o estado real dos dados locais; falhas e confirmações são comunicadas.
+
+**Concluído em 2026-12-08:** cadastro, edição, busca e exclusão local de ambientes e equipamentos; vínculos entre ambientes, equipamentos e ordens; edição das ordens com registro de alterações no histórico; prioridade, responsável, prazo, filtros, indicadores, persistência e backup JSON. A exclusão de ambientes com vínculos é bloqueada. Foram validados no navegador a persistência após recarga, a importação de backups v1/v2, a proteção dos vínculos e a ausência de overflow horizontal em viewport de 390 px. `npm test` passou com 84 testes e `npm run check` com 82 testes. QR, AR, check-in/out persistente e sincronização não estão ativos; mapa/rota continuam ilustrativos. Testes de campo em aparelhos permanecem pendentes.
+
+### Fase 2 — Modelo espacial e editor de mapas
+- [ ] 2.1 Modelar edifícios e pavimentos com identificadores estáveis e coordenadas isoladas por pavimento.
+- [ ] 2.2 Importar uma planta e calibrar sua escala com medida conhecida.
+- [ ] 2.3 Desenhar ambientes, corredores, portas e áreas restritas; posicionar equipamentos.
+- [ ] 2.4 Salvar, reabrir e exportar mapas sem perder vínculos ou geometria.
+
+**Aceite:** o mapa pode ser criado e editado em desktop e celular; dados de pavimentos diferentes não se misturam.
+
+### Fase 3 — Navegação indoor calculada
+- [ ] 3.1 Cadastrar pontos de passagem e conexões caminháveis verificadas.
+- [ ] 3.2 Calcular rotas pela rede cadastrada, respeitando bloqueios, áreas restritas e acessibilidade.
+- [ ] 3.3 Conectar pavimentos somente por elevadores, escadas ou rampas cadastrados.
+- [ ] 3.4 Apresentar distância e instruções; comunicar claramente quando não existir caminho.
+
+**Aceite:** testes determinísticos cobrem rotas simples, bloqueios, acessibilidade e mudanças de pavimento. Não desenhar linha direta como substituto de uma rota inexistente.
+
+### Fase 4 — QR e navegação visual em realidade aumentada
+- [ ] 4.1 Ler QR de ambiente/equipamento e validar o identificador contra o cadastro local.
+- [ ] 4.2 Cadastrar QR como âncora espacial somente quando sua posição e orientação forem conhecidas no mapa.
+- [ ] 4.3 Usar a leitura da âncora para estabelecer ou corrigir a posição inicial; manter reposicionamento manual.
+- [ ] 4.4 Prototipar sessão AR opcional que desenhe setas ou o trecho da rota sobre a imagem da câmera, alinhado ao mapa.
+- [ ] 4.5 Reancorar por QR quando necessário e retornar ao mapa 2D quando tracking, WebXR ou câmera não estiverem disponíveis.
+- [ ] 4.6 Medir alinhamento e estabilidade por aparelho/navegador; decidir com evidência se WebXR basta ou se será necessário avaliar app nativo.
+
+**Pré-requisitos:** fases 2 e 3 aprovadas; rota conhecida no mapa; QR vinculado a âncora espacial cadastrada.
+
+**Aceite:** QR desconhecido ou de outro ambiente é recusado; posição e qualidade do tracking são explicadas; o caminho visual permanece alinhado dentro de tolerância definida nos testes de campo; alternativa 2D continua utilizável. Não prometer precisão nem compatibilidade universal antes da validação.
+
+### Fase 5 — Operação offline e PWA
+- [ ] 5.1 Persistir tarefas, checklists, ocorrências, check-in/out e evidências no armazenamento local apropriado.
+- [ ] 5.2 Disponibilizar shell e dados locais necessários offline, com estados explícitos e atualização segura.
+- [ ] 5.3 Exportar relatórios e dados de demonstração; distinguir trabalho local de qualquer estado remoto.
+- [ ] 5.4 Manter sincronização desabilitada até haver API, autenticação e regras de conflito aprovadas.
+
+**Aceite:** fluxos selecionados funcionam após o primeiro carregamento sem conexão; nenhuma operação é apresentada como sincronizada sem confirmação do servidor.
+
+### Fase 6 — Qualidade e validação de campo
+- [ ] 6.1 Automatizar testes de modelos, persistência, importação/exportação, rotas e fluxos principais.
+- [ ] 6.2 Validar acessibilidade, teclado, telas pequenas e permissões solicitadas somente quando necessárias.
+- [ ] 6.3 Testar QR, PWA, navegação e AR em aparelhos/navegadores reais; registrar limitações por configuração.
+
+**Aceite:** critérios das fases liberadas passam em automação e teste manual; capacidades experimentais são rotuladas e têm fallback.
+
+### Fase posterior — API e dados reais
+- [ ] Integrar autenticação institucional, API, banco e sincronização somente após contrato e autorização oficiais.
+- [ ] Definir idempotência, versionamento, conflitos, permissões e plano de backup/restauração antes de habilitar compartilhamento.
+
+**Regra:** não criar login provisório nem tratar dados fictícios como dados reais da SMUP.
+
 
 ## Guia de leitura — o que o SMUPLOC faz
 

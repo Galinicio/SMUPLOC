@@ -1,5 +1,7 @@
 # SMUPLOC — Plano de desenvolvimento em quatro etapas
 
+> **Nota de status (2026-12-08):** este documento registra o plano e as entregas da arquitetura anterior, incluindo as quatro frentes da PR #34. O reboot substituiu a interface ativa; os módulos antigos não devem ser considerados recursos acessíveis na nova aplicação. Para a sequência vigente de reconstrução frontend-first, incluindo QR e rota desenhada em AR, consulte [`ROADMAP.md`](../../ROADMAP.md). A AR continua planejada, não implementada na nova interface.
+
 As etapas são sequenciais na definição dos contratos de dados, mas podem ser desenvolvidas por colaboradores diferentes em branches isoladas depois que as interfaces entre módulos forem aprovadas.
 
 ## Etapa 1 — Inteligência espacial e mapas

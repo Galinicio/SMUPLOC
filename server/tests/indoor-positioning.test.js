@@ -68,14 +68,13 @@ test('resumo distingue origem e deixa claro que a incerteza é heurística', () 
   assert.match(summary, /incerteza heurística/);
 });
 
-test('HTML carrega núcleo antes do tracker e oferece controles de QR/calibração', async () => {
+test('posicionamento por QR legado nao e anunciado pela interface reboot', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
   const equipment = await readFile(new URL('../../js/equipments.js', import.meta.url), 'utf8');
   const anchors = await readFile(new URL('../../js/spatial-anchors.js', import.meta.url), 'utf8');
   const tracker = await readFile(new URL('../../js/indoor-tracker.js', import.meta.url), 'utf8');
-  assert.ok(html.indexOf('js/indoor-positioning.js') < html.indexOf('js/indoor-tracker.js'));
-  assert.ok(html.includes('id="spatial-anchor-qr"')); assert.ok(html.includes('id="indoor-position-quality"'));
-  assert.ok(html.includes('IndoorTracker.calibrarPassoComDistancia()'));
+  assert.doesNotMatch(html, /js\/indoor-positioning\.js|js\/indoor-tracker\.js|js\/qr-scanner\.js/);
+  assert.match(html, /Planta e rota ilustrativas/);
   assert.match(equipment, /Gerar QR da referência/); assert.match(anchors, /smuploc-spatial-anchor/);
   assert.match(anchors, /environmentId/); assert.match(tracker, /IndoorPositioning\.aplicarPasso/);
 });

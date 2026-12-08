@@ -1,5 +1,7 @@
 # SMUPLOC — Estado atual auditado
 
+> **Atualização de status — 2026-12-08:** o inventário abaixo descreve a implementação anterior à reconstrução e não representa a interface ativa. O reboot frontend-first substituiu a página inicial: cadastro/edição local de equipamentos, ordens, indicadores e backup funcionam com dados fictícios; mapa, rotas, QR, AR, check-in/out e sincronização não estão conectados ou permanecem demonstrativos. Consulte o [roadmap vigente](../../ROADMAP.md) para o estado e a sequência de reconstrução.
+
 > Auditoria documental inicial da branch `main`. Não equivale a teste visual em celular nem a uma validação de produção.
 
 ## O que já existe no frontend

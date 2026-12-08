@@ -223,14 +223,12 @@ test('pontos, conexões e bloqueios mantêm identificadores e estados normalizad
   assert.equal(normalized.edges[0].cost, 3);
 });
 
-test('interface e integração carregam o grafo antes do controlador de eventos e exportam a rede', async () => {
+test('rede indoor legada permanece fora da interface reboot enquanto o modulo e testavel', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
   const state = await readFile(new URL('../../js/state.js', import.meta.url), 'utf8');
   const environments = await readFile(new URL('../../js/environments.js', import.meta.url), 'utf8');
-  assert.ok(html.indexOf('js/indoor-graph.js') < html.indexOf('js/app.js'));
-  for (const id of ['indoor-node-name', 'indoor-node-list', 'indoor-edge-from', 'indoor-edge-to', 'indoor-route-destination', 'indoor-route-steps', 'indoor-visit-target-list', 'indoor-visit-order']) {
-    assert.ok(html.includes('id="' + id + '"'), 'ID ausente: ' + id);
-  }
+  assert.doesNotMatch(html, /js\/indoor-graph\.js|js\/app\.js/);
+  assert.match(html, /roteamento ainda nao ativo/);
   assert.match(state, /navegacao:\s*['"]smuploc_indoor_graphs_v1['"]/);
   assert.match(state, /importBuildingGraph/);
   assert.match(environments, /navegacaoEdificio/);

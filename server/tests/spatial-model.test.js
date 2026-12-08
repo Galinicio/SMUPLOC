@@ -135,13 +135,10 @@ test('calibração de dois pontos é persistida como metadado explícito', () =>
   assert.equal(model.registerCalibration(env, 101), false);
 });
 
-test('índice carrega o modelo antes do estado e o editor antes do controlador de eventos', async () => {
+test('modelo espacial legado continua fora da interface ativa do reboot', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
-  assert.ok(html.indexOf('js/spatial-model.js') < html.indexOf('js/state.js'));
-  assert.ok(html.indexOf('js/spatial-editor.js') < html.indexOf('js/app.js'));
-  for (const id of ['spatial-model-summary', 'spatial-space-type', 'spatial-space-name', 'spatial-space-list']) {
-    assert.ok(html.includes('id="' + id + '"'), 'ID ausente: ' + id);
-  }
+  assert.doesNotMatch(html, /js\/spatial-model\.js|js\/spatial-editor\.js/);
+  assert.match(html, /id="view-mapa"/);
 });
 
 test('marcadores de portas e conectores verticais são desenhados no minimapa', async () => {
