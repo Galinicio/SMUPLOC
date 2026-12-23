@@ -40,7 +40,7 @@ test('mapa compartilhado possui leitura e gravação autenticadas, isoladas por 
   assert.match(source, /WHERE organization_id=\$1 AND environment_id=\$2/);
   assert.match(source, /image_data/);
   assert.match(source, /2 \* 1024 \* 1024/);
-  assert.ok(source.includes('image\/(?:png|jpeg|webp)'));
+  assert.ok(source.includes(String.raw`image\/(?:png|jpeg|webp)`));
   assert.match(source, /position\.positioned, req\.user\.organizationId/);
   assert.doesNotMatch(source.slice(source.indexOf("app.get('/api/environments/:environmentId/map'"), source.indexOf("app.get('/api/environments/:environmentId/assets'")), /smupApi\.(?:create|update|delete|send)/);
 });
