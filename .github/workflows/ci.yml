@@ -1,4 +1,5 @@
 name: SMUPLOC CI
+# Keep stacked feature pull requests covered by the same validation workflow.
 
 on:
   push:
