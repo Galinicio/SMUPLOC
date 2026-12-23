@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findSmupObjectsByQrIdentifier, findSmupObjectDataByQrIdentifier } from '../smup-qr-matcher.js';
+import { summarizeSmupIdentifierShape } from '../smup-diagnostics.js';
 
 test('encontra identificador exato em campo de série retornado pela SMUP', () => {
   const result = findSmupObjectsByQrIdentifier([
@@ -79,4 +80,30 @@ test('encontra identificador usado como chave dentro de uma lista de objetos', (
   ], 'B490450181FE8E02');
   assert.equal(result.status, 'matched');
   assert.equal(result.match.objectId, 77);
+});
+
+
+test('diagnóstico informa correspondência de chave sem revelar a chave ou os valores', () => {
+  const result = summarizeSmupIdentifierShape({
+    '6EC821140000C6DE': { icon: 'thermometer', current: 'valor-privado', isOnline: true },
+    'B490450181FE8E02': { description: 'outro sensor', symbol: '°C' },
+    sensor: { description: 'sem chave serial' }
+  }, '6EC821140000C6DE');
+  assert.deepEqual(result, {
+    sixteenCharacterKeyCount: 2,
+    identifierKeyMatch: true,
+    sensorLikeObjectCount: 3,
+    truncated: false
+  });
+  assert.equal(JSON.stringify(result).includes('6EC821140000C6DE'), false);
+  assert.equal(JSON.stringify(result).includes('valor-privado'), false);
+});
+
+test('diagnóstico indica quando existem chaves de 16 caracteres mas nenhuma corresponde ao QR', () => {
+  const result = summarizeSmupIdentifierShape({
+    'B490450181FE8E02': { current: 12 }
+  }, '6EC821140000C6DE');
+  assert.equal(result.sixteenCharacterKeyCount, 1);
+  assert.equal(result.identifierKeyMatch, false);
+  assert.equal(result.sensorLikeObjectCount, 1);
 });
