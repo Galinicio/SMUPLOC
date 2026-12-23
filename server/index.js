@@ -107,7 +107,7 @@ const offlineSyncRequestSchema = z.object({
 
 function auth() {
   // Fail closed: nenhum JWT local ou token smuP de integração é aceito como identidade humana.
-  // Este bloqueio só será substituído após a SMUP fornecer o contrato oficial de identidade/Telegram.
+  // Este bloqueio só será removido após a integração oficial de identidade e permissões da nuvem SMUP.
   return (_req, res) => res.status(503).json({
     error: 'A autenticação institucional da SMUP ainda não foi configurada. Acesso protegido permanece bloqueado.',
     code: 'INSTITUTIONAL_AUTH_PENDING'
