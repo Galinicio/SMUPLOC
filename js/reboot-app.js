@@ -273,7 +273,7 @@ const rebootApp = {
       <form class="drawer-form" id="environment-form">
         <label>Identificador<input name="id" maxlength="60" required ${editing ? "readonly" : ""} value="${escapeHtml(environment?.id || this.newId("env"))}"></label>
         <label>Nome<input name="name" maxlength="100" required value="${escapeHtml(environment?.name || "")}" placeholder="Ex.: Sala de vacinas"></label>
-        <label>Predio<input name="building" maxlength="100" required value="${escapeHtml(environment?.building || "Hospital Demo")}"></label>
+        <label>Predio<input name="building" maxlength="100" required value="${escapeHtml(environment?.building || "")}"></label>
         <label>Andar<input name="floor" maxlength="60" required value="${escapeHtml(environment?.floor || "Terreo")}" placeholder="Ex.: Terreo, 1o andar"></label>
         <label>Tipo<select name="type"><option ${environment?.type === "Sala" ? "selected" : ""}>Sala</option><option ${environment?.type === "Setor" ? "selected" : ""}>Setor</option><option ${environment?.type === "Corredor" ? "selected" : ""}>Corredor</option><option ${environment?.type === "Area tecnica" ? "selected" : ""}>Area tecnica</option></select></label>
         <label>Observacoes<input name="notes" maxlength="300" value="${escapeHtml(environment?.notes || "")}"></label>
@@ -294,7 +294,7 @@ const rebootApp = {
   renderEnvironmentDetails(environment) {
     const equipment = this.state.equipment.filter(item => item.environmentId === environment.id);
     const tasks = this.state.tasks.filter(task => task.environmentId === environment.id);
-    document.getElementById("drawer-eyebrow").textContent = "AMBIENTE · DEMONSTRACAO";
+    document.getElementById("drawer-eyebrow").textContent = "AMBIENTE · CADASTRO LOCAL";
     document.getElementById("drawer-title").textContent = environment.name;
     document.getElementById("drawer-content").innerHTML = `
       <div class="drawer-facts">
@@ -474,7 +474,7 @@ const rebootApp = {
   },
 
   openTaskForm(task) {
-    document.getElementById("drawer-eyebrow").textContent = "ORDEM LOCAL · DEMONSTRACAO";
+    document.getElementById("drawer-eyebrow").textContent = "ORDEM LOCAL";
     document.getElementById("drawer-title").textContent = "Editar ordem";
     document.getElementById("drawer-content").innerHTML = `
       <form class="drawer-form" id="task-edit-form">
@@ -601,8 +601,8 @@ const rebootApp = {
 
   bindMapActions() {
     document.getElementById("open-map-button").addEventListener("click", () => this.openView("mapa"));
-    document.getElementById("offline-checkin-button").addEventListener("click", () => this.toast("Check-in ainda e demonstrativo; o QR/localizacao nao esta ativo."));
-    document.getElementById("offline-checkout-button").addEventListener("click", () => this.toast("Check-out ainda e demonstrativo; nenhum evento foi registrado."));
+    document.getElementById("offline-checkin-button").addEventListener("click", () => this.toast("Check-in indisponível: não há serviço institucional conectado."));
+    document.getElementById("offline-checkout-button").addEventListener("click", () => this.toast("Check-out indisponível: não há serviço institucional conectado."));
     document.getElementById("offline-report-button").addEventListener("click", () => this.exportBackup());
     document.getElementById("offline-sync-button").addEventListener("click", () => this.toast("API desativada: seus dados permanecem somente neste dispositivo."));
   },
@@ -635,7 +635,7 @@ const rebootApp = {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      if (parsed.format !== "smuploc-local-data" || ![1, 2].includes(parsed.version) ||
+      if (parsed.format !== "smuploc-local-data" || parsed.version !== 2 ||
           !Array.isArray(parsed.equipment) || !Array.isArray(parsed.tasks)) {
         throw new Error("Formato de backup SMUPLOC invalido.");
       }
@@ -643,7 +643,7 @@ const rebootApp = {
           !parsed.tasks.every(task => task && task.id && task.title && task.location && Array.isArray(task.history))) {
         throw new Error("O arquivo contem equipamentos ou ordens incompletos.");
       }
-      const environments = parsed.version === 2 ? parsed.environments : JSON.parse(JSON.stringify(DEMO_ENVIRONMENTS));
+      const environments = parsed.environments;
       if (!Array.isArray(environments) ||
           !environments.every(item => item && item.id && item.name && item.building && item.floor && item.type)) {
         throw new Error("O backup nao contem uma lista valida de ambientes.");
