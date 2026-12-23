@@ -21,6 +21,8 @@ test('leitor só consulta ID_OBJ explícito e rejeita associação aproximada', 
 test('câmera só é solicitada após clique e exige contexto seguro', () => {
   assert.match(reader, /camera-start.*addEventListener\('click', startCamera\)/);
   assert.match(reader, /window\.isSecureContext/);
+  assert.match(reader, /loadJsQr/);
+  assert.match(reader, /window\.jsQR/);
   assert.match(reader, /facingMode:\s*\{\s*ideal:\s*'environment'\s*\}/);
 });
 
