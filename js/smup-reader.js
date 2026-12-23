@@ -11,6 +11,10 @@
   let stream = null;
   let scanFrame = 0;
   let detector = null;
+  let useJsQr = false;
+  let canvas = null;
+  let canvasContext = null;
+  let lastDecodeAt = 0;
   let scanning = false;
   let lastPayload = '';
   let objects = [];
@@ -139,12 +143,16 @@
       message(cameraMessage, 'A câmera exige HTTPS e permissão do navegador. Você ainda pode colar o conteúdo do QR Code.', 'error');
       return;
     }
-    if (!('BarcodeDetector' in window)) {
-      message(cameraMessage, 'Este navegador não oferece leitura QR nativa. Use Chrome/Android compatível ou cole o conteúdo do QR Code abaixo.', 'error');
-      return;
-    }
     try {
-      detector = new BarcodeDetector({ formats: ['qr_code'] });
+      useJsQr = !('BarcodeDetector' in window);
+      if (!useJsQr) {
+        try { useJsQr = !(await BarcodeDetector.getSupportedFormats()).includes('qr_code'); }
+        catch (_) { useJsQr = true; }
+      }
+      if (useJsQr) await loadJsQr();
+      else detector = new BarcodeDetector({ formats: ['qr_code'] });
+      canvas = document.createElement('canvas');
+      canvasContext = canvas.getContext('2d', { willReadFrequently: true });
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
       video.srcObject = stream;
       await video.play();
@@ -168,15 +176,44 @@
       return;
     }
     try {
-      const codes = await detector.detect(video);
-      if (codes.length && codes[0].rawValue && codes[0].rawValue !== lastPayload) {
-        lastPayload = codes[0].rawValue;
+      let raw = '';
+      const now = Date.now();
+      if (useJsQr) {
+        if (now - lastDecodeAt >= 120 && video.videoWidth && video.videoHeight) {
+          lastDecodeAt = now;
+          const scale = Math.min(1, 900 / video.videoWidth);
+          canvas.width = Math.round(video.videoWidth * scale);
+          canvas.height = Math.round(video.videoHeight * scale);
+          canvasContext.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const frame = canvasContext.getImageData(0, 0, canvas.width, canvas.height);
+          raw = window.jsQR(frame.data, frame.width, frame.height, { inversionAttempts: 'attemptBoth' })?.data || '';
+        }
+      } else {
+        const codes = await detector.detect(video);
+        raw = codes[0]?.rawValue || '';
+      }
+      if (raw && raw !== lastPayload) {
+        lastPayload = raw;
         stopCamera();
-        await processPayload(lastPayload);
+        await processPayload(raw);
         return;
       }
     } catch (_) {}
     if (scanning) scanFrame = requestAnimationFrame(scanLoop);
+  }
+
+  async function loadJsQr() {
+    if (typeof window.jsQR === 'function') return;
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.onload = () => typeof window.jsQR === 'function'
+        ? resolve() : reject(new Error('O leitor QR alternativo não ficou disponível.'));
+      script.onerror = () => reject(new Error('Não foi possível carregar o leitor QR alternativo. Cole o conteúdo do QR manualmente.'));
+      document.head.appendChild(script);
+    });
   }
 
   function stopCamera() {
