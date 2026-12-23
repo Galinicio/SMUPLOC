@@ -31,3 +31,16 @@ test('schema mantém plantas próprias em armazenamento separado e limitado', as
   assert.match(sql, /octet_length\(image_data\) BETWEEN 1 AND 2097152/);
   assert.match(sql, /FOREIGN KEY \(organization_id, environment_id\)/);
 });
+
+test('mapa compartilhado possui leitura e gravação autenticadas, isoladas por organização', async () => {
+  const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
+  assert.match(source, /app\.get\('\/api\/environments\/:environmentId\/map', auth\(\)/);
+  assert.match(source, /app\.put\('\/api\/environments\/:environmentId\/map', auth\(\)/);
+  assert.match(source, /environment_floorplans/);
+  assert.match(source, /WHERE organization_id=\$1 AND environment_id=\$2/);
+  assert.match(source, /image_data/);
+  assert.match(source, /2097152/);
+  assert.match(source, /data:\(image\\\/(?:png\|jpeg\|webp)/);
+  assert.match(source, /position\.positioned, req\.user\.organizationId/);
+  assert.doesNotMatch(source.slice(source.indexOf("app.get('/api/environments/:environmentId/map'"), source.indexOf("app.get('/api/environments/:environmentId/assets'")), /smupApi\.(?:create|update|delete|send)/);
+});
