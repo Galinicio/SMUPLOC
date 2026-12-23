@@ -97,7 +97,7 @@ A API smuP atualmente documentada não descreve busca por QR, serial, MAC ou coo
 
 ## Recursos locais já disponíveis no frontend
 
-O editor de mapa permite enviar uma planta autorizada e marcar manualmente a posição visual dos equipamentos. Nesta fase, a imagem e as posições são salvas apenas no armazenamento local do navegador e podem ser incluídas no backup local. Nenhuma dessas operações grava na nuvem SMUP. A persistência compartilhada no backend dependerá da autenticação institucional e de provisionamento aprovado.
+O editor de mapa permite enviar uma planta autorizada e marcar manualmente a posição visual dos equipamentos. Nesta fase, a imagem e as posições são salvas apenas no armazenamento local do navegador e podem ser incluídas no backup local. Nenhuma dessas operações grava na nuvem SMUP. A persistência compartilhada no backend dependerá da autenticação institucional e de provisionamento aprovado. As rotas compartilhadas foram preparadas na PR #63, mas continuam fechadas até a homologação.
 
 O leitor QR reconhece somente o campo explícito `ID_OBJ` no nível superior de um JSON como candidato numérico. Isso não equivale a associação oficial: nenhum objeto é consultado até a SMUP confirmar o padrão do QR e o vínculo. Campos genéricos, números isolados e correspondências aproximadas não são usados para identificar objetos da nuvem.
 
