@@ -29,7 +29,7 @@ O backend obtém o token, mantém uma cópia temporária apenas em memória, ren
 
 Todas exigem `Authorization: Bearer <token do SMUPLOC>`. Não recebem nem executam comandos de controle de equipamentos.
 
-## Limite importante: associação QR ↔ objeto
+## Autenticação de pessoas (separada da conta técnica)\n\nAs credenciais `SMUP_API_USERNAME` e `SMUP_API_PASSWORD` autenticam somente o backend na API de dados smuP. Elas não identificam o usuário humano do SMUPLOC. O login local foi desativado e as rotas protegidas permanecem bloqueadas até implementação do fluxo institucional. Consulte [Autenticação institucional](./AUTHENTICACAO-INSTITUCIONAL.md) para o contrato necessário.\n\n## Limite importante: associação QR ↔ objeto
 O guia fornecido não documenta consulta por QR Code, MAC, número de série ou identificador de sensor. A listagem documentada retorna `ID_OBJ` e dados descritivos do objeto; o resumo retorna chaves de sensores e seus campos `description`, `current`, `isOnline`, `lastAtt`, entre outros. O histórico retorna `NAME_SENSOR`, `DATE`, `VALUE` e `DESCRIPTION`.
 
 Assim, a API permite consultar objetos, valores atuais e histórico, mas não prova por si só qual objeto corresponde a determinado QR Code. Para validação automática, a SMUP precisa confirmar qual campo/cadastro contém o identificador impresso no QR e como relacioná-lo a `ID_OBJ` ou ao sensor. Até essa confirmação, o leitor mostra o conteúdo QR e a conferência por planilha continua independente; não se deve tratar coincidência numérica como vínculo oficial.
