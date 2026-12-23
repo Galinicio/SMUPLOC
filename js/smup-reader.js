@@ -34,7 +34,7 @@
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (response.status === 401) showLogin('Sua sessão terminou. Entre novamente com a conta SMUP.', true);
-      throw new Error(data.error || 'Não foi possível concluir a consulta.');
+      const diagnostic = data.diagnostic ? '\\nDiagnóstico técnico (sem valores dos sensores): ' + JSON.stringify(data.diagnostic) : '';\n      throw new Error((data.error || 'Não foi possível concluir a consulta.') + diagnostic);
     }
     return data;
   }
