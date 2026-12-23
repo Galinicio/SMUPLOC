@@ -25,7 +25,16 @@
       byId("map-plan-file").addEventListener("change", event => this.upload(event));
       byId("map-remove-plan").addEventListener("click", () => this.removePlan());
       byId("map-clear-position").addEventListener("click", () => this.clearPosition());
-      canvas.addEventListener("click", event => this.place(event));
+      canvas.addEventListener("click", event => {
+        const pin = event.target.closest(".map-equipment-pin");
+        if (pin) {
+          this.selectedEquipmentId = pin.dataset.mapAsset || "";
+          byId("map-equipment-select").value = this.selectedEquipmentId;
+          this.updateHint();
+          return;
+        }
+        this.place(event);
+      });
       this.render();
     },
     environment() {
