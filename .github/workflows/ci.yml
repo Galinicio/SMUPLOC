@@ -2,7 +2,7 @@ name: SMUPLOC CI
 
 on:
   push:
-    branches: [main, "stabilizacao/**", "docs/**", "feat/**", "fix/**"]
+    branches: [main, "stabilizacao/**", "docs/**", "feat/**", "fix/**", "feature/**"]
   pull_request:
     branches: [main]
 
