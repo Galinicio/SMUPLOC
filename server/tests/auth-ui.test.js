@@ -6,13 +6,11 @@ import vm from 'node:vm';
 const source = fs.readFileSync(new URL('../../js/auth-ui.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 
-test('frontend reboot opera em demonstracao local sem carregar autenticao antiga', () => {
-  assert.match(html, /Demonstracao ficticia/);
-  assert.match(html, /cadastros demonstrativos locais|Demonstracao ficticia/i);
-  assert.doesNotMatch(html, /auth-gate|auth-local-demo|auth-login-form|auth-username|auth-password/);
-  assert.doesNotMatch(html, /auth-first-access-form|auth-admin-email|auth-email-code|auth-show-first/);
-  assert.doesNotMatch(html, /js\/auth-ui\.js/);
-  assert.doesNotMatch(source, /auth\/bootstrap\/send-code|auth\/first-access|auth\/login|primeiroAcesso|enviarCodigo/);
+test('frontend ativo nao apresenta dados ou mapa ficticios', () => {
+  assert.doesNotMatch(html, /Demonstracao ficticia|Hospital Demo|Freezer Farmacia 01|Geladeira Vacinas/);
+  assert.doesNotMatch(html, /restore-demo-button|MAPA DEMONSTRATIVO/);
+  assert.match(html, /A API oficial smuP/);
+  assert.doesNotMatch(html, /js\\/auth-ui\\.js/);
 });
 
 test('demonstracao local nao oferece bootstrap administrativo nem acesso remoto', () => {
