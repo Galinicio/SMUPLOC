@@ -32,3 +32,12 @@ test('não aceita identificador fora do padrão nem objetos sem ID_OBJ', () => {
   assert.equal(findSmupObjectsByQrIdentifier([{ SERIAL_NUMBER: '6EC821140000C6DE' }], '6EC821140000C6DE').status, 'not-found');
   assert.equal(findSmupObjectsByQrIdentifier([], 'abc').status, 'invalid-request');
 });
+
+test('não declara ausência quando o limite impede examinar toda a resposta', () => {
+  const hugeMetadata = {};
+  for (let index = 0; index < 5100; index += 1) hugeMetadata['field' + index] = 'sem correspondência';
+  const result = findSmupObjectsByQrIdentifier([
+    { ID_OBJ: 41, METADATA: hugeMetadata, SERIAL_NUMBER: '6EC821140000C6DE' }
+  ], '6EC821140000C6DE');
+  assert.equal(result.status, 'scan-incomplete');
+});
