@@ -1,6 +1,6 @@
 /* Inventário temporário de sensores: comparação local, sem envio de dados. */
 (() => {
-  const state = { expected: [], scans: [], duplicates: [], fileName: "", headers: [], rows: [], stream: null, detector: null, active: false, lastCode: "", lastAt: 0 };
+  const state = { expected: [], scans: [], duplicates: [], expectedDuplicates: [], fileName: "", headers: [], rows: [], stream: null, detector: null, active: false, lastCode: "", lastAt: 0 };
   const byId = id => document.getElementById(id);
   const normalize = value => String(value ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   const display = value => String(value ?? "").trim();
@@ -35,7 +35,7 @@
     const scanned = new Set(scannedCounts.keys());
     const missing = state.expected.filter(value => !scanned.has(normalize(value)));
     const extra = [...scanned].filter(value => !expected.has(value)).map(key => state.scans.find(item => normalize(item.code) === key)?.code || key);
-    const duplicates = [...scannedCounts].filter(([,count]) => count > 1).map(([key,count]) => (state.scans.find(item => normalize(item.code) === key)?.code || key) + " (" + count + " leituras)");
+    const duplicates = [...state.expectedDuplicates.map(value => value + " (duplicado na planilha)"), ...[...scannedCounts].filter(([,count]) => count > 1).map(([key,count]) => (state.scans.find(item => normalize(item.code) === key)?.code || key) + " (" + count + " leituras)")];
     const matches = [...scanned].filter(key => expected.has(key)).length;
     byId("inventory-expected-count").textContent = state.expected.length;
     byId("inventory-scanned-count").textContent = scanned.size;
@@ -93,7 +93,7 @@
   function applyColumn() {
     const column = Number(byId("inventory-column").value);
     const values = state.rows.map(row => row[column]).filter(value => value != null && display(value));
-    state.expected = unique(values);
+    const counts = new Map();\n    values.forEach(value => counts.set(normalize(value), (counts.get(normalize(value)) || 0) + 1));\n    state.expectedDuplicates = [...counts].filter(([,count]) => count > 1).map(([key]) => values.find(value => normalize(value) === key));\n    state.expected = unique(values);
     byId("inventory-file-status").textContent = state.fileName + " · " + state.expected.length + " identificador(es) únicos encontrados na coluna selecionada.";
     render();
   }
@@ -166,7 +166,7 @@
   }
   function reset() {
     if (!window.confirm("Apagar a planilha e todas as leituras desta conferência?")) return;
-    stopCamera(); state.expected=[]; state.scans=[]; state.duplicates=[]; state.fileName=""; state.headers=[]; state.rows=[];
+    stopCamera(); state.expected=[]; state.scans=[]; state.duplicates=[]; state.expectedDuplicates=[]; state.fileName=""; state.headers=[]; state.rows=[];
     byId("inventory-file").value=""; byId("inventory-column").innerHTML='<option value="">Importe uma planilha primeiro</option>'; byId("inventory-column").disabled=true;
     byId("inventory-file-status").textContent="Nenhum arquivo importado."; byId("inventory-scan-status").textContent="Aguardando leitura."; render();
   }
