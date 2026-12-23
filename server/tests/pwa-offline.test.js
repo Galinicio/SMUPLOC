@@ -32,8 +32,8 @@ test('interface mantém tarefas locais e não anuncia check-in ou sincronizaçã
     assert.ok(!html.includes('id="' + id + '"'), 'Controle legado ainda presente: ' + id);
   }
   assert.ok(html.includes('manifest.webmanifest'));
-  assert.match(pwa, /new URL\("service-worker\\.js", document\\.baseURI\)/);
-  assert.match(pwa, /new URL\("\\.\/", document\\.baseURI\)\\.pathname/);
+  assert.ok(pwa.includes('new URL("service-worker.js", document.baseURI)'));
+  assert.ok(pwa.includes('new URL("./", document.baseURI).pathname'));
 });
 
 test('sintaxe do Service Worker é válida e todos os recursos do shell existem', async () => {
