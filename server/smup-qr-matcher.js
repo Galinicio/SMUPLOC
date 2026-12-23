@@ -2,6 +2,11 @@ const IDENTIFIER_PATTERN = /^[A-Za-z0-9]{16}$/;
 const MAX_DEPTH = 6;
 const MAX_NODES = 5000;
 
+function hasExactIdentifierToken(value, identifier) {
+  const token = new RegExp('(^|[^A-Za-z0-9])' + identifier + '($|[^A-Za-z0-9])');
+  return token.test(value);
+}
+
 function collectMatches(value, identifier, path, depth, state, found) {
   if (value === null || value === undefined) return found;
   if (state.incomplete) return found;
@@ -20,13 +25,19 @@ function collectMatches(value, identifier, path, depth, state, found) {
     for (const [key, item] of Object.entries(value)) {
       if (state.incomplete) break;
       if (key.toUpperCase() === 'ID_OBJ') continue;
+
+      // A API pode devolver sensores indexados pelo próprio serial:
+      // { "SERIAL_DE_16_CARACTERES": { icon, symbol, current, ... } }.
+      // Por isso, além dos valores, também verificamos as chaves dos objetos.
+      if (hasExactIdentifierToken(key, identifier)) {
+        found.push((path ? path + '.' : '') + '{chave:' + key + '}');
+      }
       collectMatches(item, identifier, path ? path + '.' + key : key, depth + 1, state, found);
     }
     return found;
   }
-  if (typeof value === 'string') {
-    const token = new RegExp('(^|[^A-Za-z0-9])' + identifier + '($|[^A-Za-z0-9])');
-    if (token.test(value)) found.push(path || '(campo raiz)');
+  if (typeof value === 'string' && hasExactIdentifierToken(value, identifier)) {
+    found.push(path || '(campo raiz)');
   }
   return found;
 }
