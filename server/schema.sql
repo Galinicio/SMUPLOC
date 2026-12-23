@@ -93,3 +93,20 @@ CREATE TABLE IF NOT EXISTS offline_operations (
 
 CREATE INDEX IF NOT EXISTS offline_operations_record_idx
   ON offline_operations (organization_id, entity_type, record_id);
+
+
+-- Plantas próprias do SMUPLOC. Não contêm nem alteram dados da nuvem SMUP.
+CREATE TABLE IF NOT EXISTS environment_floorplans (
+  organization_id UUID NOT NULL,
+  environment_id TEXT NOT NULL,
+  image_mime TEXT NOT NULL CHECK (image_mime IN ('image/png', 'image/jpeg', 'image/webp')),
+  image_data BYTEA NOT NULL CHECK (octet_length(image_data) BETWEEN 1 AND 2097152),
+  image_width INTEGER NOT NULL CHECK (image_width BETWEEN 1 AND 20000),
+  image_height INTEGER NOT NULL CHECK (image_height BETWEEN 1 AND 20000),
+  updated_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (organization_id, environment_id),
+  CONSTRAINT floorplan_environment_fk FOREIGN KEY (organization_id, environment_id)
+    REFERENCES environments(organization_id, id) ON DELETE CASCADE
+);
