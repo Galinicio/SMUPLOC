@@ -90,7 +90,7 @@ const floorplanPayloadSchema = z.object({
 });
 
 function decodeFloorplanDataUrl(dataUrl) {
-  const match = /^data:(image\\/(?:png|jpeg|webp));base64,([a-z0-9+/]+=*)$/i.exec(dataUrl);
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,([a-z0-9+/]+=*)$/i.exec(dataUrl);
   if (!match) return null;
   const mime = match[1].toLowerCase();
   const data = Buffer.from(match[2], 'base64');
