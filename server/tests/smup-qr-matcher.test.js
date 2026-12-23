@@ -57,3 +57,26 @@ test('não encontra por correspondência parcial dentro dos dados do objeto', ()
   }, '6EC821140000C6DE');
   assert.equal(result.status, 'not-found');
 });
+
+test('encontra identificador usado como chave do sensor em getObjData', () => {
+  const result = findSmupObjectDataByQrIdentifier(41, {
+    '6EC821140000C6DE': {
+      icon: 'thermometer',
+      symbol: '°C',
+      description: 'Temperatura',
+      current: 4.2,
+      isOnline: true
+    }
+  }, '6EC821140000C6DE');
+  assert.equal(result.status, 'matched');
+  assert.equal(result.match.objectId, 41);
+  assert.deepEqual(result.match.matchedFields, ['DATA_OBJ.{chave:6EC821140000C6DE}']);
+});
+
+test('encontra identificador usado como chave dentro de uma lista de objetos', () => {
+  const result = findSmupObjectsByQrIdentifier([
+    { ID_OBJ: 77, DATA_OBJ: { 'B490450181FE8E02': { current: 22 } } }
+  ], 'B490450181FE8E02');
+  assert.equal(result.status, 'matched');
+  assert.equal(result.match.objectId, 77);
+});
