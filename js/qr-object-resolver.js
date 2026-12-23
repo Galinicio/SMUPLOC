@@ -33,7 +33,7 @@
       status: "sensor-identifier",
       identifier: parts[index],
       sensorType: parts.slice(0, index).join(" ") || null,
-      additionalInfo: parts.filter((_, partIndex) => partIndex !== index).join(" "),
+      additionalInfo: parts.slice(index + 1).join(" "),
       rawPayload: payload.trim()
     };
   }
