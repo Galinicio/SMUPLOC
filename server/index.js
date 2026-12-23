@@ -8,6 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { createSmupUserClient } from './smup-user-client.js';
+import { summarizeSmupIdentifierShape } from './smup-diagnostics.js';
 import { findSmupObjectsByQrIdentifier, findSmupObjectDataByQrIdentifier } from './smup-qr-matcher.js';
 import { createSmupUserSessionStore, readCookie, SMUP_SESSION_COOKIE } from './smup-user-sessions.js';
 
@@ -397,7 +398,12 @@ app.get('/api/smup/resolve-qr/:identifier', requireSmupSession, smupApiLimiter, 
         const objectId = Number(item.ID_OBJ);
         const data = await req.smupClient.getObjectData(objectId);
         const dataResult = findSmupObjectDataByQrIdentifier(objectId, data, identifier);
-        objectDataDiagnostics.push({ objectIndex: objectDataDiagnostics.length + 1, matchStatus: dataResult.status, shape: summarizeSmupDataShape(data) });
+        objectDataDiagnostics.push({
+          objectIndex: objectDataDiagnostics.length + 1,
+          matchStatus: dataResult.status,
+          shape: summarizeSmupDataShape(data),
+          identifierShape: summarizeSmupIdentifierShape(data, identifier)
+        });
         if (dataResult.status === 'scan-incomplete') {
           return res.status(503).json({
             status: 'scan-incomplete',
