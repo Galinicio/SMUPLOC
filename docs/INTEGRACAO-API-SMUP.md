@@ -1,67 +1,72 @@
-# Integração segura com a API oficial smuP
+# Integração somente leitura com a API oficial SMUP
 
-## O que o guia oficial documenta
+## Endpoints documentados
+
 Base URL: `https://smupweb.com.br/smupweb`
 
 | Operação | Método e rota | Corpo |
 | --- | --- | --- |
-| Login técnico | POST `/app/user/login` | `USER_NAME_ACC`, `PASSWORD` |
+| Login | POST `/app/user/login` | `USER_NAME_ACC`, `PASSWORD` |
 | Listar objetos | POST `/app/object/getObjs` | `{}` |
-| Resumo atual | POST `/app/object/getObjData` | `ID_OBJ` |
+| Dados atuais | POST `/app/object/getObjData` | `ID_OBJ` |
 | Histórico | POST `/app/object/getAllObjData` | `ID_OBJ`, `DATE_INIT`, `DATE_END` |
 
-O login técnico retorna `data.TOKEN_SESSION`. O guia determina o uso desse token no cabeçalho `Authorization: Bearer <TOKEN_SESSION>` nas consultas seguintes. Os períodos do histórico usam Unix timestamp.
+O login retorna `data.TOKEN_SESSION`, usado como `Authorization: Bearer <TOKEN_SESSION>` nas consultas. O histórico utiliza Unix timestamps.
 
-## Configuração no servidor
-Configure somente no ambiente privado do serviço backend (por exemplo, Environment no Render):
-- `SMUP_API_USERNAME`: usuário da conta técnica autorizada para integração.
-- `SMUP_API_PASSWORD`: senha dessa conta.
+## Resultado real já confirmado
 
-Não coloque essas variáveis no frontend, em arquivos versionados, no HTML, no JavaScript público ou em mensagens. Não compartilhe credenciais neste chat. Recomenda-se uma conta de integração com o menor privilégio disponível e autorização explícita da SMUP.
+O responsável pelo piloto executou um teste isolado no Windows:
+- login pessoal aceito pelo endpoint oficial;
+- `getObjs` aceito com a mesma sessão;
+- uma lista com 1 objeto retornada.
 
-O backend obtém o token técnico, mantém uma cópia temporária apenas em memória, renova após resposta 401 e nunca devolve o token ao navegador. Esse token autentica o backend na API de dados; ele não representa a identidade da pessoa que usa o SMUPLOC.
+Isso confirma somente o login e a listagem para aquela conta. Ainda falta executar `getObjData` com a conta pessoal e confirmar que as permissões individuais são aplicadas corretamente.
 
-## Rotas proxy do SMUPLOC
-- `GET /api/smup/status`: informa se as credenciais técnicas estão configuradas (não revela usuário, senha ou token).
-- `GET /api/smup/objects`: lista objetos vinculados à conta técnica.
-- `GET /api/smup/objects/:objectId/data`: resumo atual dos sensores do objeto.
-- `GET /api/smup/objects/:objectId/history?dateInit=<unix>&dateEnd=<unix>`: histórico do período.
+## Sessão individual preparada no SMUPLOC
 
-**Estado atual:** todas essas rotas permanecem bloqueadas com HTTP 503 (`INSTITUTIONAL_AUTH_PENDING`) até que a autenticação individual e a autorização oficial da nuvem SMUP estejam integradas e validadas. Não há JWT local aceito como identidade humana. Quando liberadas, as consultas à nuvem deverão continuar estritamente somente leitura.
+O piloto não usa uma conta técnica compartilhada nem variáveis `SMUP_API_USERNAME`/`SMUP_API_PASSWORD`.
 
-## Autenticação de pessoas (separada da conta técnica)
-As credenciais `SMUP_API_USERNAME` e `SMUP_API_PASSWORD` autenticam somente o backend na API de dados smuP. Elas não identificam o usuário humano do SMUPLOC. O login local foi desativado e as rotas protegidas permanecem bloqueadas até implementação do fluxo institucional. Consulte [Autenticação institucional](./AUTHENTICACAO-INSTITUCIONAL.md) para o contrato necessário.
+1. A pessoa informa seu próprio usuário e senha no formulário `reader.html`.
+2. O backend encaminha a credencial ao endpoint oficial por HTTPS.
+3. A senha não é persistida; após o login, o backend mantém somente o token da SMUP na memória do processo.
+4. O navegador recebe apenas um cookie aleatório HttpOnly, SameSite=Strict e Secure em produção.
+5. O navegador não recebe TOKEN_SESSION e não grava credenciais em localStorage ou sessionStorage.
+6. O token é descartado se a SMUP responder 401; a pessoa precisa entrar novamente.
 
-## Limite importante: associação QR ↔ objeto
-O guia fornecido não documenta consulta por QR Code, MAC, número de série ou identificador de sensor. A listagem documentada retorna `ID_OBJ` e dados descritivos do objeto; o resumo retorna campos como `description`, `current`, `isOnline` e `lastAtt`. O histórico retorna `NAME_SENSOR`, `DATE`, `VALUE` e `DESCRIPTION`.
+Esse fluxo usa o endpoint oficial documentado, mas **não é SSO/OIDC**. A SMUP precisa confirmar formalmente que aplicações externas podem receber credenciais individuais dessa maneira e que as rotas de leitura respeitam o escopo de cada conta. Sem essa confirmação, não liberar uso real em produção.
 
-Assim, a API permite consultar objetos, valores atuais e histórico, mas não prova por si só qual objeto corresponde a determinado QR Code. Para validação automática, a SMUP precisa confirmar qual campo/cadastro contém o identificador impresso no QR e como relacioná-lo a `ID_OBJ` ou ao sensor. Até essa confirmação, não se deve tratar coincidência numérica como vínculo oficial.
+## Rotas do backend SMUPLOC
 
-## Testes
-Os testes usam respostas simuladas e verificam o cliente da API, os parâmetros das consultas, o bloqueio das rotas protegidas e a desativação do login local. Eles não autenticam em produção nem comprovam conectividade com uma conta real. Após a definição do contrato institucional, será necessário validar em homologação com contas de diferentes níveis de acesso e objetos não críticos.
+- `POST /api/smup/session`: login individual, valida `getObjs` e cria sessão.
+- `GET /api/smup/session`: verifica sessão.
+- `DELETE /api/smup/session`: encerra sessão.
+- `GET /api/smup/objects`: lista objetos autorizados pela própria conta.
+- `GET /api/smup/objects/:objectId/data`: consulta dados atuais se o ID estiver na lista da mesma sessão.
 
-## Estado da validação real\nO responsável pelo piloto executou um teste isolado no Windows: login pessoal aceito e `getObjs` retornando uma lista com um objeto. A consulta `getObjData` ainda precisa ser executada com o script sanitizado `scripts/test-smup-personal-sensor-data.ps1`. O teste não compartilha nem exibe senha, token ou valores de leitura.\n\nO leitor dedicado `reader.html` está preparado para QR e consulta atual. O backend e o endereço de API ainda precisam de CI, revisão e publicação controlada. O navegador não guarda credenciais; o cookie é HttpOnly.\n\n## Estado da publicação e dos dados reais
-O frontend publicado em `smuploc-piloto.onrender.com` é um **Static Site**. Ele não executa as rotas Express deste repositório. A ponte descrita acima ainda precisa ser implantada como serviço backend separado e o endereço público deve ser configurado no leitor. Nenhuma credencial SMUP fixa deve ser cadastrada no Render.
+Antes de consultar um ID_OBJ recebido do QR, o backend refaz a listagem com a mesma sessão e exige correspondência exata. CPF, telefone e campos não necessários são removidos. O histórico retorna HTTP 501 e está desabilitado neste piloto.
 
-A interface não deve exibir exemplos como se fossem equipamentos reais. Os registros antigos de demonstração foram retirados do carregamento inicial e a nova versão usa uma chave de armazenamento local diferente, para não reaproveitar automaticamente os dados sem origem da demonstração anterior. A API oficial smuP documentada fornece objetos e leituras atuais/históricas; ela não fornece ambientes, ordens de serviço, plantas, posições indoor nem associação de QR. Essas áreas devem permanecer vazias até receberem fontes oficiais ou cadastros reais autorizados.
+As rotas de ambientes, ativos, plantas, mapas e sincronização permanecem bloqueadas por `INSTITUTIONAL_AUTH_PENDING`. Nenhuma operação escreve na nuvem ou envia comandos aos sensores.
 
-**Não considerar a integração ativa** até que o backend esteja implantado, a autenticação institucional esteja configurada e uma consulta real seja validada. Não inserir credenciais da smuP no frontend ou no Git.
+## QR Code
 
+O guia da API não documenta busca por QR, MAC, número de série ou coordenadas indoor. O leitor aceita somente JSON com campo explícito `ID_OBJ` inteiro positivo. Números isolados, seriais, Wi-Fi e correspondências aproximadas são recusados.
 
-## Tratamento de QR Code no frontend
+A associação oficial QR → objeto/sensor ainda precisa ser confirmada pela SMUP. Até lá, o leitor apenas testa um ID_OBJ explícito e confirma se ele aparece na lista autorizada da conta.
 
-O leitor de estoque continua sendo uma ferramenta de conferência local contra a planilha escolhida. Foi acrescentado um reconhecimento restrito de JSON que contenha o campo explícito de primeiro nível `ID_OBJ` com inteiro positivo. Esse reconhecimento apenas exibe o número como candidato explícito; não consulta a nuvem nem prova que o QR representa aquele objeto.
+## Teste isolado de getObjData
 
-Não são aceitos como vínculo com a nuvem:
-- números soltos;
-- campos genéricos como `id`, `serial`, `mac`, `tag` ou `codigo`;
-- correspondência parcial, remoção de pontuação ou busca aproximada;
-- campos `ID_OBJ` aninhados em estruturas não documentadas.
+O script `scripts/test-smup-personal-sensor-data.ps1` solicita senha oculta, autentica, lista objetos e consulta os dados atuais do objeto autorizado. Ele exibe somente contagens e nomes de campos de topo quando a estrutura é inesperada; não exibe valores, nomes pessoais, CPF, telefone, senha ou token. É uma operação somente leitura.
 
-A associação definitiva QR → objeto/sensor continua dependente da especificação oficial da SMUP e de confirmação em homologação. QR de Wi-Fi é recusado como etiqueta de equipamento e sua senha não é armazenada na conferência. Campos comuns de senha, token, CPF e telefone são ocultados nas prévias/exportações.
+Execute no PowerShell:
 
-## Plantas e posicionamento indoor
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-smup-personal-sensor-data.ps1
+```
 
-A interface agora permite cadastrar uma planta autorizada em PNG, JPEG ou WebP (até 2 MB) e posicionar visualmente equipamentos dentro de um ambiente. Nesta etapa, a planta e as coordenadas percentuais são salvas no armazenamento local do navegador/dispositivo, junto ao backup local. Não há upload para o backend nem sincronização entre dispositivos. O usuário precisa manter um backup do dispositivo.
+O resultado desse teste é necessário para confirmar a estrutura real de `getObjData`. Testes automatizados usam respostas simuladas e não substituem a validação com a conta autorizada.
 
-As posições são marcações manuais na planta; não são localização automática, triangulação, GPS indoor ou coordenadas fornecidas pela nuvem. A API smuP documentada não fornece plantas ou coordenadas indoor. A funcionalidade não envia comandos nem altera registros da nuvem.
+## Publicação
+
+O frontend publicado em `smuploc-piloto.onrender.com` é um Static Site e não executa as rotas Express. O backend precisa ser publicado como serviço separado, após CI, revisão e autorização da SMUP. Depois, o endereço público deve ser configurado em `js/smup-reader-config.js`.
+
+A sessão atual fica em memória e é encerrada quando o processo reinicia. É adequada apenas para teste controlado de uma instância, não para escalabilidade horizontal. Não publicar dados reais antes de validar o formato de `getObjData`, os cookies em HTTPS, a câmera no celular e a autorização individual.
