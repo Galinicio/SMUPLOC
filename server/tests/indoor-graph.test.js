@@ -228,7 +228,7 @@ test('rede indoor legada permanece fora da interface reboot enquanto o modulo e 
   const state = await readFile(new URL('../../js/state.js', import.meta.url), 'utf8');
   const environments = await readFile(new URL('../../js/environments.js', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /js\/indoor-graph\.js|js\/app\.js/);
-  assert.match(html, /roteamento ainda nao ativo/);
+  assert.match(html, /A API smuP consultada não fornece planta/);
   assert.match(state, /navegacao:\s*['"]smuploc_indoor_graphs_v1['"]/);
   assert.match(state, /importBuildingGraph/);
   assert.match(environments, /navegacaoEdificio/);

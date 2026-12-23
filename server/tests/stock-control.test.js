@@ -17,5 +17,6 @@ test('tela de estoque oferece importacao, leitura QR e comparacao separada da au
   assert.match(js, /nao_lido/);
   assert.match(js, /fora_da_planilha/);
   assert.match(js, /smuploc-conferencia-estoque\.csv/);
-  assert.match(html, /endpoint, autenticação e permissões somente de leitura/);
+  assert.match(html, /autenticação institucional/);
+  assert.match(html, /não documenta busca direta por QR Code/);
 });

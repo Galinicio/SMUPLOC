@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#081c2f">
-  <meta name="description" content="SMUPLOC - localizacao indoor demonstrativa, mapas e operacao offline.">
+  <meta name="description" content="SMUPLOC - consulta de equipamentos e sensores da API oficial smuP.">
   <title>SMUPLOC | Centro de Operacao</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/pwa-icon.svg" type="image/svg+xml">
@@ -28,7 +28,7 @@
       </nav>
       <div class="sidebar-status">
         <span class="status-dot"></span>
-        <div><small>Demonstracao ficticia</small><strong id="pwa-status">Preparando armazenamento local...</strong></div>
+        <div><small>Origem dos dados</small><strong id="pwa-status">Aguardando conexão com a API oficial</strong></div>
       </div>
     </aside>
 
@@ -42,53 +42,29 @@
           <button class="icon-button" id="notification-button" type="button" aria-label="Notificacoes">!</button>
           <button class="profile-button" type="button">
             <span class="avatar">TC</span>
-            <span><small>Usuario demo</small><strong>Tecnico</strong></span>
+            <span><small>Conta</small><strong>Não autenticada</strong></span>
           </button>
         </div>
       </header>
 
       <section class="view active" id="view-operacao" data-view-name="Operacao">
         <div class="metric-grid">
-          <article class="metric-card"><span>Equipamentos</span><strong id="metric-equipments">0</strong><small>cadastros demonstrativos locais</small></article>
+          <article class="metric-card"><span>Equipamentos</span><strong id="metric-equipments">0</strong><small>registros criados neste dispositivo</small></article>
           <article class="metric-card"><span>Ordens abertas</span><strong id="metric-orders">0</strong><small id="metric-priority-orders">0 com prioridade alta</small></article>
-          <article class="metric-card"><span>Ambientes</span><strong id="metric-environments">0</strong><small>cadastros demonstrativos locais</small></article>
-          <article class="metric-card"><span>Dados</span><strong>Locais</strong><small>sem API ou sincronizacao</small></article>
+          <article class="metric-card"><span>Ambientes</span><strong id="metric-environments">0</strong><small>cadastros oficiais indisponíveis</small></article>
+          <article class="metric-card"><span>Dados</span><strong>API smuP</strong><small>conexão oficial pendente</small></article>
         </div>
         <div class="operation-grid">
           <article class="panel map-panel">
             <div class="panel-header">
-              <div><p class="eyebrow">MAPA DEMONSTRATIVO</p><h2>Hospital Demo - Térreo</h2><small class="map-disclaimer">Planta e rota ilustrativas; roteamento ainda nao ativo.</small></div>
+              <div><p class="eyebrow">MAPA INDOOR</p><h2>Planta não cadastrada</h2><small class="map-disclaimer">A API oficial consultada não fornece plantas ou coordenadas indoor.</small></div>
               <button class="secondary-button" id="open-map-button" type="button">Expandir mapa</button>
             </div>
-            <div class="floor-map" id="floor-map" aria-label="Mapa interno demonstrativo">
-              <svg viewBox="0 0 800 460" role="img" aria-label="Planta baixa do térreo">
-                <rect class="building" x="55" y="35" width="690" height="390" rx="16"/>
-                <rect class="room" x="75" y="55" width="180" height="150" rx="8"/>
-                <rect class="room" x="275" y="55" width="250" height="150" rx="8"/>
-                <rect class="room" x="545" y="55" width="180" height="150" rx="8"/>
-                <rect class="room" x="75" y="225" width="180" height="180" rx="8"/>
-                <rect class="room" x="545" y="225" width="180" height="180" rx="8"/>
-                <rect class="corridor" x="275" y="225" width="250" height="180" rx="8"/>
-                <path class="route" d="M 365 360 L 365 300 L 525 300 L 525 130 L 630 130"/>
-                <g class="map-point" data-equipment="Freezer Farmacia 01" transform="translate(630 130)">
-                  <circle r="16"/><circle class="point-core" r="5"/>
-                </g>
-                <g class="map-point" data-equipment="Geladeira Vacinas" transform="translate(155 130)">
-                  <circle r="16"/><circle class="point-core" r="5"/>
-                </g>
-                <g class="map-point" data-equipment="Central de Monitoramento" transform="translate(365 300)">
-                  <circle r="16"/><circle class="point-core" r="5"/>
-                </g>
-                <g class="user-position" transform="translate(365 360)">
-                  <circle r="18"/><path d="M0 -10 L7 7 L0 3 L-7 7 Z"/>
-                </g>
-              </svg>
-              <div class="map-legend"><span><i class="legend-you"></i>Você</span><span><i class="legend-route"></i>Destino</span></div>
-            </div>
+            <div class="floor-map" id="floor-map" aria-label="Mapa sem planta cadastrada"><div class="empty-state"><h3>Sem planta cadastrada</h3><p>Nenhuma planta real foi disponibilizada pela API smuP.</p></div></div>
           </article>
 
           <aside class="panel activity-panel">
-            <div class="panel-header"><div><p class="eyebrow">ATIVIDADE LOCAL</p><h2>Historico demonstrativo</h2></div></div>
+            <div class="panel-header"><div><p class="eyebrow">ATIVIDADE</p><h2>Registros deste dispositivo</h2></div></div>
             <div class="activity-list" id="activity-list" aria-live="polite"></div>
           </aside>
         </div>
@@ -99,7 +75,7 @@
           <label class="search-box"><span>Buscar</span><input id="equipment-search" type="search" placeholder="Nome, tipo ou setor"></label>
           <button class="secondary-button" id="equipment-export-button" type="button">Backup</button>
           <label class="secondary-button import-backup-button">Restaurar backup<input id="equipment-import-input" type="file" accept="application/json,.json" hidden></label>
-          <button class="secondary-button" id="restore-demo-button" type="button">Restaurar exemplos</button>
+          
           <button class="primary-button" id="add-equipment-button" type="button">+ Novo equipamento</button>
         </div>
         <div class="equipment-grid" id="equipment-grid"></div>
@@ -127,7 +103,7 @@
           <label>Ambiente<select id="task-environment" name="environmentId" required></select></label>
           <label>Equipamento<select id="task-equipment" name="equipmentId"><option value="">Sem equipamento vinculado</option></select></label>
           <label>Prioridade<select id="task-priority" name="priority"><option value="Baixa">Baixa</option><option value="Media" selected>Media</option><option value="Alta">Alta</option></select></label>
-          <label>Responsavel<input id="task-assignee" name="assignee" placeholder="Ex.: Tecnico demonstrativo"></label>
+          <label>Responsavel<input id="task-assignee" name="assignee" placeholder="Nome do responsável"></label>
           <label>Prazo<input id="task-due-date" name="dueDate" type="date"></label>
           <button class="primary-button" type="submit">Criar ordem local</button>
         </form>
@@ -210,18 +186,14 @@
         <div class="panel inventory-intro" style="margin-top:14px">
           <p class="eyebrow">INTEGRAÇÃO COM A SMUP WEB</p>
           <h2>Validação no cadastro oficial</h2>
-          <p id="stock-api-status">O backend já possui uma ponte protegida e somente de leitura para listar objetos, consultar dados atuais e histórico da API smuP. Ela precisa das credenciais SMUP_API_USERNAME e SMUP_API_PASSWORD configuradas como segredos no servidor e de uma sessão autenticada do SMUPLOC. O guia não documenta busca direta por QR Code: a associação entre o conteúdo lido e o ID_OBJ ainda precisa ser confirmada com a SMUP. Nenhuma credencial deve ser colocada nesta tela.</p>
+          <p id="stock-api-status">A API oficial smuP já foi mapeada, mas este endereço está hospedado como site estático e ainda não possui o serviço backend publicado. Por isso, nenhum dado da nuvem é exibido aqui ainda. A conexão depende de implantar o backend seguro, configurar as credenciais no Render e habilitar a autenticação institucional. O guia da API não documenta busca direta por QR Code; a associação entre o código e o ID_OBJ também precisa ser confirmada.</p>
         </div>
       </section>
 
       <section class="view" id="view-mapa" data-view-name="Mapa indoor">
         <div class="map-workspace">
           <div class="map-controls">
-            <label>Pavimento<select id="floor-select"><option>Terreo</option><option>1o andar</option><option>2o andar</option></select></label>
-            <button class="secondary-button" id="offline-checkin-button" type="button">Check-in</button>
-            <button class="secondary-button" id="offline-checkout-button" type="button">Check-out</button>
-            <button class="secondary-button" id="offline-report-button" type="button">Exportar</button>
-            <button class="secondary-button" id="offline-sync-button" type="button">API desativada</button>
+            <p class="map-disclaimer">A API smuP consultada não fornece planta, pavimentos ou coordenadas indoor. Nenhum mapa fictício será exibido.</p>
           </div>
           <div class="floor-map large" id="large-floor-map"></div>
         </div>

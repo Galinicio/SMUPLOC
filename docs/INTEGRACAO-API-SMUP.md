@@ -36,3 +36,12 @@ Assim, a API permite consultar objetos, valores atuais e histórico, mas não pr
 
 ## Testes
 Os testes usam respostas simuladas e verificam login, cabeçalho Bearer, parâmetros das consultas e ausência de credenciais. Eles não autenticam em produção nem comprovam conectividade com a conta real. Após configurar as variáveis, validar em homologação com uma conta autorizada e objetos não críticos.
+
+
+## Estado da publicação e dos dados reais
+
+O frontend publicado em `smuploc-piloto.onrender.com` é um **Static Site**. Ele não executa as rotas Express deste repositório. A ponte descrita acima ainda precisa ser implantada como serviço backend e receber as variáveis secretas no ambiente privado do Render.
+
+A interface não deve exibir exemplos como se fossem equipamentos reais. Os registros antigos de demonstração foram retirados do carregamento inicial e a nova versão usa uma chave de armazenamento local diferente, para não reaproveitar automaticamente os dados sem origem da demonstração anterior. A API oficial smuP documentada fornece objetos e leituras atuais/históricas; ela não fornece ambientes, ordens de serviço, plantas, posições indoor nem associação de QR. Essas áreas devem permanecer vazias até receberem fontes oficiais ou cadastros reais autorizados.
+
+**Não considerar a integração ativa** até que o backend esteja implantado, a autenticação institucional esteja configurada e uma consulta real seja validada. Não inserir credenciais da smuP no frontend ou no Git.
