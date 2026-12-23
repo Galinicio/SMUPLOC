@@ -396,6 +396,7 @@ app.post('/api/environments', auth(), async (req, res, next) => {
 
 // Persistência compartilhada exclusiva dos mapas SMUPLOC. Continua protegida pelo login institucional.
 app.get('/api/environments/:environmentId/map', auth(), async (req, res, next) => {
+  if (!pool) return res.status(503).json({ error: 'PostgreSQL do SMUPLOC ainda não foi configurado.', code: 'SMUPLOC_DATABASE_PENDING' });
   try {
     const environment = await pool.query(
       'SELECT id, name FROM environments WHERE organization_id=$1 AND id=$2',
@@ -432,6 +433,7 @@ app.get('/api/environments/:environmentId/map', auth(), async (req, res, next) =
 });
 
 app.put('/api/environments/:environmentId/map', auth(), async (req, res, next) => {
+  if (!pool) return res.status(503).json({ error: 'PostgreSQL do SMUPLOC ainda não foi configurado.', code: 'SMUPLOC_DATABASE_PENDING' });
   const parsed = floorplanPayloadSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Dados do mapa inválidos.', details: parsed.error.flatten() });
   let decodedPlan = null;
