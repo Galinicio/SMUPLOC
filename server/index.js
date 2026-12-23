@@ -5,11 +5,13 @@ import rateLimit from 'express-rate-limit';
 import pg from 'pg';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
-import { createSmupApiClient } from './smup-api-client.js';
+import { createSmupUserClient } from './smup-user-client.js';
+import { createSmupUserSessionStore, readCookie, SMUP_SESSION_COOKIE } from './smup-user-sessions.js';
 
 const { Pool } = pg;
 const app = express();
-const smupApi = createSmupApiClient();
+const smupSessions = createSmupUserSessionStore();
+const smupLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
 const smupApiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 const port = Number(process.env.PORT || 10000);
 const databaseUrl = process.env.DATABASE_URL;
@@ -37,7 +39,8 @@ app.use(cors({
     return callback(new Error('Origem não autorizada pelo CORS.'));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
 }));
 app.use(express.json({ limit: '4mb' }));
 
@@ -157,7 +160,7 @@ async function audit(client, user, eventType, entityType, entityId, details = {}
 }
 
 app.get('/api/health', async (_req, res) => {
-  if (!pool) return res.json({ status: 'ok', database: 'not-configured', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: smupApi.configured() ? 'configured' : 'not-configured' });
+  if (!pool) return res.json({ status: 'ok', database: 'not-configured', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: 'individual-session' });
   try {
     await pool.query('SELECT 1');
     res.json({ status: 'ok', database: 'connected', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: smupApi.configured() ? 'configured' : 'not-configured' });
@@ -166,38 +169,125 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-// Proxy autenticado para a API oficial smuP. Credenciais e JWT ficam exclusivamente no servidor.
-app.get('/api/smup/status', auth(), (_req, res) => {
-  res.json({ configured: smupApi.configured(), provider: 'smuP', access: 'read-only' });
+// Sessões individuais criadas somente após o login oficial SMUP e uma consulta getObjs bem-sucedida.
+// O identificador da sessão e o TOKEN_SESSION ficam exclusivamente no backend (memória do processo).
+const smupCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'strict',
+  path: '/api',
+  maxAge: 8 * 60 * 60 * 1000
+};
+const smupLoginSchema = z.object({
+  username: z.string().trim().min(1).max(120),
+  password: z.string().min(1).max(240)
+}).strict();
+
+function requireSmupSession(req, res, next) {
+  const sessionId = readCookie(req.headers.cookie, SMUP_SESSION_COOKIE);
+  const session = smupSessions.get(sessionId);
+  if (!session) {
+    res.clearCookie(SMUP_SESSION_COOKIE, smupCookieOptions);
+    return res.status(401).json({ error: 'Entre novamente com sua conta institucional SMUP.', code: 'SMUP_LOGIN_REQUIRED' });
+  }
+  req.smupSessionId = sessionId;
+  req.smupClient = session.client;
+  next();
+}
+
+function safeText(value, max = 300) {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+function safeScalar(value) {
+  return value === null || ['string', 'number', 'boolean'].includes(typeof value) ? value : null;
+}
+function publicSmupObject(item) {
+  return {
+    ID_OBJ: Number.isSafeInteger(Number(item?.ID_OBJ)) ? Number(item.ID_OBJ) : null,
+    NAME_OBJ: safeText(item?.NAME_OBJ, 160),
+    DESCRIPTION_OBJ: safeText(item?.DESCRIPTION_OBJ, 300),
+    LAST_DATE_POST_OBJ: safeText(item?.LAST_DATE_POST_OBJ, 80)
+  };
+}
+function publicSensorReadings(data) {
+  if (!Array.isArray(data)) {
+    const error = new Error('A estrutura de dados atuais retornada pela SMUP ainda precisa ser confirmada.');
+    error.code = 'SMUP_SENSOR_FORMAT_UNCONFIRMED';
+    throw error;
+  }
+  return data.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({
+    icon: safeText(item.icon, 80),
+    symbol: safeText(item.symbol, 80),
+    description: safeText(item.description, 180),
+    current: safeScalar(item.current),
+    isOnline: safeScalar(item.isOnline),
+    lastAtt: safeScalar(item.lastAtt),
+    color: safeText(item.color, 40),
+    colorEvt: safeText(item.colorEvt, 40)
+  }));
+}
+
+app.post('/api/smup/session', smupLoginLimiter, async (req, res, next) => {
+  const parsed = smupLoginSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Informe seu usuário e senha institucionais.' });
+  const client = createSmupUserClient();
+  try {
+    await client.authenticate(parsed.data.username, parsed.data.password);
+    const objects = await client.listObjects();
+    if (!Array.isArray(objects)) {
+      const error = new Error('A lista de objetos da SMUP veio em formato não reconhecido.');
+      error.code = 'SMUP_OBJECT_FORMAT_UNCONFIRMED';
+      throw error;
+    }
+    const session = smupSessions.create(client);
+    res.cookie(SMUP_SESSION_COOKIE, session.id, smupCookieOptions);
+    res.json({ authenticated: true, objectCount: objects.length, expiresAt: session.expiresAt });
+  } catch (error) {
+    client.logout();
+    next(error);
+  }
 });
 
-app.get('/api/smup/objects', auth(), smupApiLimiter, async (_req, res, next) => {
+app.get('/api/smup/session', requireSmupSession, (_req, res) => {
+  res.json({ authenticated: true, provider: 'SMUP', access: 'read-only' });
+});
+
+app.delete('/api/smup/session', (req, res) => {
+  const sessionId = readCookie(req.headers.cookie, SMUP_SESSION_COOKIE);
+  if (sessionId) smupSessions.destroy(sessionId);
+  res.clearCookie(SMUP_SESSION_COOKIE, smupCookieOptions);
+  res.status(204).end();
+});
+
+// Proxy individual e somente leitura: cada chamada usa a sessão SMUP da própria pessoa.
+app.get('/api/smup/status', requireSmupSession, (_req, res) => {
+  res.json({ configured: true, provider: 'SMUP', access: 'read-only' });
+});
+
+app.get('/api/smup/objects', requireSmupSession, smupApiLimiter, async (req, res, next) => {
   try {
-    const items = await smupApi.listObjects();
-    res.json({ items });
+    const items = await req.smupClient.listObjects();
+    if (!Array.isArray(items)) return res.status(502).json({ error: 'Formato da lista de objetos não reconhecido.', code: 'SMUP_OBJECT_FORMAT_UNCONFIRMED' });
+    res.json({ items: items.map(publicSmupObject).filter(item => item.ID_OBJ !== null) });
   } catch (error) { next(error); }
 });
 
-app.get('/api/smup/objects/:objectId/data', auth(), smupApiLimiter, async (req, res, next) => {
+app.get('/api/smup/objects/:objectId/data', requireSmupSession, smupApiLimiter, async (req, res, next) => {
   const id = Number(req.params.objectId);
   if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'ID do objeto inválido.' });
   try {
-    const data = await smupApi.getObjectData(id);
-    res.json({ data });
+    // Confere a lista autorizada da própria sessão antes de aceitar um ID vindo do QR.
+    const allowedObjects = await req.smupClient.listObjects();
+    if (!Array.isArray(allowedObjects) || !allowedObjects.some(item => Number(item?.ID_OBJ) === id)) {
+      return res.status(404).json({ error: 'Este objeto não aparece na lista autorizada desta conta.', code: 'SMUP_OBJECT_NOT_IN_ACCOUNT' });
+    }
+    const data = await req.smupClient.getObjectData(id);
+    res.json({ objectId: id, sensors: publicSensorReadings(data) });
   } catch (error) { next(error); }
 });
 
-app.get('/api/smup/objects/:objectId/history', auth(), smupApiLimiter, async (req, res, next) => {
-  const id = Number(req.params.objectId);
-  const dateInit = Number(req.query.dateInit);
-  const dateEnd = Number(req.query.dateEnd);
-  if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(dateInit) || !Number.isSafeInteger(dateEnd) || dateInit <= 0 || dateEnd <= dateInit) {
-    return res.status(400).json({ error: 'Informe ID do objeto e período válido em Unix timestamp (início antes do fim).' });
-  }
-  try {
-    const data = await smupApi.getObjectHistory(id, dateInit, dateEnd);
-    res.json({ data });
-  } catch (error) { next(error); }
+app.get('/api/smup/objects/:objectId/history', requireSmupSession, smupApiLimiter, async (req, res, next) => {
+  return res.status(501).json({ error: 'Histórico ficará indisponível neste piloto inicial.', code: 'SMUP_HISTORY_NOT_ENABLED' });
 });
 
 app.post('/api/auth/login', (_req, res) => res.status(410).json({
@@ -589,9 +679,16 @@ app.use((error, _req, res, _next) => {
   if (error instanceof SyntaxError && Object.prototype.hasOwnProperty.call(error, 'body')) return res.status(400).json({ error: 'JSON inválido.' });
   if (error instanceof z.ZodError) return res.status(400).json({ error: 'Requisição inválida.', details: error.flatten() });
   if (error.message === 'Origem não autorizada pelo CORS.') return res.status(403).json({ error: error.message });
-  if (error.code === 'SMUP_NOT_CONFIGURED') return res.status(503).json({ error: 'Integração smuP ainda não configurada no servidor.' });
-  if (error.code === 'SMUP_AUTH_FAILED') return res.status(502).json({ error: 'A autenticação com a API smuP falhou. Verifique as credenciais configuradas no servidor.' });
-  if (error.code === 'SMUP_UPSTREAM_ERROR') return res.status(502).json({ error: 'A API smuP não concluiu a consulta. Tente novamente mais tarde.' });
+  if (error.code === 'SMUP_LOGIN_REJECTED') return res.status(401).json({ error: 'A SMUP não aceitou o usuário e a senha informados.', code: error.code });
+  if (error.code === 'SMUP_INVALID_CREDENTIALS') return res.status(400).json({ error: error.message, code: error.code });
+  if (error.code === 'SMUP_ACCESS_DENIED') return res.status(403).json({ error: 'A conta não tem autorização para esta consulta.', code: error.code });
+  if (error.code === 'SMUP_SESSION_EXPIRED') {
+    if (req.smupSessionId) smupSessions.destroy(req.smupSessionId);
+    res.clearCookie(SMUP_SESSION_COOKIE, smupCookieOptions);
+    return res.status(401).json({ error: error.message, code: error.code });
+  }
+  if (error.code === 'SMUP_SENSOR_FORMAT_UNCONFIRMED' || error.code === 'SMUP_OBJECT_FORMAT_UNCONFIRMED') return res.status(502).json({ error: error.message, code: error.code });
+  if (error.code === 'SMUP_UPSTREAM_ERROR') return res.status(502).json({ error: 'A SMUP não concluiu a consulta. Tente novamente mais tarde.', code: error.code });
 
   console.error('SMUPLOC API error:', error);
   res.status(500).json({ error: 'Erro interno. Consulte os logs do servidor.' });
