@@ -54,3 +54,8 @@ test('aceita separadores mistos de espaço, tabulação e pipe', () => {
     assert.equal(result.identifier, '6EC821140000C6DE');
   }
 });
+
+test('aceita ID_OBJ numérico quando a API o fornece como texto', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(resolver.resolveObjectId('{"ID_OBJ":"456"}'))),
+    { status: 'explicit-id-obj', idObj: 456 });
+});
