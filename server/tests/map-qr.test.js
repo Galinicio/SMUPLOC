@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const resolverSource = await readFile(new URL("../../js/qr-object-resolver.js", import.meta.url), "utf8");
-const context = { window: {} };
+const context = { window: {}, URL };
 vm.runInNewContext(resolverSource, context);
 const resolver = context.window.SmupQrResolver;
 
