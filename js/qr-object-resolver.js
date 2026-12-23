@@ -1,6 +1,6 @@
 /* Resolve only an explicit ID_OBJ field. Never infer cloud identity from serials or partial matches. */
 (() => {
-  const SENSITIVE_KEY = /(pass(word)?|token|secret|authorization|credential|api[_-]?key)/i;
+  const SENSITIVE_KEY = /(pass(word)?|token|secret|authorization|credential|api[_-]?key|cpf|phone|telefone)/i;
   function resolveObjectId(payload) {
     if (typeof payload !== "string" || payload.length > 2000) return { status: "unconfirmed", idObj: null };
     let parsed;
