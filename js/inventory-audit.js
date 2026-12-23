@@ -93,7 +93,10 @@
   function applyColumn() {
     const column = Number(byId("inventory-column").value);
     const values = state.rows.map(row => row[column]).filter(value => value != null && display(value));
-    const counts = new Map();\n    values.forEach(value => counts.set(normalize(value), (counts.get(normalize(value)) || 0) + 1));\n    state.expectedDuplicates = [...counts].filter(([,count]) => count > 1).map(([key]) => values.find(value => normalize(value) === key));\n    state.expected = unique(values);
+    const counts = new Map();
+    values.forEach(value => counts.set(normalize(value), (counts.get(normalize(value)) || 0) + 1));
+    state.expectedDuplicates = [...counts].filter(([,count]) => count > 1).map(([key]) => values.find(value => normalize(value) === key));
+    state.expected = unique(values);
     byId("inventory-file-status").textContent = state.fileName + " · " + state.expected.length + " identificador(es) únicos encontrados na coluna selecionada.";
     render();
   }
