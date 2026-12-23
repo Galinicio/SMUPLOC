@@ -12,7 +12,8 @@
     "test:frontend": "node --test server/tests/auth-ui.test.js server/tests/api-client.test.js server/tests/device-signatures.test.js server/tests/frontend-integrity.test.js server/tests/indoor-graph.test.js server/tests/indoor-positioning.test.js server/tests/indoor-routing.test.js server/tests/mobile-css.test.js server/tests/offline-core.test.js server/tests/offline-session.test.js server/tests/offline-sync.test.js server/tests/pwa-offline.test.js server/tests/spatial-model.test.js server/tests/test-walkthrough.test.js server/tests/reboot.test.js server/tests/inventory-audit.test.js server/tests/stock-control.test.js server/tests/map-qr.test.js server/tests/smup-reader.test.js server/tests/qr-object-resolver.test.js",
     "check:frontend": "node --check js/smup-reader.js && node --check js/qr-object-resolver.js && npm run test:frontend",
     "check:backend": "node --check server/index.js && node --check server/smup-user-client.js && node --check server/smup-user-sessions.js && node --test server/tests/api-schema.test.js server/tests/institutional-auth.test.js server/tests/smup-user-client.test.js server/tests/smup-user-sessions.test.js",
-    "check": "npm run check:frontend && npm run check:backend"
+    "check": "npm run check:frontend && npm run check:backend",
+    "test:backend": "undefined server/tests/smup-qr-matcher.test.js"
   },
   "engines": {
     "node": ">=20"
