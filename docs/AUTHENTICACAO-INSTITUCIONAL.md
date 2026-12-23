@@ -100,3 +100,17 @@ A API smuP atualmente documentada não descreve busca por QR, serial, MAC ou coo
 O editor de mapa permite enviar uma planta autorizada e marcar manualmente a posição visual dos equipamentos. Nesta fase, a imagem e as posições são salvas apenas no armazenamento local do navegador e podem ser incluídas no backup local. Nenhuma dessas operações grava na nuvem SMUP. A persistência compartilhada no backend dependerá da autenticação institucional e de provisionamento aprovado.
 
 O leitor QR reconhece somente o campo explícito `ID_OBJ` no nível superior de um JSON como candidato numérico. Isso não equivale a associação oficial: nenhum objeto é consultado até a SMUP confirmar o padrão do QR e o vínculo. Campos genéricos, números isolados e correspondências aproximadas não são usados para identificar objetos da nuvem.
+
+
+## Persistência compartilhada de plantas e posições (preparação técnica)
+
+Foi adicionada uma estrutura própria do SMUPLOC no PostgreSQL:
+- `environment_floorplans` guarda a imagem da planta em BYTEA, MIME permitido (PNG/JPEG/WebP), dimensões e autor técnico/auditoria.
+- A chave primária é organização + ambiente; a chave estrangeira garante que a planta pertença a um ambiente da mesma organização.
+- Imagens são limitadas a 2 MB, validadas pelo MIME e pela assinatura binária, não apenas pelo nome/extensão.
+- As posições visuais são armazenadas nos campos próprios do ativo (`assets.x`, `assets.z`, `assets.positioned`) e nunca enviadas à API SMUP.
+- As rotas `GET/PUT /api/environments/:environmentId/map` leem e gravam apenas recursos SMUPLOC, dentro do escopo da organização obtida da futura sessão institucional.
+- A gravação de planta e posições usa transação PostgreSQL; ativos de outra organização/ambiente são recusados.
+- A API aceita apenas coordenadas percentuais de 0 a 100 e permite remover uma posição sem apagar o equipamento.
+
+**Bloqueio mantido:** as rotas usam o middleware institucional que ainda responde HTTP 503. Não há login provisório, token local ou bypass. Portanto, a persistência compartilhada está preparada no backend, mas ainda não pode ser usada até a SMUP fornecer e homologar a autenticação individual e até o PostgreSQL ser provisionado.
