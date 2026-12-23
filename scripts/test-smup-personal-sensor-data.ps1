@@ -101,18 +101,49 @@ try {
 
     if ($null -eq $sensors) {
         Write-Host 'CONSULTA: ACEITA, MAS FORMATO DOS SENSORES AINDA PRECISA SER MAPEADO' -ForegroundColor Yellow
+        $envelopeKeys = @($result.PSObject.Properties.Name | Where-Object {
+            [string]$_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' -and [string]$_ -notmatch '(?i)password|token|cpf|phone|email|user'
+        })
+        Write-Host ('Campos da resposta (nomes apenas): ' + ($envelopeKeys -join ', '))
+
         if ($null -eq $data) {
-            Write-Host 'A API retornou data nulo.'
+            Write-Host 'DATA: nulo'
+        } elseif ($data -is [System.Array] -or $data -is [System.Collections.IList]) {
+            Write-Host "DATA: lista com $(@($data).Count) item(ns)"
         } else {
-            $safeKeys = @()
+            $dataKeys = @()
             if ($data -is [System.Collections.IDictionary]) {
-                $safeKeys = @($data.Keys | Where-Object { [string]$_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' })
+                $dataKeys = @($data.Keys)
             } else {
-                $safeKeys = @($data.PSObject.Properties.Name | Where-Object { [string]$_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' })
+                $dataKeys = @($data.PSObject.Properties.Name)
             }
-            Write-Host ('Campos de topo (nomes apenas): ' + ($safeKeys -join ', '))
-            Write-Host ('Tipo de resposta: ' + $data.GetType().FullName)
+            $safeKeys = @($dataKeys | Where-Object {
+                [string]$_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' -and [string]$_ -notmatch '(?i)password|token|cpf|phone|email|user'
+            })
+            Write-Host ('Campos de DATA (nomes apenas): ' + ($safeKeys -join ', '))
+            Write-Host ('Quantidade de propriedades em DATA: ' + $dataKeys.Count)
+            Write-Host ('Tipo de DATA: ' + $data.GetType().FullName)
+
+            foreach ($key in $safeKeys) {
+                $child = if ($data -is [System.Collections.IDictionary]) { $data[$key] } else { $data.$key }
+                if ($null -eq $child) {
+                    Write-Host "  $key : nulo"
+                } elseif ($child -is [System.Array] -or $child -is [System.Collections.IList]) {
+                    Write-Host "  $key : lista com $(@($child).Count) item(ns)"
+                } elseif ($child -is [string] -or $child.GetType().IsPrimitive -or $child -is [decimal]) {
+                    Write-Host "  $key : valor simples (conteudo oculto)"
+                } else {
+                    $nestedKeys = @()
+                    if ($child -is [System.Collections.IDictionary]) { $nestedKeys = @($child.Keys) }
+                    else { $nestedKeys = @($child.PSObject.Properties.Name) }
+                    $nestedSafe = @($nestedKeys | Where-Object {
+                        [string]$_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' -and [string]$_ -notmatch '(?i)password|token|cpf|phone|email|user'
+                    })
+                    Write-Host "  $key : $($child.GetType().FullName); propriedades: $($nestedSafe -join ', ')"
+                }
+            }
         }
+        Write-Host 'Nenhum valor de sensor, dado pessoal, senha ou token foi exibido.'
         return
     }
 
