@@ -2,10 +2,6 @@ const IDENTIFIER_PATTERN = /^[A-Za-z0-9]{16}$/;
 const MAX_DEPTH = 6;
 const MAX_NODES = 5000;
 
-function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&');
-}
-
 function collectMatches(value, identifier, path = '', depth = 0, state = { count: 0 }, found = []) {
   if (depth > MAX_DEPTH || state.count >= MAX_NODES || value === null || value === undefined) return found;
   state.count += 1;
@@ -21,7 +17,7 @@ function collectMatches(value, identifier, path = '', depth = 0, state = { count
     return found;
   }
   if (typeof value === 'string') {
-    const token = new RegExp('(^|[^A-Za-z0-9])' + escapeRegExp(identifier) + '($|[^A-Za-z0-9])');
+    const token = new RegExp('(^|[^A-Za-z0-9])' + identifier + '($|[^A-Za-z0-9])');
     if (token.test(value)) found.push(path || '(campo raiz)');
   }
   return found;
