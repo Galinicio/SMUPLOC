@@ -151,7 +151,7 @@ h2 { font-size: 18px; }
   .task-card { grid-template-columns: 1fr; }.task-actions { justify-content: start; }.task-title-row { align-items: flex-start; flex-direction: column; gap: 4px; }
   .map-controls { flex-wrap: wrap; }.map-controls label { width: 100%; }.map-controls select { width: 100%; }.map-controls button { flex: 1 1 45%; }
   .floor-map.large { min-height: 380px; }
-  .mobile-nav { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; height: calc(68px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(6,1fr); padding: 7px 4px env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: var(--white); }
+  .mobile-nav { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; height: calc(68px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(7,1fr); padding: 7px 4px env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: var(--white); }
   .mobile-nav button { display: grid; place-items: center; gap: 1px; border: 0; background: transparent; color: var(--muted); }.mobile-nav button.active { color: var(--blue); }.mobile-nav span { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-size: 9px; }.mobile-nav small { font-size: 9px; }
 }
 
