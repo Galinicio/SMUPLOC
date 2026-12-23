@@ -233,8 +233,10 @@ function publicSensorReadings(data) {
 
 app.post('/api/smup/session', smupLoginLimiter, async (req, res, next) => {
   const previousSessionId = readCookie(req.headers.cookie, SMUP_SESSION_COOKIE);
-  if (previousSessionId) smupSessions.destroy(previousSessionId);
-  res.clearCookie(SMUP_SESSION_COOKIE, smupCookieOptions);
+  if (previousSessionId) {
+    smupSessions.destroy(previousSessionId);
+    res.clearCookie(SMUP_SESSION_COOKIE, smupCookieOptions);
+  }
   const parsed = smupLoginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Informe seu usuário e senha institucionais.' });
   const client = createSmupUserClient();
