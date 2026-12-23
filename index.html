@@ -191,12 +191,25 @@
       </section>
 
       <section class="view" id="view-mapa" data-view-name="Mapa indoor">
-        <div class="map-workspace">
-          <div class="map-controls">
-            <p class="map-disclaimer">A API smuP consultada não fornece planta, pavimentos ou coordenadas indoor. Nenhum mapa fictício será exibido.</p>
-          </div>
-          <div class="floor-map large" id="large-floor-map"></div>
+        <div class="panel map-editor-intro">
+          <p class="eyebrow">MAPA DO AMBIENTE · RECURSO LOCAL</p>
+          <h2>Planta baixa e posição visual dos equipamentos</h2>
+          <p>Envie uma planta autorizada e marque onde cada equipamento fica. A planta e as posições são salvas somente neste dispositivo. Isso não altera a nuvem SMUP nem envia comandos aos sensores.</p>
         </div>
+        <div class="panel map-editor-toolbar">
+          <label>Ambiente<select id="map-environment-select"><option value="">Cadastre um ambiente primeiro</option></select></label>
+          <label>Equipamento para posicionar<select id="map-equipment-select" disabled><option value="">Selecione um ambiente</option></select></label>
+          <label class="secondary-button map-upload-button">Enviar planta (PNG/JPG/WebP)<input id="map-plan-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+          <button class="secondary-button" id="map-remove-plan" type="button" disabled>Remover planta</button>
+          <button class="secondary-button" id="map-clear-position" type="button" disabled>Remover posição</button>
+        </div>
+        <p class="map-editor-hint" id="map-editor-hint" role="status" aria-live="polite">Cadastre um ambiente para começar. Depois envie uma planta baixa.</p>
+        <div class="panel map-editor-panel">
+          <div id="map-plan-canvas" class="map-plan-canvas">
+            <div class="map-plan-empty"><strong>Nenhuma planta enviada</strong><span>Use uma planta baixa real e autorizada do local.</span></div>
+          </div>
+        </div>
+        <p class="map-editor-footnote">As marcações são referências visuais manuais, não localização automática nem coordenadas fornecidas pela API.</p>
       </section>
     </main>
   </div>
@@ -222,6 +235,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="js/pwa.js"></script>
   <script src="js/reboot-app.js"></script>
+  <script src="js/indoor-map-editor.js"></script>
+  <script src="js/qr-object-resolver.js"></script>
   <script src="js/inventory-audit.js"></script>
   <script src="js/stock-control.js"></script>
 </body>
