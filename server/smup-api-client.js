@@ -10,13 +10,13 @@ export function createSmupApiClient({
   let token = null;
   let loginPromise = null;
 
-  async function login(force = false) {
+  async function login() {
     if (!username || !password) {
       const error = new Error('Integração smuP não configurada no servidor.');
       error.code = 'SMUP_NOT_CONFIGURED';
       throw error;
     }
-    if (!force && token) return token;
+    if (token) return token;
     if (loginPromise) return loginPromise;
     loginPromise = (async () => {
       const response = await fetchImpl(baseUrl + '/app/user/login', {
@@ -50,7 +50,7 @@ export function createSmupApiClient({
     const body = await response.json().catch(() => ({}));
     if (response.status === 401 && !retried) {
       token = null;
-      await login(true);
+      await login();
       return post(path, payload, true);
     }
     if (!response.ok || body?.success !== true) {
