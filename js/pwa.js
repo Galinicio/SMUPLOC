@@ -3,7 +3,7 @@ const PwaStatus = {
     const status = document.getElementById("pwa-status");
     const updateStatus = () => {
       status.textContent = navigator.onLine
-        ? "Dados ficticios neste dispositivo"
+        ? "Dados locais neste dispositivo"
         : "Sem internet · dados locais";
     };
     window.addEventListener("online", updateStatus);
