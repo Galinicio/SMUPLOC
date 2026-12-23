@@ -56,7 +56,7 @@ Não inventar endpoints, claims, chaves, URLs ou fluxos. O contrato deve ser con
 5. Cada consulta é autorizada conforme o escopo do usuário. Se a API não aplicar permissões individualmente, o backend deve aplicar as restrições verificadas antes de devolver qualquer dado.
 6. O backend consulta a API smuP somente por operações de leitura e devolve ao frontend apenas os campos necessários.
 
-O navegador nunca recebe SMUP_API_USERNAME, SMUP_API_PASSWORD nem o token técnico TOKEN_SESSION.
+O navegador nunca recebe TOKEN_SESSION nem um Bearer token. A senha é enviada no corpo HTTPS do login e não é armazenada. Não existe credencial SMUP compartilhada em variável de ambiente.
 
 ## Publicação independente no Render
 
@@ -114,3 +114,22 @@ Foi adicionada uma estrutura própria do SMUPLOC no PostgreSQL:
 - A API aceita apenas coordenadas percentuais de 0 a 100 e permite remover uma posição sem apagar o equipamento.
 
 **Bloqueio mantido:** as rotas usam o middleware institucional que ainda responde HTTP 503. Não há login provisório, token local ou bypass. Portanto, a persistência compartilhada está preparada no backend, mas ainda não pode ser usada até a SMUP fornecer e homologar a autenticação individual e até o PostgreSQL ser provisionado.
+
+
+## Piloto de sessão individual via endpoint oficial (em validação)
+
+O teste manual do responsável pelo piloto confirmou que o endpoint oficial `POST /app/user/login` aceitou sua credencial pessoal e que a mesma sessão foi aceita por `POST /app/object/getObjs`, retornando uma lista com um objeto. Isso confirma o login e a listagem para essa conta; não comprova ainda a autorização de `getObjData`, a aplicação completa de permissões nem a aprovação formal da SMUP para uso externo desse fluxo.
+
+Foi preparada uma implementação restrita para o piloto:
+- A pessoa informa a própria credencial no formulário dedicado `reader.html`.
+- O backend envia usuário e senha diretamente ao endpoint oficial e descarta as referências à senha após a autenticação.
+- O TOKEN_SESSION fica somente na memória do backend e é associado a um cookie de sessão aleatório, HttpOnly, SameSite=Strict e Secure em produção.
+- O navegador não armazena nem recebe senha ou TOKEN_SESSION.
+- A sessão é volátil e termina quando o processo reinicia ou quando a API SMUP recusa o token.
+- A listagem é obtida com a própria sessão. Um ID_OBJ enviado pelo QR só pode ser consultado se estiver na lista devolvida à mesma sessão.
+- A resposta pública remove CPF, telefone e campos que não são necessários à tela.
+- O proxy expõe somente consultas de leitura. As rotas de ambientes, ativos, mapas e sincronização continuam bloqueadas.
+
+**Atenção:** esse fluxo usa o endpoint oficial documentado, mas não é SSO/OIDC. Antes de uso externo, a equipe SMUP deve confirmar que aplicações de terceiros podem receber a credencial individual dessa forma e que as rotas de leitura aplicam as permissões individuais. Se isso não for confirmado, o piloto não deve ser publicado com credenciais reais.
+
+A sessão em memória é adequada apenas para validação de uma instância. Não usar múltiplas instâncias ou escalar sem mecanismo de sessão compartilhada seguro e aprovado.
