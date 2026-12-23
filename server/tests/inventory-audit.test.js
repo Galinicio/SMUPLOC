@@ -10,6 +10,8 @@ test('inventario QR possui importacao Excel/CSV, leitura por camera e comparacao
   assert.match(html, /inventory-video/);
   assert.match(js, /cdn\.sheetjs\.com/);
   assert.match(js, /BarcodeDetector/);
+  assert.match(js, /jsQR/);
+  assert.match(js, /lastSeenAt/);
   assert.match(js, /fora_da_planilha/);
   assert.match(js, /nao_lido/);
   assert.match(js, /URL\.createObjectURL/);
