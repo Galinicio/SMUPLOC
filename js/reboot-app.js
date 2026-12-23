@@ -33,6 +33,7 @@ const rebootApp = {
     this.renderEquipmentOptions(document.getElementById("task-equipment").value, document.getElementById("task-environment").value);
     this.renderMetrics();
     this.renderActivity();
+    window.IndoorMapEditor?.render();
   },
 
   persist() {
