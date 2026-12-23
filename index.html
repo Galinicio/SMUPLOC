@@ -186,18 +186,14 @@
         <div class="panel inventory-intro" style="margin-top:14px">
           <p class="eyebrow">INTEGRAÇÃO COM A SMUP WEB</p>
           <h2>Validação no cadastro oficial</h2>
-          <p id="stock-api-status">O backend já possui uma ponte protegida e somente de leitura para listar objetos, consultar dados atuais e histórico da API smuP. Ela precisa das credenciais SMUP_API_USERNAME e SMUP_API_PASSWORD configuradas como segredos no servidor e de uma sessão autenticada do SMUPLOC. O guia não documenta busca direta por QR Code: a associação entre o conteúdo lido e o ID_OBJ ainda precisa ser confirmada com a SMUP. Nenhuma credencial deve ser colocada nesta tela.</p>
+          <p id="stock-api-status">A API oficial smuP já foi mapeada, mas este endereço está hospedado como site estático e ainda não possui o serviço backend publicado. Por isso, nenhum dado da nuvem é exibido aqui ainda. A conexão depende de implantar o backend seguro, configurar as credenciais no Render e habilitar a autenticação institucional. O guia da API não documenta busca direta por QR Code; a associação entre o código e o ID_OBJ também precisa ser confirmada.</p>
         </div>
       </section>
 
       <section class="view" id="view-mapa" data-view-name="Mapa indoor">
         <div class="map-workspace">
           <div class="map-controls">
-            <label>Pavimento<select id="floor-select"><option>Terreo</option><option>1o andar</option><option>2o andar</option></select></label>
-            <button class="secondary-button" id="offline-checkin-button" type="button">Check-in</button>
-            <button class="secondary-button" id="offline-checkout-button" type="button">Check-out</button>
-            <button class="secondary-button" id="offline-report-button" type="button">Exportar</button>
-            <button class="secondary-button" id="offline-sync-button" type="button">Sincronização indisponível</button>
+            <p class="map-disclaimer">A API smuP consultada não fornece planta, pavimentos ou coordenadas indoor. Nenhum mapa fictício será exibido.</p>
           </div>
           <div class="floor-map large" id="large-floor-map"></div>
         </div>
