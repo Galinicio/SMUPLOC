@@ -73,11 +73,11 @@ test('reboot fornece ordens locais mas nao anuncia evidencias ou sincronizacao a
   assert.match(ops, /offline-new-task-evidence/);
 });
 
-test('sessão API valida issuer, audience e algoritmo do JWT', async () => {
+test('backend bloqueia sessões até a autenticação institucional ser integrada', async () => {
   const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
-  assert.match(source, /issuer: 'smuploc-api'/);
-  assert.match(source, /audience: 'smuploc-client'/);
-  assert.match(source, /algorithms: \['HS256'\]/);
+  assert.match(source, /INSTITUTIONAL_AUTH_PENDING/);
+  assert.match(source, /LOCAL_AUTH_DISABLED/);
+  assert.doesNotMatch(source, /jwt\\.verify|jwt\\.sign/);
 });
 
 test('fila de sincronização reenvia operações idempotentes antes de baixar snapshot', async () => {

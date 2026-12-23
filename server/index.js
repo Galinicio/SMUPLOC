@@ -2,10 +2,7 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import pg from 'pg';
-import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { createSmupApiClient } from './smup-api-client.js';
@@ -15,7 +12,6 @@ const app = express();
 const smupApi = createSmupApiClient();
 const smupApiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 const port = Number(process.env.PORT || 10000);
-const jwtSecret = process.env.JWT_SECRET;
 const databaseUrl = process.env.DATABASE_URL;
 const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(v => v.trim()).filter(Boolean);
 // Sincronização offline fica bloqueada até habilitação operacional e aprovação explícita do provedor de identidade.
@@ -23,18 +19,15 @@ const offlineSyncEnabled = process.env.ENABLE_OFFLINE_SYNC === 'true' &&
   process.env.SMUPLOC_SYNC_AUTH_APPROVED === 'true';
 if (process.env.NODE_ENV === 'production' && allowedOrigins.length === 0) throw new Error('CORS_ORIGINS deve listar a origem do frontend em produção.');
 
-if (!databaseUrl) throw new Error('DATABASE_URL não configurada.');
-if (!jwtSecret || jwtSecret.length < 32) throw new Error('JWT_SECRET deve ter pelo menos 32 caracteres.');
-
-const pool = new Pool({
+const pool = databaseUrl ? new Pool({
   connectionString: databaseUrl,
   // Render internal Postgres URLs usam rede privada; TLS externo pode ser habilitado
   // pela própria DATABASE_URL/PGSSLMODE sem desativar validação de certificado.
   max: Number(process.env.PG_POOL_MAX || 10),
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000
-});
-pool.on('error', error => console.error('PostgreSQL pool error:', error));
+}) : null;
+pool?.on('error', error => console.error('PostgreSQL pool error:', error));
 
 app.disable('x-powered-by');
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -48,7 +41,6 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '1mb' }));
 
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
 const idSchema = z.string().trim().min(1).max(120);
 const environmentSchema = z.object({
   id: idSchema,
@@ -113,23 +105,13 @@ const offlineSyncRequestSchema = z.object({
   operations: z.array(offlineOperationSchema).min(1).max(20)
 }).strict();
 
-function auth(requiredRoles = []) {
-  return (req, res, next) => {
-    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-    try {
-      const payload = jwt.verify(token, jwtSecret, {
-        issuer: 'smuploc-api',
-        audience: 'smuploc-client',
-        algorithms: ['HS256']
-      });
-      if (!payload.sub || !payload.org || !payload.role) return res.status(401).json({ error: 'Token inválido.' });
-      if (requiredRoles.length && !requiredRoles.includes(payload.role)) return res.status(403).json({ error: 'Permissão insuficiente.' });
-      req.user = { id: payload.sub, organizationId: payload.org, role: payload.role };
-      next();
-    } catch {
-      return res.status(401).json({ error: 'Autenticação necessária.' });
-    }
-  };
+function auth() {
+  // Fail closed: nenhum JWT local ou token smuP de integração é aceito como identidade humana.
+  // Este bloqueio só será removido após a integração oficial de identidade e permissões da nuvem SMUP.
+  return (_req, res) => res.status(503).json({
+    error: 'A autenticação institucional da SMUP ainda não foi configurada. Acesso protegido permanece bloqueado.',
+    code: 'INSTITUTIONAL_AUTH_PENDING'
+  });
 }
 
 async function audit(client, user, eventType, entityType, entityId, details = {}) {
@@ -140,11 +122,12 @@ async function audit(client, user, eventType, entityType, entityId, details = {}
 }
 
 app.get('/api/health', async (_req, res) => {
+  if (!pool) return res.json({ status: 'ok', database: 'not-configured', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: smupApi.configured() ? 'configured' : 'not-configured' });
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'ok', database: 'connected', api: 'smuploc', officialSmupApi: smupApi.configured() ? 'configured' : 'not-configured' });
+    res.json({ status: 'ok', database: 'connected', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: smupApi.configured() ? 'configured' : 'not-configured' });
   } catch {
-    res.status(503).json({ status: 'degraded', database: 'unavailable' });
+    res.status(503).json({ status: 'degraded', database: 'unavailable', institutionalAuth: 'pending' });
   }
 });
 
@@ -182,21 +165,10 @@ app.get('/api/smup/objects/:objectId/history', auth(), smupApiLimiter, async (re
   } catch (error) { next(error); }
 });
 
-app.post('/api/auth/login', loginLimiter, async (req, res, next) => {
-  try {
-    const input = z.object({ email: z.string().email().max(200), password: z.string().min(1).max(200) }).parse(req.body);
-    const result = await pool.query(
-      'SELECT id, organization_id, email, password_hash, display_name, role, active FROM users WHERE lower(email)=lower($1) LIMIT 1',
-      [input.email]
-    );
-    const user = result.rows[0];
-    if (!user || !user.active || !(await bcrypt.compare(input.password, user.password_hash))) {
-      return res.status(401).json({ error: 'E-mail ou senha inválidos.' });
-    }
-    const token = jwt.sign({ org: user.organization_id, role: user.role }, jwtSecret, { subject: user.id, expiresIn: '8h', issuer: 'smuploc-api', audience: 'smuploc-client' });
-    res.json({ token, expiresIn: 28800, user: { id: user.id, organizationId: user.organization_id, email: user.email, name: user.display_name, role: user.role } });
-  } catch (error) { next(error); }
-});
+app.post('/api/auth/login', (_req, res) => res.status(410).json({
+  error: 'O login local por e-mail e senha foi desativado. Utilize o fluxo institucional SMUP quando ele estiver integrado.',
+  code: 'LOCAL_AUTH_DISABLED'
+}));
 
 app.get('/api/me', auth(), (req, res) => res.json({ user: req.user }));
 
@@ -353,43 +325,7 @@ app.post('/api/offline/sync', auth(['admin', 'technician']), async (req, res, ne
   finally { client.release(); }
 });
 
-app.get('/api/users', auth(['admin']), async (req, res, next) => {
-  try {
-    const result = await pool.query(
-      'SELECT id, email, display_name AS "displayName", role, active, created_at AS "createdAt" FROM users WHERE organization_id=$1 ORDER BY display_name, email',
-      [req.user.organizationId]
-    );
-    res.json({ items: result.rows });
-  } catch (error) { next(error); }
-});
 
-app.post('/api/users', auth(['admin']), async (req, res, next) => {
-  const parsed = z.object({
-    email: z.string().email().max(200),
-    password: z.string().min(12).max(200),
-    displayName: z.string().trim().min(1).max(100),
-    role: z.enum(['admin', 'technician', 'client'])
-  }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Dados de usuário inválidos. A senha inicial deve ter ao menos 12 caracteres.', details: parsed.error.flatten() });
-  const v = parsed.data;
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const id = randomUUID();
-    const passwordHash = await bcrypt.hash(v.password, 12);
-    await client.query(
-      'INSERT INTO users (id, organization_id, email, password_hash, display_name, role) VALUES ($1,$2,lower($3),$4,$5,$6)',
-      [id, req.user.organizationId, v.email, passwordHash, v.displayName, v.role]
-    );
-    await audit(client, req.user, 'user.created', 'user', id, { role: v.role });
-    await client.query('COMMIT');
-    res.status(201).json({ user: { id, email: v.email.toLowerCase(), name: v.displayName, role: v.role } });
-  } catch (error) {
-    await client.query('ROLLBACK');
-    if (error.code === '23505') return res.status(409).json({ error: 'Este e-mail já está cadastrado no SMUPLOC.' });
-    next(error);
-  } finally { client.release(); }
-});
 
 app.get('/api/environments', auth(), async (req, res, next) => {
   try {
@@ -522,39 +458,15 @@ app.use((error, _req, res, _next) => {
 });
 
 async function bootstrap() {
-  const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
-  await pool.query(schema);
-  const email = process.env.BOOTSTRAP_ADMIN_EMAIL;
-  const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
-  if (Boolean(email) !== Boolean(password)) throw new Error('Configure BOOTSTRAP_ADMIN_EMAIL e BOOTSTRAP_ADMIN_PASSWORD juntos.');
-  if (password && password.length < 12) throw new Error('BOOTSTRAP_ADMIN_PASSWORD deve ter pelo menos 12 caracteres.');
-  if (process.env.NODE_ENV === 'production' && !email) throw new Error('Configure a conta administrativa inicial antes de iniciar em produção.');
-  if (email && password) {
-    z.string().email().parse(email);
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
-      // Evita duas instâncias criarem organizações iniciais em paralelo.
-      await client.query('SELECT pg_advisory_xact_lock(72419021)');
-      const exists = await client.query('SELECT id FROM users LIMIT 1');
-      if (!exists.rowCount) {
-        const orgId = randomUUID();
-        const userId = randomUUID();
-        const hash = await bcrypt.hash(password, 12);
-        await client.query('INSERT INTO organizations (id,name) VALUES ($1,$2)', [orgId, process.env.BOOTSTRAP_ORG_NAME || 'Organização SMUPLOC']);
-        await client.query(
-          'INSERT INTO users (id,organization_id,email,password_hash,display_name,role) VALUES ($1,$2,lower($3),$4,$5,$6)',
-          [userId, orgId, email, hash, process.env.BOOTSTRAP_ADMIN_NAME || 'Administrador', 'admin']
-        );
-        console.log('Conta administrativa inicial criada.');
-      }
-      await client.query('COMMIT');
-    } catch (error) { await client.query('ROLLBACK'); throw error; }
-    finally { client.release(); }
+  // O banco é opcional para o proxy de consulta à smuP. Recursos locais que dependem
+  // de PostgreSQL só poderão ser habilitados depois de provisionamento e autenticação institucional.
+  if (pool) {
+    const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
+    await pool.query(schema);
   }
   const server = app.listen(port, '0.0.0.0', () => console.log(`SMUPLOC API ouvindo na porta ${port}`));
-  process.once('SIGTERM', () => server.close(async () => { await pool.end(); process.exit(0); }));
-  process.once('SIGINT', () => server.close(async () => { await pool.end(); process.exit(0); }));
+  process.once('SIGTERM', () => server.close(async () => { await pool?.end(); process.exit(0); }));
+  process.once('SIGINT', () => server.close(async () => { await pool?.end(); process.exit(0); }));
 }
 
 if (process.env.NODE_ENV !== 'test') bootstrap().catch(error => { console.error('Falha ao iniciar API:', error); process.exit(1); });

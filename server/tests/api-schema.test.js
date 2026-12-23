@@ -14,3 +14,11 @@ test('schema não armazena senha de Access Point em coluna dedicada', async () =
   const sql = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
   assert.doesNotMatch(sql, /access_point_password|wifi_password|password_qr/i);
 });
+
+test('schema não cria identidade local nem armazena senha ou perfil de usuário', async () => {
+  const sql = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
+  assert.doesNotMatch(sql, /CREATE TABLE IF NOT EXISTS users/i);
+  assert.doesNotMatch(sql, /password_hash|users_email_global_unique/i);
+  assert.doesNotMatch(sql, /REFERENCES users\s*\(/i);
+  assert.match(sql, /actor_user_id TEXT/);
+});
