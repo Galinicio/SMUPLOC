@@ -1,76 +1,94 @@
-# Autenticação institucional do SMUPLOC
+# Autenticação e autorização da nuvem SMUP
 
-## Decisão de arquitetura
+## Decisão arquitetural obrigatória
 
-O acesso de produção ao SMUPLOC deve começar pelo fluxo institucional da SMUP/Telegram. A SMUP é a autoridade de identidade, organização, papéis e permissões. O SMUPLOC não deve criar uma segunda base de senhas nem decidir sozinho quem é administrador, técnico ou cliente.
+O SMUPLOC deve reutilizar a identidade, o login e as permissões da própria nuvem SMUP, por meio de um mecanismo oficial e seguro disponibilizado pela SMUP. A nuvem SMUP é a autoridade final sobre quem é o usuário, a quais organizações/unidades pertence e quais dados pode consultar.
 
-A conta usada pelo backend para consultar a API smuP é uma credencial técnica de integração. Ela **não** autentica uma pessoa e não deve ser confundida com a sessão do usuário.
+O SMUPLOC não cria usuários paralelos, não mantém senhas próprias para substituir as da nuvem e não concede permissões que a nuvem não concedeu. Também não altera usuários, senhas, perfis, permissões, configurações ou dados da nuvem.
+
+A autenticação humana e a credencial técnica usada pelo backend para consultar a API smuP são coisas distintas. A credencial técnica nunca representa a identidade de uma pessoa e deve permanecer exclusivamente no ambiente privado do backend.
+
+## Limite de escrita
+
+O SMUPLOC é somente leitura em relação à nuvem SMUP. Pode consultar e apresentar exclusivamente os dados autorizados para o usuário autenticado.
+
+As únicas alterações permitidas são nos recursos próprios do SMUPLOC, armazenados separadamente:
+- cadastro e manutenção de plantas baixas;
+- posicionamento visual de sensores e objetos nas plantas;
+- mapas, ambientes e configurações criados no SMUPLOC;
+- demais funcionalidades próprias, sem escrita na nuvem ou nos equipamentos.
+
+É proibido criar ou alterar usuários, senhas, permissões, perfis, configurações ou dados na nuvem SMUP; também é proibido enviar comandos ou configurações aos sensores.
 
 ## Estado implementado nesta etapa
 
-- O login local `POST /api/auth/login` foi desativado e responde HTTP 410.
-- A criação automática de administrador no início do servidor foi removida.
-- Não há aceitação de JWT local como identidade institucional.
-- As rotas protegidas respondem HTTP 503 com `INSTITUTIONAL_AUTH_PENDING` até que o contrato institucional seja implementado.
-- O backend pode iniciar sem PostgreSQL para permitir publicar e verificar a infraestrutura básica. Recursos que dependem de banco continuam indisponíveis sem `DATABASE_URL`.
-- O proxy da API smuP permanece somente de leitura. As credenciais técnicas ficam no ambiente privado do backend.
+- O login local POST /api/auth/login foi desativado e responde HTTP 410.
+- A criação automática de administrador local foi removida.
+- Nenhum JWT local é aceito como identidade da nuvem.
+- As rotas protegidas permanecem bloqueadas com HTTP 503 e INSTITUTIONAL_AUTH_PENDING até a integração oficial de identidade e autorização da SMUP.
+- O backend pode iniciar sem PostgreSQL para permitir verificar a infraestrutura básica. Recursos próprios que exigem persistência precisam de banco separado e configurado.
+- O proxy da API smuP permanece somente de leitura. Credenciais técnicas ficam no ambiente privado do backend.
 
-Este bloqueio é intencional: é preferível mostrar que a autenticação está pendente a aceitar uma identidade inventada ou expor dados dos objetos.
+O bloqueio é intencional: não se deve liberar dados usando uma identidade presumida ou uma conta técnica compartilhada como se fosse o usuário humano.
 
-## Contrato que precisamos receber da SMUP
+## Contrato que precisamos confirmar com a SMUP
 
-Antes de liberar as rotas protegidas, confirmar com a equipe responsável:
+A documentação de API atualmente disponível descreve um login técnico (POST /app/user/login) e rotas de consulta de objetos, leituras atuais e histórico. Ela ainda não comprova um fluxo de autenticação individual para aplicações externas nem descreve como recuperar e aplicar todas as permissões do usuário.
 
-1. Como o usuário sai do Telegram e entra no SMUPLOC: link profundo, redirecionamento, WebView ou outro fluxo aprovado.
-2. Qual artefato o SMUP entrega ao SMUPLOC: JWT assinado ou código temporário de uso único.
-3. Como o backend valida esse artefato: chave pública/JWKS, endpoint de introspecção ou troca server-to-server.
-4. Valores oficiais de emissor (`issuer`), público-alvo (`audience`), algoritmo e tolerâncias de relógio, quando aplicável.
-5. Identificador estável do usuário, organização/unidade, papéis e permissões que podem ser confiados.
-6. Como expiração, renovação, logout e revogação de sessão funcionam.
-7. Se há ambiente de homologação e contas de teste autorizadas.
+Antes de liberar consultas protegidas, confirmar com a equipe SMUP:
 
-Não criar endpoints, claims, chaves ou URLs presumidos. O contrato deve vir da SMUP.
+1. Qual mecanismo oficial permite ao usuário entrar no SMUPLOC com a mesma conta da nuvem (SSO, OAuth/OIDC, sessão delegada ou outro fluxo aprovado).
+2. Como o backend valida a identidade: assinatura/JWKS, introspecção ou troca server-to-server.
+3. Como obter identificador estável do usuário, organização/unidade e permissões efetivas.
+4. Se cada consulta à API respeita as permissões individuais do usuário, ou como o backend deve aplicar essas restrições.
+5. Como expiração, renovação, logout e revogação de sessão funcionam.
+6. Se há ambiente de homologação e contas de teste autorizadas.
+
+Não inventar endpoints, claims, chaves, URLs ou fluxos. O contrato deve ser confirmado pela SMUP.
 
 ## Fluxo-alvo
 
-1. Usuário inicia pelo Telegram conforme o processo oficial.
-2. A SMUP autentica o usuário e emite ou troca uma credencial curta destinada ao SMUPLOC.
-3. O backend valida a credencial diretamente com o mecanismo oficial.
-4. O backend monta o contexto de usuário e permissões a partir de claims institucionais verificadas.
-5. O frontend usa a sessão autorizada para consultar o backend.
-6. O backend consulta a API smuP com sua própria conta técnica e devolve somente os campos necessários.
+1. A pessoa inicia o acesso ao SMUPLOC usando a identidade da nuvem SMUP.
+2. O SMUPLOC recebe ou troca uma credencial delegada, limitada ao público e às permissões necessários.
+3. O backend valida a credencial pelo mecanismo oficial da SMUP.
+4. A identidade e as permissões efetivas são obtidas da fonte oficial; o SMUPLOC não as redefine.
+5. Cada consulta é autorizada conforme o escopo do usuário. Se a API não aplicar permissões individualmente, o backend deve aplicar as restrições verificadas antes de devolver qualquer dado.
+6. O backend consulta a API smuP somente por operações de leitura e devolve ao frontend apenas os campos necessários.
 
-O navegador nunca recebe `SMUP_API_USERNAME`, `SMUP_API_PASSWORD` nem o token técnico `TOKEN_SESSION` da API smuP.
+O navegador nunca recebe SMUP_API_USERNAME, SMUP_API_PASSWORD nem o token técnico TOKEN_SESSION.
 
 ## Publicação independente no Render
 
-O arquivo `render.yaml` prepara um Web Service Node separado do Static Site atual. Ele usa o plano gratuito, não cria banco de dados e não faz deploy automático. A configuração de segredos é solicitada no próprio Render.
+O arquivo render.yaml prepara um Web Service Node separado do Static Site atual. Usa o plano gratuito, não cria banco de dados e não faz deploy automático. Segredos devem ser configurados diretamente no Render.
 
 Variáveis previstas:
-- `NODE_ENV=production`
-- `CORS_ORIGINS=https://smuploc-piloto.onrender.com`
-- `SMUP_API_USERNAME` (segredo inserido no Render)
-- `SMUP_API_PASSWORD` (segredo inserido no Render)
+- NODE_ENV=production
+- CORS_ORIGINS=https://smuploc-piloto.onrender.com
+- SMUP_API_USERNAME (segredo inserido no Render)
+- SMUP_API_PASSWORD (segredo inserido no Render)
 
-`DATABASE_URL` é opcional para iniciar o serviço e verificar saúde; funcionalidades locais persistidas exigirão um PostgreSQL aprovado e configurado separadamente.
+DATABASE_URL é opcional para iniciar o serviço e verificar saúde. Recursos próprios persistidos exigirão PostgreSQL separado. Esse banco não será fonte de identidade ou permissões dos usuários.
 
-O serviço pode responder saudável em `/api/health` enquanto a autenticação institucional permanece pendente. Isso **não** significa que as consultas de objetos estejam liberadas: as rotas protegidas continuam bloqueadas.
+O serviço pode responder saudável em /api/health enquanto a integração de identidade SMUP permanece pendente. Isso não significa que consultas de objetos estejam liberadas.
 
 ## O que ainda não está liberado
 
-- Login e autorização institucional.
+- Login individual integrado à nuvem SMUP.
+- Aplicação verificável das permissões individuais em todas as consultas.
 - Listagem de objetos e leituras reais pelo frontend.
-- Associação automática QR Code → `ID_OBJ`.
+- Associação automática QR Code → ID_OBJ.
 - Mapa indoor alimentado por dados oficiais.
-- Sincronização de dados locais/offline.
+- Persistência em produção das plantas e configurações próprias.
 
-A documentação da API smuP atualmente disponível descreve listagem de objetos, dados atuais e histórico. Ela não documenta busca por QR, serial, MAC ou coordenadas indoor. O vínculo do QR precisa ser confirmado antes de qualquer correspondência automática.
+A API smuP atualmente documentada não descreve busca por QR, serial, MAC ou coordenadas indoor. O vínculo do QR precisa ser confirmado antes de qualquer correspondência automática.
 
 ## Critérios de aceite
 
+- Usuário entra com a identidade oficial da nuvem SMUP.
 - Token inválido, expirado, de outro público ou revogado é recusado.
-- Um usuário não consegue consultar organização/unidade fora de suas permissões.
+- Um usuário não consegue consultar dados fora das permissões efetivas da nuvem.
 - Credenciais técnicas e tokens nunca aparecem no frontend, respostas ou logs.
-- As rotas de dados funcionam somente após autenticação institucional validada.
-- Consultas à API smuP permanecem somente de leitura.
-- Teste real em homologação com conta autorizada antes de liberar produção.
+- As rotas da nuvem aceitam somente consultas de leitura.
+- Nenhuma operação do SMUPLOC cria ou altera dados na nuvem.
+- Plantas, posições visuais e configurações próprias ficam isoladas no armazenamento do SMUPLOC.
+- Testes em homologação com contas de diferentes níveis de acesso comprovam a segregação antes da produção.
