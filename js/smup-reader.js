@@ -150,7 +150,20 @@
       sensorQr.sensorType ? 'Tipo: ' + sensorQr.sensorType : '',
       sensorQr.additionalInfo ? 'Informações adicionais: ' + sensorQr.additionalInfo : ''
     ].filter(Boolean).join(' · ');
-    message(cameraMessage, 'QR interpretado. ' + details + '. A identificação foi extraída, mas a lista atual da nuvem SMUP ainda não fornece um vínculo confirmado desse identificador com ID_OBJ. Nenhum equipamento será escolhido por aproximação.', 'error');
+    message(cameraMessage, 'QR interpretado. ' + details + '. Procurando correspondência exata nos objetos autorizados da nuvem SMUP…');
+    try {
+      const match = await api('/api/smup/resolve-qr/' + encodeURIComponent(sensorQr.identifier));
+      if (!match || match.status !== 'matched' || !objects.some(item => Number(item.ID_OBJ) === Number(match.objectId))) {
+        message(cameraMessage, 'A nuvem não confirmou um objeto autorizado para este identificador. Nenhum equipamento foi selecionado.', 'error');
+        return;
+      }
+      message(cameraMessage, 'Correspondência exata encontrada na nuvem SMUP. Consultando dados atuais…');
+      const result = await api('/api/smup/objects/' + encodeURIComponent(match.objectId) + '/data');
+      renderSensors(result);
+      message(cameraMessage, 'Consulta concluída. Dados recebidos da nuvem SMUP em modo somente leitura.', 'success');
+    } catch (error) {
+      message(cameraMessage, error.message, 'error');
+    }
   }
 
   async function startCamera() {
