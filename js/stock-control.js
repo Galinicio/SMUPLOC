@@ -9,6 +9,8 @@
   function identify(payload) {
     const raw = clean(payload);
     if (!raw) return "";
+    const explicit = qrResolver()?.resolveObjectId(raw);
+    if (explicit?.status === "explicit-id-obj") return String(explicit.idObj);
     try {
       const data = JSON.parse(raw);
       if (data && typeof data === "object" && !Array.isArray(data)) {
@@ -107,12 +109,23 @@
       : "Envie a planilha e leia os itens para começar.";
   }
   function addScan(payload) {
-    const raw = clean(payload), identifier = identify(raw), key = normalize(identifier);
+    const raw = clean(payload);
+    if (qrResolver()?.isWifiPayload(raw)) {
+      el("stock-scan-status").textContent = "Este QR contém configuração de rede Wi-Fi, não uma etiqueta de equipamento. O conteúdo não foi armazenado.";
+      return;
+    }
+    const resolution = qrResolver()?.resolveObjectId(raw);
+    const identifier = identify(raw), key = normalize(identifier);
     if (!raw || !identifier || raw.length > 2000 || !key) { el("stock-scan-status").textContent = "QR vazio, inválido ou maior que 2.000 caracteres."; return; }
     const previous = state.scans.some(item => item.key === key);
-    state.scans.push({ raw, identifier, key, at: new Date().toISOString() });
+    const safeRaw = qrResolver()?.sanitizePayload(raw) || raw;
+    state.scans.push({ raw: safeRaw, identifier, key, at: new Date().toISOString(),
+      smupObjectId: resolution?.status === "explicit-id-obj" ? resolution.idObj : null });
     render();
-    el("stock-scan-status").textContent = previous ? "Item lido novamente: " + identifier : "Item identificado: " + identifier;
+    const idNote = resolution?.status === "explicit-id-obj"
+      ? " Campo ID_OBJ explícito: " + resolution.idObj + ". A consulta à nuvem ainda depende de autorização institucional."
+      : " Vínculo com objeto da nuvem não confirmado.";
+    el("stock-scan-status").textContent = (previous ? "Item lido novamente: " : "QR lido: ") + identifier + "." + idNote;
     el("stock-manual-code").value = "";
   }
   async function loadQrLibrary() {
