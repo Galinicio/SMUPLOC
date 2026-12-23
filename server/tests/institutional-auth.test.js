@@ -57,6 +57,12 @@ test('todas as rotas de dados permanecem bloqueadas sem identidade institucional
       const body = await response.json();
       assert.equal(body.code, 'INSTITUTIONAL_AUTH_PENDING');
     }
+    const forged = await fetch(base + '/api/smup/objects', {
+      headers: { Authorization: 'Bearer forged-local-token' }
+    });
+    assert.equal(forged.status, 503);
+    assert.equal((await forged.json()).code, 'INSTITUTIONAL_AUTH_PENDING');
+
     const login = await fetch(base + '/api/auth/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
     });
