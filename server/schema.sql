@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS assets (
   z DOUBLE PRECISION,
   positioned BOOLEAN NOT NULL DEFAULT FALSE,
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_by TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (organization_id, id),
