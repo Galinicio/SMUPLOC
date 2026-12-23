@@ -6,7 +6,7 @@ test('CSS do reboot adapta navegacao, ordens e mapa a telas pequenas sem overflo
   const css = await readFile(new URL('../../css/reboot.css', import.meta.url), 'utf8');
   assert.match(css, /@media\s*\(max-width:\s*620px\)/);
   assert.match(css, /\.mobile-nav\s*\{/);
-  assert.match(css, /grid-template-columns:\s*repeat\(6,\s*1fr\)/);
+  assert.match(css, /grid-template-columns:\s*repeat\(7,\s*1fr\)/);
   assert.match(css, /\.task-form\s*\{\s*grid-template-columns:\s*1fr/);
   assert.match(css, /\.environment-grid\s*\{\s*grid-template-columns:\s*1fr/);
   assert.match(css, /\.floor-map\.large\s*\{\s*min-height:/);
