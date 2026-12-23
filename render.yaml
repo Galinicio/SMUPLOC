@@ -12,5 +12,3 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: CORS_ORIGINS
-        value: https://smuploc-piloto.onrender.com
