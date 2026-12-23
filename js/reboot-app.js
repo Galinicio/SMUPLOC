@@ -1,40 +1,6 @@
-const DEMO_ENVIRONMENTS = [
-  { id: "env-farmacia", name: "Farmacia central", building: "Hospital Demo", floor: "Terreo", type: "Setor", notes: "Ambiente demonstrativo." },
-  { id: "env-vacinas", name: "Sala de vacinas", building: "Hospital Demo", floor: "Terreo", type: "Sala", notes: "Ambiente demonstrativo." },
-  { id: "env-diagnostico", name: "Unidade de diagnostico", building: "Hospital Demo", floor: "1o andar", type: "Setor", notes: "Ambiente demonstrativo." },
-  { id: "env-esterilizacao", name: "Sala de esterilizacao", building: "Hospital Demo", floor: "1o andar", type: "Sala", notes: "Ambiente demonstrativo." },
-  { id: "env-laboratorio", name: "Laboratorio", building: "Hospital Demo", floor: "1o andar", type: "Setor", notes: "Ambiente demonstrativo." },
-  { id: "env-hemocentro", name: "Hemocentro", building: "Hospital Demo", floor: "2o andar", type: "Setor", notes: "Ambiente demonstrativo." }
-];
+const STORAGE_KEY = "smuploc-real-data-v2"; // não reutiliza os registros da demonstração anterior
 
-const DEMO_EQUIPMENT = [
-  { id: "UR-001", name: "Geladeira Vacinas", type: "UR", sector: "Armazenamento", environmentId: "env-vacinas", status: "Operacional", temperature: "4,1 C" },
-  { id: "UC-014", name: "Freezer Farmacia 01", type: "UC", sector: "Estoque frio", environmentId: "env-farmacia", status: "Alerta", temperature: "-21,8 C" },
-  { id: "US-008", name: "Ultrassom Portatil", type: "US", sector: "Diagnostico por imagem", environmentId: "env-diagnostico", status: "Operacional", temperature: "-" },
-  { id: "PT-023", name: "Sensor PT100", type: "PT100", sector: "Autoclave 02", environmentId: "env-esterilizacao", status: "Operacional", temperature: "21,4 C" },
-  { id: "UC-032", name: "Refrigerador Laboratorio", type: "UC", sector: "Amostras", environmentId: "env-laboratorio", status: "Operacional", temperature: "5,0 C" },
-  { id: "UR-019", name: "Refrigerador Sangue", type: "UR", sector: "Conservacao", environmentId: "env-hemocentro", status: "Manutencao", temperature: "6,2 C" }
-];
 
-const DEMO_TASKS = [
-  {
-    id: "demo-task-1", title: "Verificar temperatura do freezer", location: "Estoque frio", environmentId: "env-farmacia",
-    equipmentId: "UC-014", priority: "Alta", assignee: "Tecnico demonstrativo",
-    dueDate: "", done: false, createdAt: "2026-12-08T09:00:00.000Z",
-    history: [{ at: "2026-12-08T09:00:00.000Z", message: "Ordem demonstrativa criada" }]
-  },
-  {
-    id: "demo-task-2", title: "Registrar calibracao anual", location: "Autoclave 02", environmentId: "env-esterilizacao",
-    equipmentId: "PT-023", priority: "Media", assignee: "Tecnico demonstrativo",
-    dueDate: "", done: true, createdAt: "2026-12-08T10:00:00.000Z",
-    history: [
-      { at: "2026-12-08T10:00:00.000Z", message: "Ordem demonstrativa criada" },
-      { at: "2026-12-08T11:00:00.000Z", message: "Ordem demonstrativa concluida" }
-    ]
-  }
-];
-
-const STORAGE_KEY = "smuploc-reboot-v1";
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -43,46 +9,8 @@ function escapeHtml(value) {
 }
 
 function readLocalState() {
-  const demo = () => ({
-    environments: JSON.parse(JSON.stringify(DEMO_ENVIRONMENTS)),
-    equipment: JSON.parse(JSON.stringify(DEMO_EQUIPMENT)),
-    tasks: JSON.parse(JSON.stringify(DEMO_TASKS))
-  });
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return demo();
-    const parsed = JSON.parse(saved);
-    if (!parsed || !Array.isArray(parsed.equipment) || !Array.isArray(parsed.tasks)) {
-      throw new Error("O backup local nao possui equipamentos e ordens validos.");
-    }
-    if (!parsed.equipment.every(item => item && item.id && item.name && item.type && item.sector) ||
-        !parsed.tasks.every(task => task && task.id && task.title && task.location && Array.isArray(task.history))) {
-      throw new Error("Os dados locais estao incompletos e nao podem ser carregados.");
-    }
-    const environments = Array.isArray(parsed.environments)
-      ? parsed.environments
-      : JSON.parse(JSON.stringify(DEMO_ENVIRONMENTS));
-    if (!environments.every(item => item && item.id && item.name && item.building && item.floor && item.type)) {
-      throw new Error("Os ambientes locais estao incompletos.");
-    }
-    const environmentByName = new Map(environments.map(item => [item.name.toLocaleLowerCase("pt-BR"), item.id]));
-    const equipment = parsed.equipment.map(item => ({
-      ...item,
-      environmentId: item.environmentId || environmentByName.get(String(item.sector).toLocaleLowerCase("pt-BR")) || ""
-    }));
-    const tasks = parsed.tasks.map(task => {
-      const equipmentItem = equipment.find(item => item.id === task.equipmentId);
-      return {
-        ...task,
-        environmentId: task.environmentId || equipmentItem?.environmentId ||
-          environmentByName.get(String(task.location).toLocaleLowerCase("pt-BR")) || ""
-      };
-    });
-    return { environments, equipment, tasks };
-  } catch (error) {
-    queueMicrotask(() => rebootApp.toast("Nao foi possivel carregar os dados locais: " + error.message));
-    return demo();
-  }
+  // Nenhum equipamento, ambiente ou ordem é pré-carregado.
+  return { environments: [], equipment: [], tasks: [] };
 }
 
 const rebootApp = {
@@ -163,7 +91,7 @@ const rebootApp = {
       const taskCount = this.state.tasks.filter(task => task.environmentId === environment.id).length;
       return `
         <article class="environment-card">
-          <div class="environment-card-top"><span class="status-pill">Demonstrativo</span><span class="eyebrow">${escapeHtml(environment.type)}</span></div>
+          <div class="environment-card-top"><span class="status-pill">Cadastro local</span><span class="eyebrow">${escapeHtml(environment.type)}</span></div>
           <h3>${escapeHtml(environment.name)}</h3>
           <p>${escapeHtml(environment.building)} · ${escapeHtml(environment.floor)}</p>
           <p>${escapeHtml(environment.notes || "Sem observacoes")}</p>
@@ -188,7 +116,7 @@ const rebootApp = {
         <div class="equipment-card-top"><span class="status-pill ${item.status === "Alerta" ? "alert" : ""}">${escapeHtml(item.status)}</span><span class="eyebrow">${escapeHtml(item.id)}</span></div>
         <h3>${escapeHtml(item.name)}</h3>
         <p>${escapeHtml(item.type)} · ${escapeHtml(this.environmentName(item.environmentId))} · ${escapeHtml(item.sector)}</p>
-        <p>Leitura demonstrativa: ${escapeHtml(item.temperature || "-")}</p>
+        <p>Leitura local: ${escapeHtml(item.temperature || "-")}</p>
         <button class="secondary-button" type="button" data-equipment-action="view" data-equipment-id="${escapeHtml(item.id)}">Ver ficha</button>
       </article>
     `).join("") || '<article class="equipment-card"><h3>Nenhum resultado</h3><p>Tente outro nome ou setor.</p></article>';
@@ -219,7 +147,6 @@ const rebootApp = {
     document.getElementById("add-equipment-button").addEventListener("click", () => this.openEquipmentForm());
     document.getElementById("equipment-export-button").addEventListener("click", () => this.exportBackup());
     document.getElementById("equipment-import-input").addEventListener("change", event => this.importBackup(event));
-    document.getElementById("restore-demo-button").addEventListener("click", () => this.restoreDemo());
   },
 
   bindEnvironments() {
@@ -238,7 +165,7 @@ const rebootApp = {
   },
 
   openDrawer(item) {
-    document.getElementById("drawer-eyebrow").textContent = "EQUIPAMENTO · DEMONSTRACAO";
+    document.getElementById("drawer-eyebrow").textContent = "EQUIPAMENTO · CADASTRO LOCAL";
     document.getElementById("drawer-title").textContent = item.name;
     document.getElementById("drawer-content").innerHTML = `
       <div class="drawer-facts">
@@ -247,7 +174,7 @@ const rebootApp = {
         <div><span>Ambiente</span><strong>${escapeHtml(this.environmentName(item.environmentId))}</strong></div>
         <div><span>Setor</span><strong>${escapeHtml(item.sector)}</strong></div>
         <div><span>Status</span><strong>${escapeHtml(item.status)}</strong></div>
-        <div><span>Leitura demonstrativa</span><strong>${escapeHtml(item.temperature || "-")}</strong></div>
+        <div><span>Leitura informada manualmente</span><strong>${escapeHtml(item.temperature || "-")}</strong></div>
       </div>
       <div class="drawer-actions">
         <button class="secondary-button" type="button" data-drawer-action="edit-equipment" data-equipment-id="${escapeHtml(item.id)}">Editar</button>
@@ -268,7 +195,7 @@ const rebootApp = {
         <label>Ambiente<select id="equipment-environment" name="environmentId" required></select></label>
         <label>Setor / detalhe<input name="sector" maxlength="100" required value="${escapeHtml(item?.sector || "")}"></label>
         <label>Status<select name="status"><option ${item?.status === "Operacional" ? "selected" : ""}>Operacional</option><option ${item?.status === "Alerta" ? "selected" : ""}>Alerta</option><option ${item?.status === "Manutencao" ? "selected" : ""}>Manutencao</option></select></label>
-        <label>Leitura demonstrativa<input name="temperature" maxlength="40" value="${escapeHtml(item?.temperature || "")}" placeholder="Ex.: 4,0 C"></label>
+        <label>Leitura informada manualmente<input name="temperature" maxlength="40" value="${escapeHtml(item?.temperature || "")}" placeholder="Ex.: 4,0 C"></label>
         <div class="drawer-actions"><button class="primary-button" type="submit">Salvar localmente</button><button class="secondary-button" type="button" data-drawer-action="cancel-form">Cancelar</button></div>
       </form>`;
     this.renderEnvironmentOptions("equipment-environment", item?.environmentId || "", true);
@@ -686,7 +613,7 @@ const rebootApp = {
 
   exportBackup() {
     const payload = {
-      format: "smuploc-local-demo",
+      format: "smuploc-local-data",
       version: 2,
       generatedAt: new Date().toISOString(),
       environments: this.state.environments,
@@ -697,26 +624,10 @@ const rebootApp = {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "smuploc-backup-demo.json";
+    link.download = "smuploc-backup.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.toast("Backup local demonstrativo exportado.");
-  },
-
-  restoreDemo() {
-    if (!window.confirm("Substituir todos os dados locais pelos exemplos demonstrativos? Exporte um backup antes se quiser guardar suas alteracoes.")) return;
-    const previous = { environments: this.state.environments, equipment: this.state.equipment, tasks: this.state.tasks };
-    this.state.environments = JSON.parse(JSON.stringify(DEMO_ENVIRONMENTS));
-    this.state.equipment = JSON.parse(JSON.stringify(DEMO_EQUIPMENT));
-    this.state.tasks = JSON.parse(JSON.stringify(DEMO_TASKS));
-    if (!this.persist()) {
-      this.state.environments = previous.environments;
-      this.state.equipment = previous.equipment;
-      this.state.tasks = previous.tasks;
-      return;
-    }
-    this.renderAll();
-    this.toast("Dados de demonstracao restaurados.");
+    this.toast("Backup local exportado.");
   },
 
   async importBackup(event) {
@@ -724,7 +635,7 @@ const rebootApp = {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      if (parsed.format !== "smuploc-local-demo" || ![1, 2].includes(parsed.version) ||
+      if (parsed.format !== "smuploc-local-data" || ![1, 2].includes(parsed.version) ||
           !Array.isArray(parsed.equipment) || !Array.isArray(parsed.tasks)) {
         throw new Error("Formato de backup SMUPLOC invalido.");
       }
@@ -765,7 +676,7 @@ const rebootApp = {
         return;
       }
       this.renderAll();
-      this.toast("Backup demonstrativo restaurado neste dispositivo.");
+      this.toast("Backup local restaurado neste dispositivo.");
     } catch (error) {
       this.toast("Nao foi possivel importar o backup: " + error.message);
     } finally {
