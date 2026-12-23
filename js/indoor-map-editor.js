@@ -148,36 +148,36 @@
       asset.mapX = clampPercent(((event.clientX - bounds.left) / bounds.width) * 100);
       asset.mapY = clampPercent(((event.clientY - bounds.top) / bounds.height) * 100);
       asset.positioned = true;
-      if (!window.rebootApp.persist()) {
+      if (!app().persist()) {
         Object.assign(asset, previous);
         return;
       }
       this.render();
-      window.rebootApp.toast("Posição visual salva localmente. Nenhum comando foi enviado ao sensor.");
+      app().toast("Posição visual salva localmente. Nenhum comando foi enviado ao sensor.");
     },
     clearPosition() {
       const asset = this.equipment().find(item => item.id === this.selectedEquipmentId);
       if (!asset || !asset.positioned) return;
       const previous = { mapX: asset.mapX, mapY: asset.mapY, positioned: asset.positioned };
       delete asset.mapX; delete asset.mapY; asset.positioned = false;
-      if (!window.rebootApp.persist()) {
+      if (!app().persist()) {
         Object.assign(asset, previous);
         return;
       }
       this.render();
-      window.rebootApp.toast("Posição visual removida deste dispositivo.");
+      app().toast("Posição visual removida deste dispositivo.");
     },
     removePlan() {
       const env = this.environment();
       if (!env || !env.planDataUrl || !window.confirm("Remover a planta deste ambiente neste dispositivo?")) return;
       const previous = { planDataUrl: env.planDataUrl, planWidth: env.planWidth, planHeight: env.planHeight };
       delete env.planDataUrl; delete env.planWidth; delete env.planHeight;
-      if (!window.rebootApp.persist()) {
+      if (!app().persist()) {
         Object.assign(env, previous);
         return;
       }
       this.render();
-      window.rebootApp.toast("Planta removida somente deste dispositivo. As posições dos equipamentos foram preservadas.");
+      app().toast("Planta removida somente deste dispositivo. As posições dos equipamentos foram preservadas.");
     },
     escape(value) {
       return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
