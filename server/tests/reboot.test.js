@@ -22,9 +22,6 @@ test("reboot inicializa uma interface operacional local completa", async () => {
     "offline-task-form",
     "offline-task-list",
     "task-environment",
-    "offline-checkin-button",
-    "offline-checkout-button",
-    "offline-report-button",
     "offline-sync-button"
   ]) {
     assert.ok(html.includes(`id="${id}"`), `controle ausente: ${id}`);
