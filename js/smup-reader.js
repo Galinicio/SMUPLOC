@@ -34,7 +34,8 @@
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (response.status === 401) showLogin('Sua sessão terminou. Entre novamente com a conta SMUP.', true);
-      throw new Error(data.error || 'Não foi possível concluir a consulta.');
+      const diagnostic = data.diagnostic ? '\nDiagnóstico técnico (sem valores dos sensores): ' + JSON.stringify(data.diagnostic) : '';
+      throw new Error((data.error || 'Não foi possível concluir a consulta.') + diagnostic);
     }
     return data;
   }
@@ -138,6 +139,7 @@
       message(cameraMessage, 'Este QR Code é de rede Wi-Fi, não identifica um equipamento SMUP.', 'error');
       return;
     }
+    // Não faremos associação por aproximação: o identificador precisa ser exato e único.
     const sensorQr = window.SmupQrResolver.parseSensorQr(payload);
     if (sensorQr.status !== 'sensor-identifier') {
       message(cameraMessage, sensorQr.status === 'ambiguous-identifier'

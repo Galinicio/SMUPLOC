@@ -54,6 +54,9 @@ test('resolução do QR só consulta dados após vínculo único e trata varredu
   assert.match(route, /result\.status === 'scan-incomplete'/);
   assert.match(route, /result\.status === 'ambiguous'/);
   assert.match(route, /result\.status === 'not-found'/);
-  assert.match(route, /getObjectData\(result\.match\.objectId\)/);
-  assert.match(route, /sensors: publicSensorReadings\(data\)/);
+  assert.match(route, /getObjectData\(objectId\)/);
+  assert.match(route, /getObjectData\(matchedObject\.objectId\)/);
+  assert.match(route, /diagnostic: \{ stage: 'authorized-object-data-search'/);
+  assert.match(route, /summarizeSmupDataShape\(data\)/);
+  assert.match(route, /sensors: publicSensorReadings\(matchedData\)/);
 });

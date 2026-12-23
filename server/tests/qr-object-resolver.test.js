@@ -41,3 +41,21 @@ test('continua aceitando ID_OBJ explícito e validado', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(resolver.resolveObjectId('{"ID_OBJ":123}'))),
     { status: 'explicit-id-obj', idObj: 123 });
 });
+
+
+test('aceita separadores mistos de espaço, tabulação e pipe', () => {
+  for (const payload of [
+    'T2 6EC821140000C6DE LOTE_01',
+    'T2\t6EC821140000C6DE\tLOTE_01',
+    'T2 | 6EC821140000C6DE | LOTE_01'
+  ]) {
+    const result = resolver.parseSensorQr(payload);
+    assert.equal(result.status, 'sensor-identifier');
+    assert.equal(result.identifier, '6EC821140000C6DE');
+  }
+});
+
+test('aceita ID_OBJ numérico quando a API o fornece como texto', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(resolver.resolveObjectId('{"ID_OBJ":"456"}'))),
+    { status: 'explicit-id-obj', idObj: 456 });
+});

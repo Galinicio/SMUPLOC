@@ -227,6 +227,37 @@ function publicSmupObject(item) {
     LAST_DATE_POST_OBJ: safeText(item?.LAST_DATE_POST_OBJ, 80)
   };
 }
+function summarizeSmupDataShape(value) {
+  const paths = [];
+  const state = { nodes: 0, truncated: false };
+  const sensitive = /(pass(word)?|token|secret|authorization|credential|api[_-]?key|cpf|phone|telefone)/i;
+  const safeKey = key => {
+    if (/^[A-Za-z0-9]{16}$/.test(key)) return '<chave-com-16-caracteres>';
+    if (sensitive.test(key)) return null;
+    return /^[A-Za-z_$][A-Za-z0-9_$.-]{0,48}$/.test(key) ? key : '<chave>';
+  };
+  const visit = (item, path, depth) => {
+    if (state.nodes >= 120 || depth > 4) { state.truncated = true; return; }
+    state.nodes += 1;
+    if (item === null) { paths.push(path + ':null'); return; }
+    if (Array.isArray(item)) {
+      paths.push(path + ':array(' + item.length + ')');
+      if (item.length) visit(item[0], path + '[]', depth + 1);
+      return;
+    }
+    if (typeof item !== 'object') { paths.push(path + ':' + typeof item); return; }
+    const entries = Object.entries(item);
+    paths.push(path + ':object(' + entries.length + ')');
+    for (const [key, child] of entries) {
+      const visibleKey = safeKey(key);
+      if (visibleKey === null) continue;
+      visit(child, path ? path + '.' + visibleKey : visibleKey, depth + 1);
+      if (state.nodes >= 120) { state.truncated = true; break; }
+    }
+  };
+  visit(value, 'root', 0);
+  return { rootType: Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value, inspectedNodes: state.nodes, paths: [...new Set(paths)].slice(0, 30), truncated: state.truncated || paths.length > 30 };
+}
 function publicSensorReadings(data) {
   const hasSensorFields = value => value && typeof value === 'object' && !Array.isArray(value) &&
     ['current', 'description', 'isOnline', 'symbol', 'icon'].some(key =>
@@ -335,6 +366,7 @@ app.get('/api/smup/resolve-qr/:identifier', requireSmupSession, smupApiLimiter, 
     if (!Array.isArray(objects)) {
       return res.status(502).json({ status: 'upstream-format-error', code: 'SMUP_OBJECT_FORMAT_UNCONFIRMED' });
     }
+    const listShape = summarizeSmupDataShape(objects);
     let result = findSmupObjectsByQrIdentifier(objects, identifier);
     let matchedObject = result.status === 'matched' ? result.match : null;
     let matchedData = null;
@@ -360,10 +392,12 @@ app.get('/api/smup/resolve-qr/:identifier', requireSmupSession, smupApiLimiter, 
       }
 
       const dataMatches = [];
+      const objectDataDiagnostics = [];
       for (const item of authorizedObjects) {
         const objectId = Number(item.ID_OBJ);
         const data = await req.smupClient.getObjectData(objectId);
         const dataResult = findSmupObjectDataByQrIdentifier(objectId, data, identifier);
+        objectDataDiagnostics.push({ objectIndex: objectDataDiagnostics.length + 1, matchStatus: dataResult.status, shape: summarizeSmupDataShape(data) });
         if (dataResult.status === 'scan-incomplete') {
           return res.status(503).json({
             status: 'scan-incomplete',
@@ -385,7 +419,8 @@ app.get('/api/smup/resolve-qr/:identifier', requireSmupSession, smupApiLimiter, 
       if (dataMatches.length === 0) {
         return res.status(404).json({
           status: 'not-found',
-          error: 'O identificador não foi encontrado nem na lista nem nos dados dos objetos autorizados desta conta.'
+          error: 'O identificador não foi encontrado nem na lista nem nos dados dos objetos autorizados desta conta.',
+          diagnostic: { stage: 'authorized-object-data-search', identifierLength: identifier.length, listObjectCount: objects.length, objectsWithValidId: authorizedObjects.length, listShape, objectData: objectDataDiagnostics }
         });
       }
       matchedObject = { objectId: dataMatches[0].objectId, matchedFields: dataMatches[0].matchedFields };
