@@ -51,3 +51,18 @@ test("editor guarda planta local, valida imagem e informa que não altera a nuve
   assert.match(editor, /Nenhum comando foi enviado ao sensor/);
   assert.doesNotMatch(editor, /fetch\s*\(/);
 });
+
+test('conferência de estoque recusa QR Wi-Fi e só exibe payload sanitizado', async () => {
+  const stock = await readFile(new URL('../../js/stock-control.js', import.meta.url), 'utf8');
+  assert.match(stock, /isWifiPayload\(raw\)/);
+  assert.match(stock, /sanitizePayload\(raw\)/);
+  assert.match(stock, /Campo ID_OBJ explícito/);
+  assert.match(stock, /Vínculo com objeto da nuvem não confirmado/);
+});
+
+test('restauração de backup valida formato e tamanho de imagem da planta', async () => {
+  const app = await readFile(new URL('../../js/reboot-app.js', import.meta.url), 'utf8');
+  assert.match(app, /validLocalPlanData/);
+  assert.match(app, /value.length <= 3000000/);
+  assert.match(app, /data:image\[\/\]/);
+});
