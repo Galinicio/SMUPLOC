@@ -11,7 +11,7 @@ function escapeHtml(value) {
 function validLocalPlanData(value) {
   return typeof value === "string" &&
     value.length <= 3000000 &&
-    /^data:image\\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value);
+    /^data:image[/](png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value);
 }
 
 function readLocalState() {
