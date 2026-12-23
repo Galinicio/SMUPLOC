@@ -19,7 +19,6 @@ test("reboot inicializa uma interface operacional local completa", async () => {
     "add-equipment-button",
     "equipment-export-button",
     "equipment-import-input",
-    "restore-demo-button",
     "offline-task-form",
     "offline-task-list",
     "task-environment",
@@ -47,10 +46,9 @@ test("reboot inicializa uma interface operacional local completa", async () => {
   assert.match(css, /@media\s*\(max-width:\s*620px\)/);
 });
 
-test("dados ficticios sao usados sem dependencia de API", async () => {
+test("a inicializacao nao pre-carrega dados ficticios", async () => {
   const app = await readFile(new URL("../../js/reboot-app.js", import.meta.url), "utf8");
-  assert.match(app, /Geladeira Vacinas/);
-  assert.match(app, /Freezer Farmacia 01/);
-  assert.doesNotMatch(app, /fetch\(/);
-  assert.doesNotMatch(app, /axios/);
+  assert.match(app, /environments: \[\], equipment: \[\], tasks: \[\]/);
+  assert.doesNotMatch(app, /Geladeira Vacinas|Freezer Farmacia 01|Hospital Demo|DEMO_EQUIPMENT|DEMO_ENVIRONMENTS|DEMO_TASKS/);
+  assert.doesNotMatch(app, /restoreDemo|smuploc-local-demo/);
 });
