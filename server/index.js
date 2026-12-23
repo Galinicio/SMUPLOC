@@ -36,7 +36,19 @@ const pool = databaseUrl ? new Pool({
 pool?.on('error', error => console.error('PostgreSQL pool error:', error));
 
 app.disable('x-powered-by');
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: {
+    directives: {
+      'script-src': ["'self'", 'https://cdn.jsdelivr.net', 'https://aframe.io', 'https://cdnjs.cloudflare.com', 'https://unpkg.com', 'https://cdn.sheetjs.com'],
+      'style-src': ["'self'", "'unsafe-inline'", 'https://unpkg.com', 'https://cdnjs.cloudflare.com'],
+      'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+      'connect-src': ["'self'", 'https:'],
+      'media-src': ["'self'", 'blob:'],
+      'worker-src': ["'self'", 'blob:']
+    }
+  }
+}));
 app.use(cors({
   origin(origin, callback) {
     if (!origin || origin === renderOrigin || allowedOrigins.includes(origin) || (process.env.NODE_ENV !== 'production' && allowedOrigins.length === 0)) return callback(null, true);
