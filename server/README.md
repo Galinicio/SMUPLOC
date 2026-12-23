@@ -1,81 +1,87 @@
-# SMUPLOC API (fase inicial)
+# Backend do SMUPLOC
 
-Esta API é um backend próprio do SMUPLOC. Ela **não integra a API oficial da SMUP** e não substitui o smuPweb.
+Este serviço é a camada de backend do SMUPLOC. Ele não substitui a nuvem SMUP e não cria contas humanas próprias.
 
-## Estado da implementação
+## Regras de arquitetura
 
-- O fluxo principal do projeto é estruturar e validar o frontend com dados locais/demonstrativos, sem depender desta API ou de PostgreSQL.
-- O CI executa somente a validação do frontend (`npm run check:frontend`). Mudanças neste backend não bloqueiam esse fluxo.
-- API Node.js/Express com PostgreSQL.
-- Isolamento de dados por organização.
-- O backend ainda mantém login próprio legado para testes isolados; não é a autenticação oficial da SMUP e não é usado pelo frontend.
-- Papéis iniciais: `admin`, `technician` e `client`.
-- Ambientes e ativos com operações de leitura/criação/atualização/remoção conforme papel.
-- Registro de auditoria para alterações.
-- Validação de entrada, limite de requisições de login, Helmet e CORS.
-- Migração inicial idempotente em `schema.sql`.
+- Identidade, login e permissões humanas pertencem à nuvem SMUP.
+- O backend deve validar a identidade e as permissões por mecanismo institucional oficial antes de liberar qualquer rota protegida.
+- O login local está desativado: `POST /api/auth/login` retorna HTTP 410 (`LOCAL_AUTH_DISABLED`).
+- Todas as rotas protegidas retornam HTTP 503 (`INSTITUTIONAL_AUTH_PENDING`) até que o contrato institucional seja implementado e homologado.
+- O token técnico usado para consultar a API smuP fica somente no backend e não representa a pessoa que está usando o SMUPLOC.
+- Consultas à nuvem SMUP são somente leitura.
+- Plantas, ambientes, posições visuais e demais recursos próprios do SMUPLOC ficam isolados e não podem alterar a nuvem ou comandar sensores.
+- Nenhum papel local como `admin`, `technician` ou `client` deve ser considerado autorização institucional. O mapeamento só será feito com a matriz oficial fornecida pela SMUP.
 
-A API ainda não está publicada e o frontend ainda não sincroniza automaticamente com ela. Não exibir um login que pareça operacional enquanto não houver URL HTTPS, banco e serviço publicados e testados. O modo local atual permanece preservado até concluir a camada cliente e validar a migração sem perda.
+## Estado atual
+
+- Backend Node.js/Express com Helmet, CORS, rate limit e validação Zod.
+- PostgreSQL opcional na inicialização; schema para recursos próprios do SMUPLOC e auditoria.
+- A tabela local de usuários/senhas foi removida.
+- Cliente de API oficial smuP implementa as operações documentadas: listar objetos, consultar dados atuais e consultar histórico.
+- O token técnico fica em memória e é renovado quando a API responde HTTP 401; o tempo de validade não é presumido.
+- As rotas proxy da nuvem continuam bloqueadas pela autenticação institucional pendente.
+- O frontend não sincroniza automaticamente com o backend. O editor de planta baixa atual salva plantas e posições apenas no armazenamento local do navegador.
+- Nenhum serviço backend foi publicado por esta configuração e nenhuma credencial técnica deve ser colocada no repositório.
 
 ## Variáveis de ambiente
 
-Obrigatórias:
-- `DATABASE_URL`: conexão PostgreSQL.
-- `JWT_SECRET`: segredo aleatório com pelo menos 32 caracteres.
-- `CORS_ORIGINS`: origens do frontend separadas por vírgula (obrigatório em produção).
-- `PORT`: fornecida pela plataforma (padrão local 10000).
+- `PORT`: porta do serviço (padrão 10000; fornecida pela plataforma em produção).
+- `NODE_ENV`: usar `production` na publicação.
+- `CORS_ORIGINS`: lista separada por vírgulas das origens HTTPS autorizadas; obrigatória em produção.
+- `SMUP_API_USERNAME`: conta técnica autorizada para consultas à API smuP.
+- `SMUP_API_PASSWORD`: senha da conta técnica.
+- `DATABASE_URL`: conexão PostgreSQL; necessária somente para recursos próprios persistidos no backend.
 
-Conta administrativa inicial (obrigatória em produção na primeira implantação):
-- `BOOTSTRAP_ADMIN_EMAIL`
-- `BOOTSTRAP_ADMIN_PASSWORD`
-- `BOOTSTRAP_ADMIN_NAME`
-- `BOOTSTRAP_ORG_NAME`
-
-O bootstrap cria a organização e o administrador somente quando ainda não há usuários; em produção, email e senha precisam estar configurados juntos. Não coloque segredos no Git. Configure-os no painel de hospedagem.
+Não configure credenciais neste repositório, no HTML, no JavaScript público ou em mensagens. Segredos devem ser inseridos diretamente no painel privado do serviço depois de autorização da SMUP.
 
 ## Executar localmente
 
-### Testar a aplicação (frontend)
+Na raiz do projeto, com Node.js 20 ou superior:
 
-Esse modo não inicia a API e não precisa de PostgreSQL, credenciais da SMUP ou chaves externas:
+```powershell
+npm install
+npm run check:frontend
+npm run check:backend
+npm run dev
+```
 
-1. Instale Node.js 20 ou superior e execute `npm install` na raiz do projeto.
-2. Execute `npm run dev`.
-3. Abra `http://127.0.0.1:4173`; sem API configurada, a aplicação inicia diretamente no modo de demonstração local. A mesma demonstração fica disponível no site estático público.
+O frontend local abre no endereço informado pelo servidor estático. Para iniciar o backend separadamente, execute `npm run backend:start`. Sem banco configurado, `GET /api/health` informa `database: not-configured`. O endpoint de saúde não significa que a autenticação ou a integração real estejam liberadas.
 
-A demonstração não autentica usuários reais e salva dados apenas no navegador/dispositivo. Não use informações reais ou confidenciais. Ela não testa API, login institucional nem sincronização entre dispositivos. O frontend não possui login avulso: a autenticação real será iniciada pelo aplicativo SMUP ou bot oficial, conforme o contrato futuro.
+## Rotas
 
-### Testar a API própria
+### Saúde e login desativado
+- `GET /api/health`: saúde do processo, estado do banco e indicação de configuração técnica.
+- `POST /api/auth/login`: retorna 410 `LOCAL_AUTH_DISABLED`.
 
-Para testar os endpoints do backend legado, instale PostgreSQL, crie um banco local e configure `DATABASE_URL`, `JWT_SECRET` e as demais variáveis necessárias acima. Depois execute `npm run backend:start` e consulte `GET /api/health`. Isso testa a API própria, não a integração oficial da SMUP.
+### Consultas somente leitura à nuvem SMUP
+- `GET /api/smup/status`
+- `GET /api/smup/objects`
+- `GET /api/smup/objects/:objectId/data`
+- `GET /api/smup/objects/:objectId/history?dateInit=<unix>&dateEnd=<unix>`
 
-## Rotas iniciais
+Todas exigem autenticação e autorização institucionais; atualmente retornam 503 até a integração oficial.
 
-- `GET /api/health`: saúde da API e conexão com banco.
-- `POST /api/auth/login`: rota legada do backend próprio, não usada pelo frontend nem válida como autenticação institucional SMUP.
-- `GET /api/me`: identidade do usuário autenticado.
-- `GET /api/users`: lista usuários da organização (somente administrador).
-- `POST /api/users`: cria usuário da organização (somente administrador; senha inicial forte definida pelo administrador).
-- `GET /api/environments`: lista ambientes da organização.
-- `POST /api/environments`: cria/atualiza ambiente (admin/técnico).
-- `GET /api/environments/:environmentId/assets`: lista ativos do ambiente.
-- `POST /api/assets`: cria ativo (admin/técnico).
-- `PATCH /api/assets/:assetId`: atualiza ativo (admin/técnico).
-- `DELETE /api/assets/:assetId`: remove ativo (admin).
+### Recursos próprios do SMUPLOC
+- `GET /api/environments` e `POST /api/environments`
+- `GET /api/environments/:environmentId/assets`
+- `POST /api/assets`, `PATCH /api/assets/:assetId`, `DELETE /api/assets/:assetId`
+- `GET /api/offline/records` e `POST /api/offline/sync`
 
-## Próximas etapas necessárias
+Estas rotas também permanecem protegidas. Quando o contrato institucional estiver disponível, as permissões para cada ação deverão ser mapeadas conforme a matriz oficial da SMUP, sem inventar papéis paralelos.
 
-1. Provisionar PostgreSQL e serviço web somente depois de revisar e aprovar os custos, configurar segredos e validar HTTPS/CORS.
-2. Executar testes de integração com PostgreSQL, login, autorização multi-organização e isolamento de dados.
-3. Configurar a URL HTTPS da API no frontend e confirmar o endpoint de saúde.
-4. Implementar o início de autenticação pelo aplicativo SMUP ou bot oficial conforme o contrato; não adicionar login avulso por usuário/senha.
-5. Mapear os perfis do frontend (`admin`, `tecnico`, `cliente`) para os papéis da API (`admin`, `technician`, `client`).
-6. Implementar sincronização incremental e fila offline sem substituir os dados locais automaticamente.
-7. Criar exportação/backup, prévia de conflitos e confirmação antes da primeira migração; testar restauração.
-8. Só então habilitar sincronização remota por configuração, mantendo fallback local.
+## Publicação no Render
 
-## Limitações deliberadas
+O arquivo `render.yaml` prepara um Web Service separado, com deploy automático desativado. Antes de publicar:
+1. confirmar o domínio real do frontend e ajustar `CORS_ORIGINS`;
+2. obter autorização para a conta técnica e inserir os segredos diretamente no Render;
+3. decidir se PostgreSQL é necessário para os recursos próprios e aprovar custos;
+4. implementar e homologar autenticação individual e autorização;
+5. validar HTTPS, CORS, logs sem segredos, backup e recuperação;
+6. só então habilitar o serviço para usuários.
 
-- A senha `wifismup` nunca deve ser persistida como ID ou segredo de ativo.
-- Assinaturas de categoria UC/UC HYB não identificam sozinhas unidades individuais.
-- Telemetria, alarmes, histórico e certificados oficiais continuam fora desta API até a futura integração autorizada com a SMUP.
+Não publicar nem liberar dados reais enquanto as rotas protegidas permanecerem em 503.
+
+## Testes
+
+`npm run check:frontend` cobre interface, regras locais, mapa e QR. `npm run check:backend` valida sintaxe, cliente da API e bloqueio HTTP das rotas protegidas. Os testes do cliente smuP usam respostas simuladas: não comprovam conectividade com a conta real nem autorização de dados reais.

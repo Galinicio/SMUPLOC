@@ -43,6 +43,8 @@ test('sintaxe do Service Worker é válida e todos os recursos do shell existem'
   assert.ok(shellMatch, 'lista SHELL não encontrada');
   const resources = Array.from(shellMatch[1].matchAll(/"([^"]+)"/g), match => match[1]);
   assert.ok(resources.includes('.'), 'raiz da aplicação precisa estar no cache');
+  assert.ok(resources.includes('js/indoor-map-editor.js'));
+  assert.ok(resources.includes('js/qr-object-resolver.js'));
   const projectRoot = new URL('../../', import.meta.url);
   for (const resource of resources) {
     await access(new URL(resource, projectRoot), constants.R_OK);

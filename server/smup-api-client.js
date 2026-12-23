@@ -8,16 +8,15 @@ export function createSmupApiClient({
   timeoutMs = 15000
 } = {}) {
   let token = null;
-  let tokenAt = 0;
   let loginPromise = null;
 
-  async function login(force = false) {
+  async function login() {
     if (!username || !password) {
       const error = new Error('Integração smuP não configurada no servidor.');
       error.code = 'SMUP_NOT_CONFIGURED';
       throw error;
     }
-    if (!force && token && Date.now() - tokenAt < 5 * 60 * 1000) return token;
+    if (token) return token;
     if (loginPromise) return loginPromise;
     loginPromise = (async () => {
       const response = await fetchImpl(baseUrl + '/app/user/login', {
@@ -34,7 +33,6 @@ export function createSmupApiClient({
         throw error;
       }
       token = nextToken;
-      tokenAt = Date.now();
       return token;
     })();
     try { return await loginPromise; }
@@ -52,8 +50,7 @@ export function createSmupApiClient({
     const body = await response.json().catch(() => ({}));
     if (response.status === 401 && !retried) {
       token = null;
-      tokenAt = 0;
-      await login(true);
+      await login();
       return post(path, payload, true);
     }
     if (!response.ok || body?.success !== true) {
@@ -65,11 +62,26 @@ export function createSmupApiClient({
     return body.data;
   }
 
+  function requireObjectId(id) {
+    if (!Number.isSafeInteger(id) || id <= 0) throw new TypeError('ID_OBJ deve ser um inteiro positivo.');
+    return id;
+  }
+
+  function requireHistoryRange(dateInit, dateEnd) {
+    if (!Number.isSafeInteger(dateInit) || !Number.isSafeInteger(dateEnd) ||
+        dateInit <= 0 || dateEnd <= dateInit) {
+      throw new TypeError('O período deve usar Unix timestamps positivos, com início anterior ao fim.');
+    }
+  }
+
   return {
     configured: () => Boolean(username && password),
     listObjects: () => post('/app/object/getObjs', {}),
-    getObjectData: id => post('/app/object/getObjData', { ID_OBJ: id }),
-    getObjectHistory: (id, dateInit, dateEnd) =>
-      post('/app/object/getAllObjData', { ID_OBJ: id, DATE_INIT: dateInit, DATE_END: dateEnd })
+    getObjectData: id => post('/app/object/getObjData', { ID_OBJ: requireObjectId(id) }),
+    getObjectHistory: (id, dateInit, dateEnd) => {
+      requireObjectId(id);
+      requireHistoryRange(dateInit, dateEnd);
+      return post('/app/object/getAllObjData', { ID_OBJ: id, DATE_INIT: dateInit, DATE_END: dateEnd });
+    }
   };
 }

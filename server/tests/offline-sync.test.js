@@ -7,7 +7,8 @@ test('sincronização offline exige duas flags explícitas e rotas autenticadas'
   assert.match(source, /ENABLE_OFFLINE_SYNC === 'true'/);
   assert.match(source, /SMUPLOC_SYNC_AUTH_APPROVED === 'true'/);
   assert.match(source, /app\.get\('\/api\/offline\/records', auth\(\)/);
-  assert.match(source, /app\.post\('\/api\/offline\/sync', auth\(\['admin', 'technician'\]\)/);
+  assert.match(source, /app\.post\('\/api\/offline\/sync', auth\(\)/);
+  assert.doesNotMatch(source, /auth\(\['admin'|auth\(\['technician'/);
   assert.match(source, /req\.user\.organizationId/);
 });
 

@@ -8,9 +8,43 @@ function escapeHtml(value) {
   })[character]);
 }
 
+function validLocalPlanData(value) {
+  return typeof value === "string" &&
+    value.length <= 3000000 &&
+    /^data:image[/](png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value);
+}
+
 function readLocalState() {
-  // Nenhum equipamento, ambiente ou ordem é pré-carregado.
-  return { environments: [], equipment: [], tasks: [] };
+  // Carrega somente registros criados/restaurados neste SMUPLOC; nunca cria dados fictícios.
+  const empty = { environments: [], equipment: [], tasks: [] };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return empty;
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== "object" || Array.isArray(saved) ||
+        !Array.isArray(saved.environments) || !Array.isArray(saved.equipment) ||
+        !Array.isArray(saved.tasks)) return empty;
+
+    const environments = saved.environments
+      .filter(item => item && typeof item === "object" && !Array.isArray(item))
+      .map(item => {
+        const environment = { ...item };
+        if (!validLocalPlanData(environment.planDataUrl)) {
+          delete environment.planDataUrl;
+          delete environment.planWidth;
+          delete environment.planHeight;
+        }
+        if (!Number.isSafeInteger(environment.planWidth) || environment.planWidth <= 0) delete environment.planWidth;
+        if (!Number.isSafeInteger(environment.planHeight) || environment.planHeight <= 0) delete environment.planHeight;
+        return environment;
+      });
+    const equipment = saved.equipment.filter(item => item && typeof item === "object" && !Array.isArray(item));
+    const tasks = saved.tasks.filter(item => item && typeof item === "object" && !Array.isArray(item));
+    return { environments, equipment, tasks };
+  } catch (_) {
+    // Armazenamento indisponível ou JSON corrompido não impede a abertura do app.
+    return empty;
+  }
 }
 
 const rebootApp = {
@@ -33,6 +67,7 @@ const rebootApp = {
     this.renderEquipmentOptions(document.getElementById("task-equipment").value, document.getElementById("task-environment").value);
     this.renderMetrics();
     this.renderActivity();
+    window.IndoorMapEditor?.render();
   },
 
   persist() {
@@ -641,7 +676,10 @@ const rebootApp = {
       }
       const environments = parsed.environments;
       if (!Array.isArray(environments) ||
-          !environments.every(item => item && item.id && item.name && item.building && item.floor && item.type)) {
+          !environments.every(item => item && item.id && item.name && item.building && item.floor && item.type &&
+            (item.planDataUrl === undefined || validLocalPlanData(item.planDataUrl)) &&
+            (item.planWidth === undefined || (Number.isSafeInteger(item.planWidth) && item.planWidth > 0 && item.planWidth <= 10000)) &&
+            (item.planHeight === undefined || (Number.isSafeInteger(item.planHeight) && item.planHeight > 0 && item.planHeight <= 10000)))) {
         throw new Error("O backup nao contem uma lista valida de ambientes.");
       }
       const environmentByName = new Map(environments.map(item => [item.name.toLocaleLowerCase("pt-BR"), item.id]));

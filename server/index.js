@@ -194,7 +194,7 @@ app.get('/api/offline/records', auth(), async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.post('/api/offline/sync', auth(['admin', 'technician']), async (req, res, next) => {
+app.post('/api/offline/sync', auth(), async (req, res, next) => {
   if (!offlineSyncEnabled) return res.status(503).json({ error: 'Sincronização offline desabilitada até aprovação da autenticação institucional.' });
   const parsed = offlineSyncRequestSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Lote de sincronização inválido.', details: parsed.error.flatten() });
@@ -337,7 +337,7 @@ app.get('/api/environments', auth(), async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.post('/api/environments', auth(['admin', 'technician']), async (req, res, next) => {
+app.post('/api/environments', auth(), async (req, res, next) => {
   const parsed = environmentSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Dados de ambiente inválidos.', details: parsed.error.flatten() });
   const v = parsed.data;
@@ -372,7 +372,7 @@ app.get('/api/environments/:environmentId/assets', auth(), async (req, res, next
   } catch (error) { next(error); }
 });
 
-app.post('/api/assets', auth(['admin', 'technician']), async (req, res, next) => {
+app.post('/api/assets', auth(), async (req, res, next) => {
   const parsed = assetSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Dados do ativo inválidos.', details: parsed.error.flatten() });
   const v = parsed.data;
@@ -401,7 +401,7 @@ app.post('/api/assets', auth(['admin', 'technician']), async (req, res, next) =>
   } finally { client.release(); }
 });
 
-app.patch('/api/assets/:assetId', auth(['admin', 'technician']), async (req, res, next) => {
+app.patch('/api/assets/:assetId', auth(), async (req, res, next) => {
   const parsed = assetSchema.partial().omit({ id: true, environmentId: true }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Atualização inválida.', details: parsed.error.flatten() });
   const fields = {
@@ -432,7 +432,7 @@ app.patch('/api/assets/:assetId', auth(['admin', 'technician']), async (req, res
   finally { client.release(); }
 });
 
-app.delete('/api/assets/:assetId', auth(['admin']), async (req, res, next) => {
+app.delete('/api/assets/:assetId', auth(), async (req, res, next) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
