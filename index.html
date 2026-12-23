@@ -51,7 +51,7 @@
         <div class="metric-grid">
           <article class="metric-card"><span>Equipamentos</span><strong id="metric-equipments">0</strong><small>registros criados neste dispositivo</small></article>
           <article class="metric-card"><span>Ordens abertas</span><strong id="metric-orders">0</strong><small id="metric-priority-orders">0 com prioridade alta</small></article>
-          <article class="metric-card"><span>Ambientes</span><strong id="metric-environments">0</strong><small>cadastros demonstrativos locais</small></article>
+          <article class="metric-card"><span>Ambientes</span><strong id="metric-environments">0</strong><small>cadastros oficiais indisponíveis</small></article>
           <article class="metric-card"><span>Dados</span><strong>API smuP</strong><small>conexão oficial pendente</small></article>
         </div>
         <div class="operation-grid">
@@ -103,7 +103,7 @@
           <label>Ambiente<select id="task-environment" name="environmentId" required></select></label>
           <label>Equipamento<select id="task-equipment" name="equipmentId"><option value="">Sem equipamento vinculado</option></select></label>
           <label>Prioridade<select id="task-priority" name="priority"><option value="Baixa">Baixa</option><option value="Media" selected>Media</option><option value="Alta">Alta</option></select></label>
-          <label>Responsavel<input id="task-assignee" name="assignee" placeholder="Ex.: Tecnico demonstrativo"></label>
+          <label>Responsavel<input id="task-assignee" name="assignee" placeholder="Nome do responsável"></label>
           <label>Prazo<input id="task-due-date" name="dueDate" type="date"></label>
           <button class="primary-button" type="submit">Criar ordem local</button>
         </form>
