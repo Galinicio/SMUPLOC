@@ -4,6 +4,8 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import pg from 'pg';
 import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { createSmupUserClient } from './smup-user-client.js';
 import { createSmupUserSessionStore, readCookie, SMUP_SESSION_COOKIE } from './smup-user-sessions.js';
@@ -15,11 +17,13 @@ const smupLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standar
 const smupApiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 const port = Number(process.env.PORT || 10000);
 const databaseUrl = process.env.DATABASE_URL;
+const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const renderOrigin = process.env.RENDER_EXTERNAL_URL || '';
 const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(v => v.trim()).filter(Boolean);
 // Sincronização offline fica bloqueada até habilitação operacional e aprovação explícita do provedor de identidade.
 const offlineSyncEnabled = process.env.ENABLE_OFFLINE_SYNC === 'true' &&
   process.env.SMUPLOC_SYNC_AUTH_APPROVED === 'true';
-if (process.env.NODE_ENV === 'production' && allowedOrigins.length === 0) throw new Error('CORS_ORIGINS deve listar a origem do frontend em produção.');
+if (process.env.NODE_ENV === 'production' && allowedOrigins.length === 0 && !renderOrigin) throw new Error('A origem pública do serviço precisa estar configurada em produção.');
 
 const pool = databaseUrl ? new Pool({
   connectionString: databaseUrl,
@@ -35,7 +39,7 @@ app.disable('x-powered-by');
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin || origin === renderOrigin || allowedOrigins.includes(origin) || (process.env.NODE_ENV !== 'production' && allowedOrigins.length === 0)) return callback(null, true);
     return callback(new Error('Origem não autorizada pelo CORS.'));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
@@ -679,6 +683,21 @@ app.delete('/api/assets/:assetId', auth(), async (req, res, next) => {
     res.json({ deleted: true });
   } catch (error) { await client.query('ROLLBACK'); next(error); }
   finally { client.release(); }
+});
+
+// O Web Service pode servir o frontend e a API na mesma origem. Isso permite cookie
+// HttpOnly SameSite=Strict sem depender de cookies de terceiros entre subdomínios.
+for (const directory of ['assets', 'css', 'js']) {
+  app.use('/' + directory, express.static(resolve(projectRoot, directory), {
+    dotfiles: 'deny',
+    index: false,
+    fallthrough: true
+  }));
+}
+app.get(['/', '/index.html'], (_req, res) => res.sendFile(resolve(projectRoot, 'index.html')));
+app.get(['/reader.html', '/offline.html', '/manifest.webmanifest', '/service-worker.js'], (req, res, next) => {
+  const filename = req.path.slice(1);
+  res.sendFile(resolve(projectRoot, filename), error => { if (error) next(error); });
 });
 
 app.use((error, req, res, _next) => {
