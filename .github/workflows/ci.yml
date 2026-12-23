@@ -4,7 +4,6 @@ on:
   push:
     branches: [main, "stabilizacao/**", "docs/**", "feat/**", "fix/**", "feature/**"]
   pull_request:
-    branches: [main]
 
 jobs:
   test:
@@ -14,5 +13,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: npm ci
       - run: npm run check:frontend
       - run: npm run check:backend
