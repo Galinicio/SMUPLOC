@@ -1,4 +1,4 @@
-const STORAGE_KEY = "smuploc-real-data-v2"; // não reutiliza os registros da demonstração anterior
+const STORAGE_KEY = "smuploc-real-data-v2"; // espaço limpo, separado dos dados antigos sem origem
 
 
 
