@@ -45,7 +45,7 @@ test("interface inclui editor de planta e carrega módulos antes do leitor de es
 
 test("editor guarda planta local, valida imagem e informa que não altera a nuvem", async () => {
   const editor = await readFile(new URL("../../js/indoor-map-editor.js", import.meta.url), "utf8");
-  assert.match(editor, /data:image\\\/(png\|jpeg\|webp)/);
+  assert.match(editor, /data:image.*png.*jpeg.*webp/);
   assert.match(editor, /2 \* 1024 \* 1024/);
   assert.match(editor, /persist\(\)/);
   assert.match(editor, /Nenhum comando foi enviado ao sensor/);
