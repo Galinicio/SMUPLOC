@@ -4,20 +4,6 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS users (
-  id UUID PRIMARY KEY,
-  organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  email TEXT NOT NULL,
-  password_hash TEXT NOT NULL,
-  display_name TEXT NOT NULL DEFAULT '',
-  role TEXT NOT NULL CHECK (role IN ('admin', 'technician', 'client')),
-  active BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (organization_id, email)
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS users_email_global_unique ON users (lower(email));
-
 CREATE TABLE IF NOT EXISTS environments (
   id TEXT NOT NULL,
   organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -28,7 +14,7 @@ CREATE TABLE IF NOT EXISTS environments (
   floor TEXT NOT NULL DEFAULT '',
   sector TEXT NOT NULL DEFAULT '',
   plan_metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_by TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (organization_id, id)
 );
@@ -66,7 +52,7 @@ CREATE INDEX IF NOT EXISTS assets_environment_idx
 CREATE TABLE IF NOT EXISTS audit_events (
   id BIGSERIAL PRIMARY KEY,
   organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  actor_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  actor_user_id TEXT,
   event_type TEXT NOT NULL,
   entity_type TEXT NOT NULL,
   entity_id TEXT NOT NULL,
@@ -83,7 +69,7 @@ CREATE TABLE IF NOT EXISTS offline_records (
   environment_id TEXT NOT NULL,
   version INTEGER NOT NULL CHECK (version > 0),
   payload JSONB NOT NULL,
-  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  updated_by TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (organization_id, entity_type, record_id),
