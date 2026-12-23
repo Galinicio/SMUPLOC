@@ -226,20 +226,42 @@ function publicSmupObject(item) {
   };
 }
 function publicSensorReadings(data) {
-  if (!Array.isArray(data)) {
+  const hasSensorFields = value => value && typeof value === 'object' && !Array.isArray(value) &&
+    ['current', 'description', 'isOnline', 'symbol', 'icon'].some(key =>
+      Object.prototype.hasOwnProperty.call(value, key));
+
+  let candidates;
+  if (Array.isArray(data)) {
+    candidates = data;
+  } else if (hasSensorFields(data)) {
+    candidates = [data];
+  } else if (data && typeof data === 'object') {
+    // A resposta observada no teste real vem como { "<chave>": { icon, symbol, ... } }.
+    // Aceita um ou vários sensores nomeados, mas só quando cada valor tem campos de sensor reconhecidos.
+    const values = Object.values(data);
+    candidates = values.length > 0 && values.every(hasSensorFields) ? values : null;
+  } else {
+    candidates = null;
+  }
+
+  if (!candidates || candidates.length === 0 || !candidates.every(hasSensorFields)) {
     const error = new Error('A estrutura de dados atuais retornada pela SMUP ainda precisa ser confirmada.');
     error.code = 'SMUP_SENSOR_FORMAT_UNCONFIRMED';
     throw error;
   }
-  return data.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({
+
+  return candidates.map(item => ({
     icon: safeText(item.icon, 80),
     symbol: safeText(item.symbol, 80),
     description: safeText(item.description, 180),
+    max: safeScalar(item.max),
+    min: safeScalar(item.min),
     current: safeScalar(item.current),
     isOnline: safeScalar(item.isOnline),
+    mean: safeScalar(item.mean),
     lastAtt: safeScalar(item.lastAtt),
     color: safeText(item.color, 40),
-    colorEvt: safeText(item.colorEvt, 40)
+    colorEvt: Array.isArray(item.colorEvt) ? item.colorEvt.filter(value => typeof value === 'string').slice(0, 20).map(value => value.slice(0, 40)) : []
   }));
 }
 
