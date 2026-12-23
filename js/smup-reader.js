@@ -157,9 +157,8 @@
         message(cameraMessage, 'A nuvem não confirmou um objeto autorizado para este identificador. Nenhum equipamento foi selecionado.', 'error');
         return;
       }
-      message(cameraMessage, 'Correspondência exata encontrada na nuvem SMUP. Consultando dados atuais…');
-      const result = await api('/api/smup/objects/' + encodeURIComponent(match.objectId) + '/data');
-      renderSensors(result);
+      message(cameraMessage, 'Correspondência exata encontrada. Exibindo os dados atuais recebidos da nuvem SMUP…');
+      renderSensors(match);
       message(cameraMessage, 'Consulta concluída. Dados recebidos da nuvem SMUP em modo somente leitura.', 'success');
     } catch (error) {
       message(cameraMessage, error.message, 'error');
