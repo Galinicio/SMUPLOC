@@ -90,7 +90,7 @@ test('leitura real do estado recupera planta, equipamentos e tarefas do localSto
     document: { addEventListener() {} },
     window: {}
   };
-  vm.runInNewContext(app + '\\nglobalThis.__testState = rebootApp.state;', context);
+  vm.runInNewContext(app + '\nglobalThis.__testState = rebootApp.state;', context);
   assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.environments)), saved.environments);
   assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.equipment)), saved.equipment);
   assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.tasks)), saved.tasks);
@@ -103,7 +103,7 @@ test('estado local corrompido abre com listas vazias em vez de travar o aplicati
     document: { addEventListener() {} },
     window: {}
   };
-  vm.runInNewContext(app + '\\nglobalThis.__testState = rebootApp.state;', context);
+  vm.runInNewContext(app + '\nglobalThis.__testState = rebootApp.state;', context);
   assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.environments)), []);
   assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.equipment)), []);
   assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.tasks)), []);
