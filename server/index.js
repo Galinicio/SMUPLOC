@@ -207,7 +207,7 @@ function safeScalar(value) {
 }
 function publicSmupObject(item) {
   return {
-    ID_OBJ: Number.isSafeInteger(Number(item?.ID_OBJ)) ? Number(item.ID_OBJ) : null,
+    ID_OBJ: Number.isSafeInteger(Number(item?.ID_OBJ)) && Number(item.ID_OBJ) > 0 ? Number(item.ID_OBJ) : null,
     NAME_OBJ: safeText(item?.NAME_OBJ, 160),
     DESCRIPTION_OBJ: safeText(item?.DESCRIPTION_OBJ, 300),
     LAST_DATE_POST_OBJ: safeText(item?.LAST_DATE_POST_OBJ, 80)
@@ -232,6 +232,9 @@ function publicSensorReadings(data) {
 }
 
 app.post('/api/smup/session', smupLoginLimiter, async (req, res, next) => {
+  const previousSessionId = readCookie(req.headers.cookie, SMUP_SESSION_COOKIE);
+  if (previousSessionId) smupSessions.destroy(previousSessionId);
+  res.clearCookie(SMUP_SESSION_COOKIE, smupCookieOptions);
   const parsed = smupLoginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Informe seu usuário e senha institucionais.' });
   const client = createSmupUserClient();
