@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+const resolverSource = await readFile(new URL("../../js/qr-object-resolver.js", import.meta.url), "utf8");
+const context = { window: {} };
+vm.runInNewContext(resolverSource, context);
+const resolver = context.window.SmupQrResolver;
+
+test("QR só produz ID_OBJ quando o campo explícito contém inteiro positivo", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(resolver.resolveObjectId('{"ID_OBJ":123}'))), { status: "explicit-id-obj", idObj: 123 });
+  assert.deepEqual(JSON.parse(JSON.stringify(resolver.resolveObjectId('{"ID_OBJ":"456"}'))), { status: "explicit-id-obj", idObj: 456 });
+  assert.equal(resolver.resolveObjectId("123").idObj, null);
+  assert.equal(resolver.resolveObjectId('{"serial":"123"}').idObj, null);
+  assert.equal(resolver.resolveObjectId('{"id":123}').idObj, null);
+  assert.equal(resolver.resolveObjectId('{"device":{"ID_OBJ":123}}').idObj, null);
+  assert.equal(resolver.resolveObjectId('{"ID_OBJ":0}').status, "invalid-id");
+  assert.equal(resolver.resolveObjectId('{"ID_OBJ":"12abc"}').idObj, null);
+  assert.equal(resolver.resolveObjectId('{"ID_OBJ":9007199254740992}').idObj, null);
+});
+
+test("QR de Wi-Fi não é tratado como etiqueta de equipamento", () => {
+  const payload = "WIFI:T:WPA;S:smup-test;P:senha-super-secreta;;";
+  assert.equal(resolver.isWifiPayload(payload), true);
+  assert.match(resolver.sanitizePayload(payload), /P:\[REDACTED\]/);
+  assert.doesNotMatch(resolver.sanitizePayload(payload), /senha-super-secreta/);
+});
+
+test("segredos comuns são removidos de JSON e query string antes de exibir/exportar", () => {
+  const json = resolver.sanitizePayload('{"ID_OBJ":123,"password":"abc","nested":{"TOKEN":"secret"}}');
+  assert.match(json, /"ID_OBJ":123/);
+  assert.doesNotMatch(json, /abc|secret/);
+  const url = resolver.sanitizePayload("https://example.test/item?id=12&access_token=secret");
+  assert.doesNotMatch(url, /secret/);
+});
+
+test("interface inclui editor de planta e carrega módulos antes do leitor de estoque", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="map-plan-file"/);
+  assert.match(html, /id="map-plan-canvas"/);
+  assert.ok(html.indexOf('src="js/qr-object-resolver.js"') < html.indexOf('src="js/stock-control.js"'));
+  assert.match(html, /js\/indoor-map-editor\.js/);
+});
+
+test("editor guarda planta local, valida imagem e informa que não altera a nuvem", async () => {
+  const editor = await readFile(new URL("../../js/indoor-map-editor.js", import.meta.url), "utf8");
+  assert.match(editor, /data:image\\\/(png\|jpeg\|webp)/);
+  assert.match(editor, /2 \* 1024 \* 1024/);
+  assert.match(editor, /persist\(\)/);
+  assert.match(editor, /Nenhum comando foi enviado ao sensor/);
+  assert.doesNotMatch(editor, /fetch\s*\(/);
+});
