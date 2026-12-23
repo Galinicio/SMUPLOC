@@ -8,6 +8,12 @@ function escapeHtml(value) {
   })[character]);
 }
 
+function validLocalPlanData(value) {
+  return typeof value === "string" &&
+    value.length <= 3000000 &&
+    /^data:image\\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value);
+}
+
 function readLocalState() {
   // Nenhum equipamento, ambiente ou ordem é pré-carregado.
   return { environments: [], equipment: [], tasks: [] };
@@ -642,7 +648,10 @@ const rebootApp = {
       }
       const environments = parsed.environments;
       if (!Array.isArray(environments) ||
-          !environments.every(item => item && item.id && item.name && item.building && item.floor && item.type)) {
+          !environments.every(item => item && item.id && item.name && item.building && item.floor && item.type &&
+            (item.planDataUrl === undefined || validLocalPlanData(item.planDataUrl)) &&
+            (item.planWidth === undefined || (Number.isSafeInteger(item.planWidth) && item.planWidth > 0 && item.planWidth <= 10000)) &&
+            (item.planHeight === undefined || (Number.isSafeInteger(item.planHeight) && item.planHeight > 0 && item.planHeight <= 10000)))) {
         throw new Error("O backup nao contem uma lista valida de ambientes.");
       }
       const environmentByName = new Map(environments.map(item => [item.name.toLocaleLowerCase("pt-BR"), item.id]));
