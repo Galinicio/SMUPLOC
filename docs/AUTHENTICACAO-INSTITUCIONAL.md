@@ -24,6 +24,7 @@ As únicas alterações permitidas são nos recursos próprios do SMUPLOC, armaz
 
 - O login local POST /api/auth/login foi desativado e responde HTTP 410.
 - A criação automática de administrador local foi removida.
+- O esquema PostgreSQL não cria tabela local de usuários, senhas, perfis ou papéis. Campos de auditoria guardam apenas o identificador de ator fornecido pelo fluxo institucional futuro, sem FK para uma tabela de usuários do SMUPLOC.
 - Nenhum JWT local é aceito como identidade da nuvem.
 - As rotas protegidas permanecem bloqueadas com HTTP 503 e INSTITUTIONAL_AUTH_PENDING até a integração oficial de identidade e autorização da SMUP.
 - O backend pode iniciar sem PostgreSQL para permitir verificar a infraestrutura básica. Recursos próprios que exigem persistência precisam de banco separado e configurado.
