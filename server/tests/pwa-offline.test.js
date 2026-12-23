@@ -22,15 +22,18 @@ test('service worker guarda o shell mas sempre ignora respostas da API', async (
   assert.match(worker, /new URL\(path, APP_SCOPE\)\.href/);
 });
 
-test('interface inclui tarefas, check-in QR, exportação e registro do service worker', async () => {
+test('interface mantém tarefas locais e não anuncia check-in ou sincronização desativados', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
   const pwa = await readFile(new URL('../../js/pwa.js', import.meta.url), 'utf8');
-  for (const id of ['offline-task-form', 'offline-task-list', 'offline-checkin-button', 'offline-checkout-button', 'offline-report-button', 'offline-sync-button']) {
+  for (const id of ['offline-task-form', 'offline-task-list']) {
     assert.ok(html.includes('id="' + id + '"'), 'Controle ausente: ' + id);
   }
+  for (const id of ['offline-checkin-button', 'offline-checkout-button', 'offline-report-button', 'offline-sync-button']) {
+    assert.ok(!html.includes('id="' + id + '"'), 'Controle legado ainda presente: ' + id);
+  }
   assert.ok(html.includes('manifest.webmanifest'));
-  assert.match(pwa, /new URL\("service-worker\.js", document\.baseURI\)/);
-  assert.match(pwa, /new URL\("\.\/", document\.baseURI\)\.pathname/);
+  assert.ok(pwa.includes('new URL("service-worker.js", document.baseURI)'));
+  assert.ok(pwa.includes('new URL("./", document.baseURI).pathname'));
 });
 
 test('sintaxe do Service Worker é válida e todos os recursos do shell existem', async () => {
