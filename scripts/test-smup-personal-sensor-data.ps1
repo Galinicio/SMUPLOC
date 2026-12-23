@@ -76,8 +76,97 @@ try {
     if ($null -eq $sensors) {
         Write-Host 'CONSULTA: ACEITA, MAS FORMATO DOS SENSORES AINDA PRECISA SER MAPEADO' -ForegroundColor Yellow
         if ($data -is [System.Collections.IDictionary]) {
-            $safeKeys = @($data.Keys | Where-Object { $_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' })
+            $safeKeys = @($data.Keys | Where-Object { $_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}
+        exit 0
+    }
+
+    $online = 0
+    $withCurrent = 0
+    foreach ($sensor in $sensors) {
+        if ($sensor.isOnline -eq $true -or [string]$sensor.isOnline -match '^(1|true|online)$') { $online++ }
+        if ($null -ne $sensor.current -and [string]$sensor.current -ne '') { $withCurrent++ }
+    }
+    Write-Host 'CONSULTA: ACEITA' -ForegroundColor Green
+    Write-Host "SENSORES RETORNADOS: $($sensors.Count)"
+    Write-Host "SENSORES ONLINE: $online"
+    Write-Host "SENSORES COM LEITURA ATUAL: $withCurrent"
+    Write-Host 'Nenhum nome, valor de leitura, CPF, telefone, senha ou token foi exibido.'
+    Write-Host 'Nenhum dado foi alterado.'
+}
+catch {
+    $statusCode = $null
+    if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
+        $statusCode = [int]$_.Exception.Response.StatusCode
+    }
+    if ($statusCode) {
+        Write-Host "TESTE NÃO CONCLUÍDO: HTTP $statusCode" -ForegroundColor Red
+    } else {
+        Write-Host ('TESTE NÃO CONCLUÍDO: ' + $_.Exception.Message) -ForegroundColor Red
+    }
+    Write-Host 'Não compartilhe senha, token ou corpo integral da resposta.'
+    exit 1
+}
+finally {
+    if ($bstr -ne [IntPtr]::Zero) {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    }
+    $plainPassword = $null
+    $token = $null
+    $securePassword = $null
+    $username = $null
+    $loginBody = $null
+    $headers = $null
+    $body = $null
+}
+ })
             Write-Host ('Campos de topo (nomes apenas): ' + ($safeKeys -join ', '))
+        } elseif ($data -is [pscustomobject]) {
+            $safeKeys = @($data.PSObject.Properties.Name | Where-Object { $_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}
+        exit 0
+    }
+
+    $online = 0
+    $withCurrent = 0
+    foreach ($sensor in $sensors) {
+        if ($sensor.isOnline -eq $true -or [string]$sensor.isOnline -match '^(1|true|online)$') { $online++ }
+        if ($null -ne $sensor.current -and [string]$sensor.current -ne '') { $withCurrent++ }
+    }
+    Write-Host 'CONSULTA: ACEITA' -ForegroundColor Green
+    Write-Host "SENSORES RETORNADOS: $($sensors.Count)"
+    Write-Host "SENSORES ONLINE: $online"
+    Write-Host "SENSORES COM LEITURA ATUAL: $withCurrent"
+    Write-Host 'Nenhum nome, valor de leitura, CPF, telefone, senha ou token foi exibido.'
+    Write-Host 'Nenhum dado foi alterado.'
+}
+catch {
+    $statusCode = $null
+    if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
+        $statusCode = [int]$_.Exception.Response.StatusCode
+    }
+    if ($statusCode) {
+        Write-Host "TESTE NÃO CONCLUÍDO: HTTP $statusCode" -ForegroundColor Red
+    } else {
+        Write-Host ('TESTE NÃO CONCLUÍDO: ' + $_.Exception.Message) -ForegroundColor Red
+    }
+    Write-Host 'Não compartilhe senha, token ou corpo integral da resposta.'
+    exit 1
+}
+finally {
+    if ($bstr -ne [IntPtr]::Zero) {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    }
+    $plainPassword = $null
+    $token = $null
+    $securePassword = $null
+    $username = $null
+    $loginBody = $null
+    $headers = $null
+    $body = $null
+}
+ })
+            Write-Host ('Campos de topo (nomes apenas): ' + ($safeKeys -join ', '))
+        } elseif ($null -eq $data) {
+            Write-Host 'A API retornou data nulo.'
         } else {
             Write-Host ('Tipo de resposta: ' + $data.GetType().FullName)
         }
