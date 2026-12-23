@@ -1,6 +1,6 @@
 /* Inventário temporário de sensores: comparação local, sem envio de dados. */
 (() => {
-  const state = { expected: [], scans: [], duplicates: [], expectedDuplicates: [], fileName: "", headers: [], rows: [], stream: null, detector: null, active: false, lastCode: "", lastSeenAt: 0 };
+  const state = { expected: [], scans: [], duplicates: [], expectedDuplicates: [], fileName: "", headers: [], rows: [], stream: null, detector: null, canvas: null, context: null, useJsQr: false, active: false, lastCode: "", lastSeenAt: 0, lastDecodeAt: 0 };
   const byId = id => document.getElementById(id);
   const normalize = value => String(value ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   const display = value => String(value ?? "").trim();
@@ -113,12 +113,29 @@
     state.fileName = file.name;
     setRows(rows);
   }
+  async function loadJsQr() {
+    if (window.jsQR) return;
+    await new Promise((resolve,reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("Não foi possível carregar o leitor QR alternativo. Confira a conexão ou use a digitação manual."));
+      document.head.appendChild(script);
+    });
+  }
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("Este navegador não oferece acesso à câmera. Use HTTPS ou localhost e a digitação manual.");
-    if (!("BarcodeDetector" in window)) throw new Error("Leitura QR automática não está disponível neste navegador. Use a digitação manual nesta versão.");
-    const supported = await window.BarcodeDetector.getSupportedFormats();
-    if (!supported.includes("qr_code")) throw new Error("O navegador não oferece leitura QR. Use a digitação manual.");
-    state.detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+    state.useJsQr = !("BarcodeDetector" in window);
+    if (!state.useJsQr) {
+      try {
+        const supported = await window.BarcodeDetector.getSupportedFormats();
+        state.useJsQr = !supported.includes("qr_code");
+      } catch (_) { state.useJsQr = true; }
+    }
+    if (state.useJsQr) await loadJsQr();
+    else state.detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+    state.canvas = document.createElement("canvas");
+    state.context = state.canvas.getContext("2d", { willReadFrequently: true });
     state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
     const video = byId("inventory-video");
     video.srcObject = state.stream;
@@ -134,16 +151,26 @@
     const video = byId("inventory-video");
     if (video.readyState >= 2) {
       try {
-        const codes = await state.detector.detect(video);
         const now = Date.now();
-        if (codes.length) {
-          const code = display(codes[0].rawValue);
-          if (code) {
-            state.lastSeenAt = now;
-            if (code !== state.lastCode) {
-              state.lastCode = code;
-              addScan(code);
-            }
+        let code = "";
+        if (state.useJsQr) {
+          if (now - state.lastDecodeAt >= 120 && video.videoWidth && video.videoHeight) {
+            state.lastDecodeAt = now;
+            state.canvas.width = video.videoWidth;
+            state.canvas.height = video.videoHeight;
+            state.context.drawImage(video, 0, 0, state.canvas.width, state.canvas.height);
+            const frame = state.context.getImageData(0, 0, state.canvas.width, state.canvas.height);
+            code = state.context && window.jsQR(frame.data, frame.width, frame.height, { inversionAttempts: "attemptBoth" })?.data || "";
+          }
+        } else {
+          const codes = await state.detector.detect(video);
+          code = codes.length ? display(codes[0].rawValue) : "";
+        }
+        if (code) {
+          state.lastSeenAt = now;
+          if (code !== state.lastCode) {
+            state.lastCode = code;
+            addScan(code);
           }
         } else if (state.lastCode && now - state.lastSeenAt > 900) {
           // Exige que o QR saia do enquadramento antes de aceitar a mesma etiqueta novamente.
