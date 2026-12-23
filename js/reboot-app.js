@@ -600,11 +600,7 @@ const rebootApp = {
   },
 
   bindMapActions() {
-    document.getElementById("open-map-button").addEventListener("click", () => this.openView("mapa"));
-    document.getElementById("offline-checkin-button").addEventListener("click", () => this.toast("Check-in indisponível: não há serviço institucional conectado."));
-    document.getElementById("offline-checkout-button").addEventListener("click", () => this.toast("Check-out indisponível: não há serviço institucional conectado."));
-    document.getElementById("offline-report-button").addEventListener("click", () => this.exportBackup());
-    document.getElementById("offline-sync-button").addEventListener("click", () => this.toast("API desativada: seus dados permanecem somente neste dispositivo."));
+    document.getElementById("open-map-button")?.addEventListener("click", () => this.openView("mapa"));
   },
 
   newId(prefix) {
