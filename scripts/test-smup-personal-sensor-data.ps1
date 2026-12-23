@@ -58,11 +58,17 @@ try {
     $sensors = $null
     if ($data -is [System.Array]) {
         $sensors = $data
-    } elseif ($data -is [System.Collections.IDictionary]) {
+    } elseif ($data -is [System.Collections.IDictionary] -or $data -is [pscustomobject]) {
+        $fieldNames = @()
+        if ($data -is [System.Collections.IDictionary]) { $fieldNames = @($data.Keys) }
+        else { $fieldNames = @($data.PSObject.Properties.Name) }
         foreach ($key in @('sensors', 'SENSORS', 'items', 'ITEMS', 'data', 'DATA')) {
-            if ($data[$key] -is [System.Array]) { $sensors = $data[$key]; break }
+            if ($fieldNames -contains $key) {
+                $candidate = if ($data -is [System.Collections.IDictionary]) { $data[$key] } else { $data.$key }
+                if ($candidate -is [System.Array]) { $sensors = $candidate; break }
+            }
         }
-        if ($null -eq $sensors -and ($data.Contains('current') -or $data.Contains('description'))) {
+        if ($null -eq $sensors -and (($fieldNames -contains 'current') -or ($fieldNames -contains 'description'))) {
             $sensors = @($data)
         }
     }
