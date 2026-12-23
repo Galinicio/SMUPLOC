@@ -156,8 +156,9 @@
         if (state.useJsQr) {
           if (now - state.lastDecodeAt >= 120 && video.videoWidth && video.videoHeight) {
             state.lastDecodeAt = now;
-            state.canvas.width = video.videoWidth;
-            state.canvas.height = video.videoHeight;
+            const scale = Math.min(1, 800 / video.videoWidth);
+            state.canvas.width = Math.round(video.videoWidth * scale);
+            state.canvas.height = Math.round(video.videoHeight * scale);
             state.context.drawImage(video, 0, 0, state.canvas.width, state.canvas.height);
             const frame = state.context.getImageData(0, 0, state.canvas.width, state.canvas.height);
             code = state.context && window.jsQR(frame.data, frame.width, frame.height, { inversionAttempts: "attemptBoth" })?.data || "";
