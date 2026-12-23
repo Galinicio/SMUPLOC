@@ -45,7 +45,8 @@ app.use(helmet({
       'img-src': ["'self'", 'data:', 'blob:', 'https:'],
       'connect-src': ["'self'", 'https:'],
       'media-src': ["'self'", 'blob:'],
-      'worker-src': ["'self'", 'blob:']
+      'worker-src': ["'self'", 'blob:'],
+      ...(process.env.NODE_ENV === 'production' ? {} : { 'upgrade-insecure-requests': null })
     }
   }
 }));
