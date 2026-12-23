@@ -4,6 +4,7 @@
   const el = id => document.getElementById(id);
   const clean = value => String(value ?? "").trim();
   const normalize = value => clean(value).toLocaleUpperCase("en").replace(/[^A-Z0-9]/g, "");
+  const qrResolver = () => window.SmupQrResolver || null;
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
   function identify(payload) {
     const raw = clean(payload);
