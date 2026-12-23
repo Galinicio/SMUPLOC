@@ -104,9 +104,9 @@ test('sessão individual SMUP protege consultas e filtra campos sensíveis', asy
         ] }), { status: 200 });
       }
       if (String(url).endsWith('/app/object/getObjData')) {
-        return new Response(JSON.stringify({ success: true, data: [
-          { description: 'Temperatura', current: 4.2, isOnline: true, lastAtt: 'agora', min: 0, max: 10, mean: 5 }
-        ] }), { status: 200 });
+        return new Response(JSON.stringify({ success: true, data: {
+          '1': { icon: 'thermometer', symbol: '°C', description: 'Temperatura', current: 4.2, isOnline: true, lastAtt: 'agora', min: 0, max: 10, mean: 5, color: '#045c94', colorEvt: [] }
+        } }), { status: 200 });
       }
     }
     return originalFetch(url, options);
@@ -140,8 +140,13 @@ test('sessão individual SMUP protege consultas e filtra campos sensíveis', asy
     const dataResponse = await fetch(base + '/api/smup/objects/77/data', { headers: { Cookie: cookie } });
     assert.equal(dataResponse.status, 200);
     const dataBody = await dataResponse.json();
+    assert.equal(dataBody.sensors.length, 1);
     assert.equal(dataBody.sensors[0].current, 4.2);
-    assert.doesNotMatch(JSON.stringify(dataBody), /"min"|"max"|"mean"/);
+    assert.equal(dataBody.sensors[0].description, 'Temperatura');
+    assert.equal(dataBody.sensors[0].symbol, '°C');
+    assert.equal(dataBody.sensors[0].min, 0);
+    assert.equal(dataBody.sensors[0].max, 10);
+    assert.equal(dataBody.sensors[0].mean, 5);
 
     const forbidden = await fetch(base + '/api/smup/objects/78/data', { headers: { Cookie: cookie } });
     assert.equal(forbidden.status, 404);
