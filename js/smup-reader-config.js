@@ -1,5 +1,5 @@
-// URL pública do backend: preencher somente depois que o serviço API for criado no Render.
-// Este arquivo contém apenas configuração pública de endereço; não coloque dados de autenticação aqui.
+// Em produção, frontend e API são servidos pela mesma origem do Web Service.
+// O Static Site antigo não possui backend e mantém o leitor desativado.
 (() => {
   const localHost = ['localhost', '127.0.0.1'].includes(location.hostname);
   const legacyStaticHost = location.hostname === 'smuploc-piloto.onrender.com';
