@@ -66,3 +66,14 @@ test('restauração de backup valida formato e tamanho de imagem da planta', asy
   assert.match(app, /value.length <= 3000000/);
   assert.match(app, /data:image\[\/\]/);
 });
+
+test('workspace local é restaurado do armazenamento ao reabrir o aplicativo', async () => {
+  const app = await readFile(new URL('../../js/reboot-app.js', import.meta.url), 'utf8');
+  assert.match(app, /localStorage\.getItem\(STORAGE_KEY\)/);
+  assert.match(app, /JSON\.parse\(raw\)/);
+  assert.match(app, /Array\.isArray\(saved\.environments\)/);
+  assert.match(app, /Array\.isArray\(saved\.equipment\)/);
+  assert.match(app, /Array\.isArray\(saved\.tasks\)/);
+  assert.match(app, /validLocalPlanData\(environment\.planDataUrl\)/);
+  assert.match(app, /const rebootApp = \{\s*state: \{ \.\.\.readLocalState\(\)/);
+});
