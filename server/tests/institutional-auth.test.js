@@ -43,8 +43,6 @@ test('todas as rotas de dados permanecem bloqueadas sem identidade institucional
       ['GET', '/api/environments/room/assets'],
       ['GET', '/api/environments/room/map'],
       ['PUT', '/api/environments/room/map'],
-      ['GET', '/api/environments/room/map'],
-      ['PUT', '/api/environments/room/map'],
       ['POST', '/api/assets'],
       ['PATCH', '/api/assets/a1'],
       ['DELETE', '/api/assets/a1'],
