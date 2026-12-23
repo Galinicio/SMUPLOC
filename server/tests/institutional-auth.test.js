@@ -65,6 +65,12 @@ test('todas as rotas de dados permanecem bloqueadas sem identidade institucional
     assert.equal(smupSession.status, 401);
     assert.equal((await smupSession.json()).code, 'SMUP_LOGIN_REQUIRED');
 
+    const readerPage = await fetch(base + '/reader.html');
+    assert.equal(readerPage.status, 200);
+    assert.match(await readerPage.text(), /Escanear QR Code/);
+    const privateServerSource = await fetch(base + '/server/index.js');
+    assert.equal(privateServerSource.status, 404);
+
     const invalidSmupLogin = await fetch(base + '/api/smup/session', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
     });
