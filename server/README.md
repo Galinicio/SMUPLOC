@@ -37,26 +37,19 @@ Não configure `SMUP_API_USERNAME` ou `SMUP_API_PASSWORD`. A pessoa usa sua pró
 
 ## Executar localmente
 
-Com Node.js 20 ou superior, em dois terminais PowerShell:
+Com Node.js 20 ou superior:
 
 ```powershell
 npm install
 npm run check:frontend
 npm run check:backend
-```
-
-Terminal 1 (frontend):
-```powershell
-npm run dev
-```
-
-Terminal 2 (backend):
-```powershell
 npm run backend:start
 ```
 
-Abra `http://localhost:8080/reader.html` (ou a porta indicada pelo servidor estático). O arquivo `js/smup-reader-config.js` aponta o ambiente local para `http://localhost:10000`. Sem backend configurado, o formulário permanece desabilitado e não envia credenciais.
+O backend também serve o frontend na mesma origem. Abra `http://localhost:10000/reader.html`. Se preferir continuar usando o servidor estático separado (`npm run dev`, porta 8080), mantenha o backend ativo na porta 10000; o leitor local encaminha as chamadas para ele.
 
+No Render, o Web Service serve a página e a API na mesma origem. Isso mantém o cookie HttpOnly SameSite=Strict sem depender de cookies de terceiros entre domínios.
+ 
 ## Testes reais controlados
 
 O script `scripts/test-smup-personal-sensor-data.ps1` solicita a senha de forma oculta, autentica com a conta pessoal, consulta a lista e tenta `getObjData` do objeto autorizado. Exibe apenas contagens e nomes de campos de topo, nunca valores, nomes pessoais, CPF, telefone, senha ou token. É um teste somente leitura.
