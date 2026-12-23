@@ -77,3 +77,34 @@ test('workspace local é restaurado do armazenamento ao reabrir o aplicativo', a
   assert.match(app, /validLocalPlanData\(environment\.planDataUrl\)/);
   assert.match(app, /const rebootApp = \{\s*state: \{ \.\.\.readLocalState\(\)/);
 });
+
+test('leitura real do estado recupera planta, equipamentos e tarefas do localStorage', async () => {
+  const app = await readFile(new URL('../../js/reboot-app.js', import.meta.url), 'utf8');
+  const saved = {
+    environments: [{ id: 'sala-1', name: 'Sala 1', planDataUrl: 'data:image/png;base64,aGVsbG8=', planWidth: 800, planHeight: 600 }],
+    equipment: [{ id: 'sensor-1', name: 'Sensor 1', environmentId: 'sala-1', positioned: true, mapX: 25, mapY: 40 }],
+    tasks: [{ id: 'task-1', title: 'Inspecionar' }]
+  };
+  const context = {
+    localStorage: { getItem: () => JSON.stringify(saved) },
+    document: { addEventListener() {} },
+    window: {}
+  };
+  vm.runInNewContext(app + '\\nglobalThis.__testState = rebootApp.state;', context);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.environments)), saved.environments);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.equipment)), saved.equipment);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.tasks)), saved.tasks);
+});
+
+test('estado local corrompido abre com listas vazias em vez de travar o aplicativo', async () => {
+  const app = await readFile(new URL('../../js/reboot-app.js', import.meta.url), 'utf8');
+  const context = {
+    localStorage: { getItem: () => '{json inválido' },
+    document: { addEventListener() {} },
+    window: {}
+  };
+  vm.runInNewContext(app + '\\nglobalThis.__testState = rebootApp.state;', context);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.environments)), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.equipment)), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.__testState.tasks)), []);
+});
