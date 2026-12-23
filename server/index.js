@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { createSmupUserClient } from './smup-user-client.js';
-import { findSmupObjectsByQrIdentifier } from './smup-qr-matcher.js';
+import { findSmupObjectsByQrIdentifier, findSmupObjectDataByQrIdentifier } from './smup-qr-matcher.js';
 import { createSmupUserSessionStore, readCookie, SMUP_SESSION_COOKIE } from './smup-user-sessions.js';
 
 const { Pool } = pg;
@@ -335,27 +335,75 @@ app.get('/api/smup/resolve-qr/:identifier', requireSmupSession, smupApiLimiter, 
     if (!Array.isArray(objects)) {
       return res.status(502).json({ status: 'upstream-format-error', code: 'SMUP_OBJECT_FORMAT_UNCONFIRMED' });
     }
-    const result = findSmupObjectsByQrIdentifier(objects, identifier);
+    let result = findSmupObjectsByQrIdentifier(objects, identifier);
+    let matchedObject = result.status === 'matched' ? result.match : null;
+    let matchedData = null;
+
     if (result.status === 'scan-incomplete') {
       return res.status(503).json({ status: 'scan-incomplete', code: 'SMUP_QR_SCAN_INCOMPLETE', error: 'A resposta da SMUP excedeu o limite seguro de análise. Não é possível confirmar ausência ou correspondência.' });
     }
+
+    // Alguns cadastros não trazem o número de série em getObjs, mas podem trazê-lo
+    // nos dados do próprio objeto. Só consultamos IDs devolvidos por getObjs
+    // na sessão individual atual; nunca tentamos IDs vindos diretamente do QR.
     if (result.status === 'not-found') {
-      return res.status(404).json({ status: 'not-found', error: 'A SMUP não retornou este identificador nos objetos autorizados desta conta.' });
-    }
-    if (result.status === 'ambiguous') {
+      const authorizedObjects = objects.filter(item =>
+        Number.isSafeInteger(Number(item?.ID_OBJ)) && Number(item.ID_OBJ) > 0
+      );
+      const MAX_OBJECT_DATA_LOOKUPS = 20;
+      if (authorizedObjects.length > MAX_OBJECT_DATA_LOOKUPS) {
+        return res.status(503).json({
+          status: 'scan-incomplete',
+          code: 'SMUP_QR_SCAN_INCOMPLETE',
+          error: 'A conta possui muitos objetos para uma busca segura neste teste. Nenhuma ausência foi presumida.'
+        });
+      }
+
+      const dataMatches = [];
+      for (const item of authorizedObjects) {
+        const objectId = Number(item.ID_OBJ);
+        const data = await req.smupClient.getObjectData(objectId);
+        const dataResult = findSmupObjectDataByQrIdentifier(objectId, data, identifier);
+        if (dataResult.status === 'scan-incomplete') {
+          return res.status(503).json({
+            status: 'scan-incomplete',
+            code: 'SMUP_QR_SCAN_INCOMPLETE',
+            error: 'Os dados de um objeto excederam o limite seguro de análise.'
+          });
+        }
+        if (dataResult.status === 'matched') {
+          dataMatches.push({ ...dataResult.match, data });
+        }
+      }
+
+      if (dataMatches.length > 1) {
+        return res.status(409).json({
+          status: 'ambiguous',
+          error: 'O identificador aparece nos dados de mais de um objeto autorizado. Nenhum foi selecionado.'
+        });
+      }
+      if (dataMatches.length === 0) {
+        return res.status(404).json({
+          status: 'not-found',
+          error: 'O identificador não foi encontrado nem na lista nem nos dados dos objetos autorizados desta conta.'
+        });
+      }
+      matchedObject = { objectId: dataMatches[0].objectId, matchedFields: dataMatches[0].matchedFields };
+      matchedData = dataMatches[0].data;
+    } else if (result.status === 'ambiguous') {
       return res.status(409).json({ status: 'ambiguous', error: 'O identificador aparece em mais de um objeto autorizado. Nenhum foi selecionado.' });
-    }
-    if (result.status !== 'matched') {
+    } else if (result.status !== 'matched') {
       return res.status(400).json({ status: 'invalid-request', error: 'Não foi possível validar o identificador.' });
     }
-    // A mesma resposta getObjs que confirmou o vínculo também autoriza o ID_OBJ.
-    // Consulta os dados reais uma única vez e não devolve a resposta bruta da SMUP.
-    const data = await req.smupClient.getObjectData(result.match.objectId);
+
+    // O vínculo sempre deriva de um ID_OBJ autorizado pela lista da própria sessão.
+    // Reutiliza dados já consultados no fallback ou consulta uma única vez no caminho direto.
+    if (!matchedData) matchedData = await req.smupClient.getObjectData(matchedObject.objectId);
     res.json({
       status: 'matched',
-      objectId: result.match.objectId,
-      matchedFields: result.match.matchedFields,
-      sensors: publicSensorReadings(data)
+      objectId: matchedObject.objectId,
+      matchedFields: matchedObject.matchedFields,
+      sensors: publicSensorReadings(matchedData)
     });
   } catch (error) { next(error); }
 });
