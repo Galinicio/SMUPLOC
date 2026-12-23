@@ -30,7 +30,7 @@ Histórico fica desabilitado neste piloto. Recursos próprios do SMUPLOC (`/api/
 
 - `PORT`: porta do serviço (Render fornece em produção).
 - `NODE_ENV`: `production` na publicação.
-- `CORS_ORIGINS`: origens exatas autorizadas; obrigatória em produção.
+- `CORS_ORIGINS`: origens externas adicionais autorizadas; opcional quando frontend e API são servidos na mesma origem. Em Render, a origem própria é reconhecida por `RENDER_EXTERNAL_URL`.
 - `DATABASE_URL`: opcional para iniciar o proxy de leitura; necessária somente para recursos próprios persistidos do SMUPLOC.
 
 Não configure `SMUP_API_USERNAME` ou `SMUP_API_PASSWORD`. A pessoa usa sua própria credencial no formulário; nunca coloque senha ou token no Git, HTML, JavaScript público, `.env`, logs ou mensagens.
@@ -65,7 +65,7 @@ Os testes automatizados usam respostas simuladas. Eles não substituem a execuç
 
 ## Publicação
 
-O serviço backend ainda não está publicado por esta alteração. Antes de liberar o formulário em produção:
+O serviço backend ainda não está publicado por esta alteração. O Web Service também serve os arquivos do frontend na mesma origem, evitando cookies de terceiros. Antes de liberar o formulário em produção:
 1. executar CI e testes locais;
 2. confirmar com a SMUP que o uso do endpoint oficial de login por este aplicativo é permitido e que `getObjs`/ `getObjData` aplicam as permissões individuais;
 3. executar o script sanitizado para confirmar o formato real de `getObjData`;
