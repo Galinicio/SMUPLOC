@@ -46,3 +46,22 @@ O frontend publicado em `smuploc-piloto.onrender.com` é um **Static Site**. Ele
 A interface não deve exibir exemplos como se fossem equipamentos reais. Os registros antigos de demonstração foram retirados do carregamento inicial e a nova versão usa uma chave de armazenamento local diferente, para não reaproveitar automaticamente os dados sem origem da demonstração anterior. A API oficial smuP documentada fornece objetos e leituras atuais/históricas; ela não fornece ambientes, ordens de serviço, plantas, posições indoor nem associação de QR. Essas áreas devem permanecer vazias até receberem fontes oficiais ou cadastros reais autorizados.
 
 **Não considerar a integração ativa** até que o backend esteja implantado, a autenticação institucional esteja configurada e uma consulta real seja validada. Não inserir credenciais da smuP no frontend ou no Git.
+
+
+## Tratamento de QR Code no frontend
+
+O leitor de estoque continua sendo uma ferramenta de conferência local contra a planilha escolhida. Foi acrescentado um reconhecimento restrito de JSON que contenha o campo explícito de primeiro nível `ID_OBJ` com inteiro positivo. Esse reconhecimento apenas exibe o número como candidato explícito; não consulta a nuvem nem prova que o QR representa aquele objeto.
+
+Não são aceitos como vínculo com a nuvem:
+- números soltos;
+- campos genéricos como `id`, `serial`, `mac`, `tag` ou `codigo`;
+- correspondência parcial, remoção de pontuação ou busca aproximada;
+- campos `ID_OBJ` aninhados em estruturas não documentadas.
+
+A associação definitiva QR → objeto/sensor continua dependente da especificação oficial da SMUP e de confirmação em homologação. QR de Wi-Fi é recusado como etiqueta de equipamento e sua senha não é armazenada na conferência. Campos comuns de senha, token, CPF e telefone são ocultados nas prévias/exportações.
+
+## Plantas e posicionamento indoor
+
+A interface agora permite cadastrar uma planta autorizada em PNG, JPEG ou WebP (até 2 MB) e posicionar visualmente equipamentos dentro de um ambiente. Nesta etapa, a planta e as coordenadas percentuais são salvas no armazenamento local do navegador/dispositivo, junto ao backup local. Não há upload para o backend nem sincronização entre dispositivos. O usuário precisa manter um backup do dispositivo.
+
+As posições são marcações manuais na planta; não são localização automática, triangulação, GPS indoor ou coordenadas fornecidas pela nuvem. A API smuP documentada não fornece plantas ou coordenadas indoor. A funcionalidade não envia comandos nem altera registros da nuvem.
