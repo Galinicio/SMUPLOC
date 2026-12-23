@@ -45,10 +45,7 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '1mb' }));
 
-const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Muitas requisições. Aguarde um minuto e tente novamente.' } });
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
-// Limite geral para reduzir abuso de endpoints autenticados e públicos.
-app.use('/api', apiLimiter);
 const idSchema = z.string().trim().min(1).max(120);
 const environmentSchema = z.object({
   id: idSchema,
