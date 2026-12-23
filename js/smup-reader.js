@@ -115,26 +115,42 @@
 
   async function processPayload(payload) {
     const resolved = window.SmupQrResolver.resolveObjectId(payload);
-    if (resolved.status !== 'explicit-id-obj') {
-      message(cameraMessage, resolved.status === 'invalid-id'
-        ? 'O QR possui ID_OBJ inválido.'
-        : (window.SmupQrResolver.isWifiPayload(payload)
-          ? 'Este QR Code é de rede Wi-Fi, não identifica um equipamento SMUP.'
-          : 'Este QR Code não contém o campo ID_OBJ explícito. Não faremos associação por aproximação.'), 'error');
+    if (resolved.status === 'explicit-id-obj') {
+      if (!objects.some(item => Number(item.ID_OBJ) === resolved.idObj)) {
+        message(cameraMessage, 'O ID_OBJ lido não aparece na lista autorizada da sua conta SMUP.', 'error');
+        return;
+      }
+      message(cameraMessage, 'QR reconhecido. Consultando os dados atuais na nuvem SMUP…');
+      try {
+        const result = await api('/api/smup/objects/' + encodeURIComponent(resolved.idObj) + '/data');
+        renderSensors(result);
+        message(cameraMessage, 'Consulta concluída. Dados recebidos da nuvem SMUP em modo somente leitura.', 'success');
+      } catch (error) {
+        message(cameraMessage, error.message, 'error');
+      }
       return;
     }
-    if (!objects.some(item => Number(item.ID_OBJ) === resolved.idObj)) {
-      message(cameraMessage, 'O ID_OBJ lido não aparece na lista autorizada da sua conta SMUP.', 'error');
+    if (resolved.status === 'invalid-id') {
+      message(cameraMessage, 'O QR possui ID_OBJ inválido.', 'error');
       return;
     }
-    message(cameraMessage, 'QR reconhecido. Consultando os dados atuais na nuvem SMUP…');
-    try {
-      const result = await api('/api/smup/objects/' + encodeURIComponent(resolved.idObj) + '/data');
-      renderSensors(result);
-      message(cameraMessage, 'Consulta concluída. Dados recebidos da nuvem SMUP em modo somente leitura.', 'success');
-    } catch (error) {
-      message(cameraMessage, error.message, 'error');
+    if (window.SmupQrResolver.isWifiPayload(payload)) {
+      message(cameraMessage, 'Este QR Code é de rede Wi-Fi, não identifica um equipamento SMUP.', 'error');
+      return;
     }
+    const sensorQr = window.SmupQrResolver.parseSensorQr(payload);
+    if (sensorQr.status !== 'sensor-identifier') {
+      message(cameraMessage, sensorQr.status === 'ambiguous-identifier'
+        ? 'O QR contém mais de uma sequência de 16 caracteres. Não é seguro escolher uma automaticamente.'
+        : 'Não encontramos um identificador alfanumérico de exatamente 16 caracteres neste QR Code.', 'error');
+      return;
+    }
+    const details = [
+      'Identificador: ' + sensorQr.identifier,
+      sensorQr.sensorType ? 'Tipo: ' + sensorQr.sensorType : '',
+      sensorQr.additionalInfo ? 'Informações adicionais: ' + sensorQr.additionalInfo : ''
+    ].filter(Boolean).join(' · ');
+    message(cameraMessage, 'QR interpretado. ' + details + '. A identificação foi extraída, mas a lista atual da nuvem SMUP ainda não fornece um vínculo confirmado desse identificador com ID_OBJ. Nenhum equipamento será escolhido por aproximação.', 'error');
   }
 
   async function startCamera() {
