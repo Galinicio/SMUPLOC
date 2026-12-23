@@ -19,8 +19,9 @@ export function createSmupUserSessionStore({ ttlMs = 8 * 60 * 60 * 1000, now = D
     create(client) {
       pruneExpired();
       const id = randomBytes(32).toString('base64url');
-      sessions.set(id, { client, expiresAt: now() + ttlMs });
-      return { id, expiresAt: now() + ttlMs };
+      const expiresAt = now() + ttlMs;
+      sessions.set(id, { client, expiresAt });
+      return { id, expiresAt };
     },
     get(id) {
       if (typeof id !== 'string' || !id) return null;
