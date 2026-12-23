@@ -259,6 +259,12 @@ app.delete('/api/smup/session', (req, res) => {
   res.status(204).end();
 });
 
+app.use('/api/smup', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store, private');
+  res.set('Pragma', 'no-cache');
+  next();
+});
+
 // Proxy individual e somente leitura: cada chamada usa a sessão SMUP da própria pessoa.
 app.get('/api/smup/status', requireSmupSession, (_req, res) => {
   res.json({ configured: true, provider: 'SMUP', access: 'read-only' });
