@@ -10,9 +10,11 @@ permissions:
 
 jobs:
   deploy-render:
+    # O serviço smuploc-piloto-api está ligado a esta branch no Render.
+    # Enquanto o piloto permanecer nela, não publicar commits da main ou de outras branches.
     if: >-
       github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_branch == 'feat/personal-smup-readonly-camera-pilot' &&
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
@@ -30,20 +32,19 @@ jobs:
               return;
             }
 
-            // Evita que uma CI antiga publique um commit ultrapassado.
-            const { data: main } = await github.rest.repos.getBranch({
+            // Confirma que a branch não avançou desde a CI aprovada.
+            const { data: branch } = await github.rest.repos.getBranch({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              branch: 'main'
+              branch: run.head_branch
             });
 
-            if (main.commit.sha !== run.head_sha) {
-              core.notice('Deploy ignorado: a main já avançou para outro commit. A execução mais recente cuidará da publicação.');
+            if (branch.commit.sha !== run.head_sha) {
+              core.notice('Deploy ignorado: a branch já avançou para outro commit. A CI mais recente cuidará da publicação.');
               return;
             }
 
-            // O ref fixa exatamente o commit que passou na CI e preserva
-            // os parâmetros secretos existentes na URL do Deploy Hook.
+            // Fixa o deploy no mesmo commit que passou na CI.
             const deployUrl = new URL(hook);
             deployUrl.searchParams.set('ref', run.head_sha);
 
@@ -60,7 +61,7 @@ jobs:
               const parsed = JSON.parse(body);
               deployId = parsed.id || parsed.deploy?.id || null;
             } catch (_) {
-              // HTTP 202 pode não trazer ID quando outro deploy está em andamento.
+              // Algumas respostas aceitas não incluem ID.
             }
 
             core.notice(
@@ -71,7 +72,7 @@ jobs:
             await core.summary
               .addHeading('Deploy Render solicitado')
               .addTable([
-                [{data:'Commit',header:true},{data:'Resposta Render',header:true},{data:'Deploy ID',header:true}],
-                [run.head_sha, String(response.status), deployId || 'Enfileirado / ID não retornado']
+                [{data:'Branch',header:true},{data:'Commit',header:true},{data:'HTTP',header:true},{data:'Deploy ID',header:true}],
+                [run.head_branch, run.head_sha, String(response.status), deployId || 'Enfileirado / ID não retornado']
               ])
               .write();
