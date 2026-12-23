@@ -404,7 +404,7 @@ app.get('/api/environments/:environmentId/map', auth(), async (req, res, next) =
     if (!environment.rowCount) return res.status(404).json({ error: 'Ambiente não encontrado.' });
     const [plan, assets] = await Promise.all([
       pool.query(
-        'SELECT image_mime AS mime, encode(image_data, \'base64\') AS data, image_width AS width, image_height AS height, updated_at AS \"updatedAt\" FROM environment_floorplans WHERE organization_id=$1 AND environment_id=$2',
+        'SELECT image_mime AS mime, replace(encode(image_data, \'base64\'), chr(10), \'\') AS data, image_width AS width, image_height AS height, updated_at AS \"updatedAt\" FROM environment_floorplans WHERE organization_id=$1 AND environment_id=$2',
         [req.user.organizationId, req.params.environmentId]
       ),
       pool.query(
