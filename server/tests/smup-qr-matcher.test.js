@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findSmupObjectsByQrIdentifier } from '../smup-qr-matcher.js';
+import { findSmupObjectsByQrIdentifier, findSmupObjectDataByQrIdentifier } from '../smup-qr-matcher.js';
 
 test('encontra identificador exato em campo de série retornado pela SMUP', () => {
   const result = findSmupObjectsByQrIdentifier([
@@ -40,4 +40,20 @@ test('não declara ausência quando o limite impede examinar toda a resposta', (
     { ID_OBJ: 41, METADATA: hugeMetadata, SERIAL_NUMBER: '6EC821140000C6DE' }
   ], '6EC821140000C6DE');
   assert.equal(result.status, 'scan-incomplete');
+});
+
+test('encontra o QR dentro dos dados de um objeto autorizado mesmo quando getObjs não contém o serial', () => {
+  const result = findSmupObjectDataByQrIdentifier(41, {
+    sensors: [{ description: 'Sensor de temperatura', serial: '6EC821140000C6DE', current: 4.2 }]
+  }, '6EC821140000C6DE');
+  assert.equal(result.status, 'matched');
+  assert.equal(result.match.objectId, 41);
+  assert.deepEqual(result.match.matchedFields, ['DATA_OBJ.sensors[0].serial']);
+});
+
+test('não encontra por correspondência parcial dentro dos dados do objeto', () => {
+  const result = findSmupObjectDataByQrIdentifier(41, {
+    sensors: [{ serial: 'X6EC821140000C6DEZ' }]
+  }, '6EC821140000C6DE');
+  assert.equal(result.status, 'not-found');
 });
