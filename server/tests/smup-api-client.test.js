@@ -40,3 +40,34 @@ test('cliente smuP não funciona sem credenciais no servidor', async () => {
   assert.equal(client.configured(), false);
   await assert.rejects(client.listObjects(), error => error.code === 'SMUP_NOT_CONFIGURED');
 });
+
+test('cliente mantém token técnico em memória até a API responder 401', async () => {
+  let logins = 0;
+  let protectedCalls = 0;
+  const fetchImpl = async (url) => {
+    if (url.endsWith('/app/user/login')) {
+      logins += 1;
+      return new Response(JSON.stringify({ success: true, data: { TOKEN_SESSION: 'token-' + logins } }), { status: 200 });
+    }
+    protectedCalls += 1;
+    if (protectedCalls === 1) return new Response('{}', { status: 401 });
+    return new Response(JSON.stringify({ success: true, data: [] }), { status: 200 });
+  };
+  const client = createSmupApiClient({ username: 'u', password: 'p', fetchImpl });
+  await client.listObjects();
+  await client.listObjects();
+  assert.equal(logins, 2);
+  assert.equal(protectedCalls, 2);
+});
+
+test('cliente rejeita ID_OBJ e intervalo inválidos antes de fazer requisição', async () => {
+  let calls = 0;
+  const client = createSmupApiClient({ username: 'u', password: 'p', fetchImpl: async () => {
+    calls += 1;
+    throw new Error('não deveria chamar');
+  }});
+  assert.throws(() => client.getObjectData(0), /ID_OBJ/);
+  assert.throws(() => client.getObjectData(1.5), /ID_OBJ/);
+  assert.throws(() => client.getObjectHistory(5, 20, 10), /Unix timestamps/);
+  assert.equal(calls, 0);
+});
