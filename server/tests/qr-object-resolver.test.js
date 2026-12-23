@@ -46,7 +46,7 @@ test('continua aceitando ID_OBJ explícito e validado', () => {
 test('aceita separadores mistos de espaço, tabulação e pipe', () => {
   for (const payload of [
     'T2 6EC821140000C6DE LOTE_01',
-    'T2\\t6EC821140000C6DE\\tLOTE_01',
+    'T2\t6EC821140000C6DE\tLOTE_01',
     'T2 | 6EC821140000C6DE | LOTE_01'
   ]) {
     const result = resolver.parseSensorQr(payload);
