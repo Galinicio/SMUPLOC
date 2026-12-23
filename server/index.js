@@ -8,6 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { createSmupUserClient } from './smup-user-client.js';
+import { findSmupObjectsByQrIdentifier } from './smup-qr-matcher.js';
 import { createSmupUserSessionStore, readCookie, SMUP_SESSION_COOKIE } from './smup-user-sessions.js';
 
 const { Pool } = pg;
@@ -319,6 +320,43 @@ app.get('/api/smup/objects', requireSmupSession, smupApiLimiter, async (req, res
     const items = await req.smupClient.listObjects();
     if (!Array.isArray(items)) return res.status(502).json({ error: 'Formato da lista de objetos não reconhecido.', code: 'SMUP_OBJECT_FORMAT_UNCONFIRMED' });
     res.json({ items: items.map(publicSmupObject).filter(item => item.ID_OBJ !== null) });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/smup/resolve-qr/:identifier', requireSmupSession, smupApiLimiter, async (req, res, next) => {
+  const identifier = String(req.params.identifier || '');
+  if (!/^[A-Za-z0-9]{16}$/.test(identifier)) {
+    return res.status(400).json({ status: 'invalid-request', error: 'O identificador deve ter exatamente 16 caracteres alfanuméricos.' });
+  }
+  try {
+    // Busca somente na lista bruta que a própria conta autenticada pode acessar.
+    // Os campos originais não são enviados ao navegador.
+    const objects = await req.smupClient.listObjects();
+    if (!Array.isArray(objects)) {
+      return res.status(502).json({ status: 'upstream-format-error', code: 'SMUP_OBJECT_FORMAT_UNCONFIRMED' });
+    }
+    const result = findSmupObjectsByQrIdentifier(objects, identifier);
+    if (result.status === 'scan-incomplete') {
+      return res.status(503).json({ status: 'scan-incomplete', code: 'SMUP_QR_SCAN_INCOMPLETE', error: 'A resposta da SMUP excedeu o limite seguro de análise. Não é possível confirmar ausência ou correspondência.' });
+    }
+    if (result.status === 'not-found') {
+      return res.status(404).json({ status: 'not-found', error: 'A SMUP não retornou este identificador nos objetos autorizados desta conta.' });
+    }
+    if (result.status === 'ambiguous') {
+      return res.status(409).json({ status: 'ambiguous', error: 'O identificador aparece em mais de um objeto autorizado. Nenhum foi selecionado.' });
+    }
+    if (result.status !== 'matched') {
+      return res.status(400).json({ status: 'invalid-request', error: 'Não foi possível validar o identificador.' });
+    }
+    // A mesma resposta getObjs que confirmou o vínculo também autoriza o ID_OBJ.
+    // Consulta os dados reais uma única vez e não devolve a resposta bruta da SMUP.
+    const data = await req.smupClient.getObjectData(result.match.objectId);
+    res.json({
+      status: 'matched',
+      objectId: result.match.objectId,
+      matchedFields: result.match.matchedFields,
+      sensors: publicSensorReadings(data)
+    });
   } catch (error) { next(error); }
 });
 
