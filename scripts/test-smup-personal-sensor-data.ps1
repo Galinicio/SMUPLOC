@@ -124,22 +124,58 @@ try {
             Write-Host ('Quantidade de propriedades em DATA: ' + $dataKeys.Count)
             Write-Host ('Tipo de DATA: ' + $data.GetType().FullName)
 
-            foreach ($key in $safeKeys) {
-                $child = if ($data -is [System.Collections.IDictionary]) { $data[$key] } else { $data.$key }
-                if ($null -eq $child) {
-                    Write-Host "  $key : nulo"
-                } elseif ($child -is [System.Array] -or $child -is [System.Collections.IList]) {
-                    Write-Host "  $key : lista com $(@($child).Count) item(ns)"
-                } elseif ($child -is [string] -or $child.GetType().IsPrimitive -or $child -is [decimal]) {
-                    Write-Host "  $key : valor simples (conteudo oculto)"
+            $propertyIndex = 0
+            foreach ($property in $data.PSObject.Properties) {
+                $propertyIndex++
+                $key = [string]$property.Name
+                $keyIsSafe = ($key -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' -and $key -notmatch '(?i)password|token|cpf|phone|email|user')
+                if ($keyIsSafe) {
+                    $keyLabel = $key
                 } else {
-                    $nestedKeys = @()
-                    if ($child -is [System.Collections.IDictionary]) { $nestedKeys = @($child.Keys) }
-                    else { $nestedKeys = @($child.PSObject.Properties.Name) }
+                    $keyLabel = "<nome oculto; comprimento $($key.Length)>"
+                }
+                $child = $property.Value
+                if ($null -eq $child) {
+                    Write-Host "  PROPRIEDADE $propertyIndex ($keyLabel): nulo"
+                } elseif ($child -is [System.Array] -or $child -is [System.Collections.IList]) {
+                    Write-Host "  PROPRIEDADE $propertyIndex ($keyLabel): lista com $(@($child).Count) item(ns)"
+                    if (@($child).Count -gt 0 -and $null -ne $child[0] -and $child[0] -isnot [string]) {
+                        $firstKeys = @($child[0].PSObject.Properties.Name | Where-Object {
+                            [string]$_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' -and [string]$_ -notmatch '(?i)password|token|cpf|phone|email|user'
+                        })
+                        Write-Host ('    Campos do primeiro item (nomes seguros): ' + ($firstKeys -join ', '))
+                    }
+                } elseif ($child -is [string] -or $child.GetType().IsPrimitive -or $child -is [decimal]) {
+                    Write-Host "  PROPRIEDADE $propertyIndex ($keyLabel): valor simples (conteudo oculto)"
+                } else {
+                    $nestedProperties = @($child.PSObject.Properties)
+                    $nestedKeys = @($nestedProperties | ForEach-Object { [string]$_.Name })
                     $nestedSafe = @($nestedKeys | Where-Object {
                         [string]$_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' -and [string]$_ -notmatch '(?i)password|token|cpf|phone|email|user'
                     })
-                    Write-Host "  $key : $($child.GetType().FullName); propriedades: $($nestedSafe -join ', ')"
+                    Write-Host "  PROPRIEDADE $propertyIndex ($keyLabel): $($child.GetType().FullName); propriedades internas: $($nestedProperties.Count)"
+                    Write-Host ('    Campos internos (nomes seguros): ' + ($nestedSafe -join ', '))
+                    $nestedIndex = 0
+                    foreach ($nestedProperty in $nestedProperties) {
+                        $nestedIndex++
+                        $nestedName = [string]$nestedProperty.Name
+                        $nestedNameSafe = ($nestedName -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' -and $nestedName -notmatch '(?i)password|token|cpf|phone|email|user')
+                        if ($nestedNameSafe) { $nestedLabel = $nestedName }
+                        else { $nestedLabel = "<nome oculto; comprimento $($nestedName.Length)>" }
+                        $nestedValue = $nestedProperty.Value
+                        if ($null -eq $nestedValue) {
+                            Write-Host "    INTERNO $nestedIndex ($nestedLabel): nulo"
+                        } elseif ($nestedValue -is [System.Array] -or $nestedValue -is [System.Collections.IList]) {
+                            Write-Host "    INTERNO $nestedIndex ($nestedLabel): lista com $(@($nestedValue).Count) item(ns)"
+                        } elseif ($nestedValue -is [string] -or $nestedValue.GetType().IsPrimitive -or $nestedValue -is [decimal]) {
+                            Write-Host "    INTERNO $nestedIndex ($nestedLabel): valor simples (conteudo oculto)"
+                        } else {
+                            $deepKeys = @($nestedValue.PSObject.Properties.Name | Where-Object {
+                                [string]$_ -match '^[A-Za-z_][A-Za-z0-9_]{0,40}$' -and [string]$_ -notmatch '(?i)password|token|cpf|phone|email|user'
+                            })
+                            Write-Host "    INTERNO $nestedIndex ($nestedLabel): $($nestedValue.GetType().FullName); campos internos seguros: $($deepKeys -join ', ')"
+                        }
+                    }
                 }
             }
         }
