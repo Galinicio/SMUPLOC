@@ -476,7 +476,7 @@ app.put('/api/environments/:environmentId/map', auth(), async (req, res, next) =
     for (const position of parsed.data.positions || []) {
       const updated = await client.query(
         `UPDATE assets SET x=$1, z=$2, positioned=$3, updated_at=NOW()
-         WHERE organization_id=$3 AND environment_id=$4 AND id=$5`,
+         WHERE organization_id=$4 AND environment_id=$5 AND id=$6`,
         [position.x, position.y, position.positioned, req.user.organizationId, req.params.environmentId, position.assetId]
       );
       if (!updated.rowCount) {
