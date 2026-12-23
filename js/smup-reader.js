@@ -139,6 +139,7 @@
 
   async function startCamera() {
     if (scanning) return;
+    lastPayload = '';
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       message(cameraMessage, 'A câmera exige HTTPS e permissão do navegador. Você ainda pode colar o conteúdo do QR Code.', 'error');
       return;
