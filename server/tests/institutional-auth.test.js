@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
 
-test('backend permanece fechado até autenticação institucional oficial', () => {
+test('recursos locais continuam bloqueados até autorização institucional completa', () => {
   assert.match(source, /INSTITUTIONAL_AUTH_PENDING/);
   assert.match(source, /LOCAL_AUTH_DISABLED/);
   assert.match(source, /status\(503\)/);
@@ -33,10 +33,6 @@ test('todas as rotas de dados permanecem bloqueadas sem identidade institucional
   const base = 'http://127.0.0.1:' + server.address().port;
   try {
     const cases = [
-      ['GET', '/api/smup/status'],
-      ['GET', '/api/smup/objects'],
-      ['GET', '/api/smup/objects/1/data'],
-      ['GET', '/api/smup/objects/1/history?dateInit=10&dateEnd=20'],
       ['GET', '/api/me'],
       ['GET', '/api/environments'],
       ['POST', '/api/environments'],
@@ -62,8 +58,17 @@ test('todas as rotas de dados permanecem bloqueadas sem identidade institucional
     const forged = await fetch(base + '/api/smup/objects', {
       headers: { Authorization: 'Bearer forged-local-token' }
     });
-    assert.equal(forged.status, 503);
-    assert.equal((await forged.json()).code, 'INSTITUTIONAL_AUTH_PENDING');
+    assert.equal(forged.status, 401);
+    assert.equal((await forged.json()).code, 'SMUP_LOGIN_REQUIRED');
+
+    const smupSession = await fetch(base + '/api/smup/session');
+    assert.equal(smupSession.status, 401);
+    assert.equal((await smupSession.json()).code, 'SMUP_LOGIN_REQUIRED');
+
+    const invalidSmupLogin = await fetch(base + '/api/smup/session', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+    });
+    assert.equal(invalidSmupLogin.status, 400);
 
     const login = await fetch(base + '/api/auth/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
