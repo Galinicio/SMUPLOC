@@ -163,7 +163,7 @@ app.get('/api/health', async (_req, res) => {
   if (!pool) return res.json({ status: 'ok', database: 'not-configured', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: 'individual-session' });
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'ok', database: 'connected', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: smupApi.configured() ? 'configured' : 'not-configured' });
+    res.json({ status: 'ok', database: 'connected', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: 'individual-session' });
   } catch {
     res.status(503).json({ status: 'degraded', database: 'unavailable', institutionalAuth: 'pending' });
   }
@@ -675,7 +675,7 @@ app.delete('/api/assets/:assetId', auth(), async (req, res, next) => {
   finally { client.release(); }
 });
 
-app.use((error, _req, res, _next) => {
+app.use((error, req, res, _next) => {
   if (error instanceof SyntaxError && Object.prototype.hasOwnProperty.call(error, 'body')) return res.status(400).json({ error: 'JSON inválido.' });
   if (error instanceof z.ZodError) return res.status(400).json({ error: 'Requisição inválida.', details: error.flatten() });
   if (error.message === 'Origem não autorizada pelo CORS.') return res.status(403).json({ error: error.message });
