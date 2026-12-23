@@ -8,9 +8,12 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
+import { createSmupApiClient } from './smup-api-client.js';
 
 const { Pool } = pg;
 const app = express();
+const smupApi = createSmupApiClient();
+const smupApiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 const port = Number(process.env.PORT || 10000);
 const jwtSecret = process.env.JWT_SECRET;
 const databaseUrl = process.env.DATABASE_URL;
@@ -139,10 +142,44 @@ async function audit(client, user, eventType, entityType, entityId, details = {}
 app.get('/api/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'ok', database: 'connected', api: 'smuploc', officialSmupApi: 'not-integrated' });
+    res.json({ status: 'ok', database: 'connected', api: 'smuploc', officialSmupApi: smupApi.configured() ? 'configured' : 'not-configured' });
   } catch {
     res.status(503).json({ status: 'degraded', database: 'unavailable' });
   }
+});
+
+// Proxy autenticado para a API oficial smuP. Credenciais e JWT ficam exclusivamente no servidor.
+app.get('/api/smup/status', auth(), (_req, res) => {
+  res.json({ configured: smupApi.configured(), provider: 'smuP', access: 'read-only' });
+});
+
+app.get('/api/smup/objects', auth(), smupApiLimiter, async (_req, res, next) => {
+  try {
+    const items = await smupApi.listObjects();
+    res.json({ items });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/smup/objects/:objectId/data', auth(), smupApiLimiter, async (req, res, next) => {
+  const id = Number(req.params.objectId);
+  if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'ID do objeto inválido.' });
+  try {
+    const data = await smupApi.getObjectData(id);
+    res.json({ data });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/smup/objects/:objectId/history', auth(), smupApiLimiter, async (req, res, next) => {
+  const id = Number(req.params.objectId);
+  const dateInit = Number(req.query.dateInit);
+  const dateEnd = Number(req.query.dateEnd);
+  if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(dateInit) || !Number.isSafeInteger(dateEnd) || dateInit <= 0 || dateEnd <= dateInit) {
+    return res.status(400).json({ error: 'Informe ID do objeto e período válido em Unix timestamp (início antes do fim).' });
+  }
+  try {
+    const data = await smupApi.getObjectHistory(id, dateInit, dateEnd);
+    res.json({ data });
+  } catch (error) { next(error); }
 });
 
 app.post('/api/auth/login', loginLimiter, async (req, res, next) => {
@@ -476,6 +513,10 @@ app.use((error, _req, res, _next) => {
   if (error instanceof SyntaxError && Object.prototype.hasOwnProperty.call(error, 'body')) return res.status(400).json({ error: 'JSON inválido.' });
   if (error instanceof z.ZodError) return res.status(400).json({ error: 'Requisição inválida.', details: error.flatten() });
   if (error.message === 'Origem não autorizada pelo CORS.') return res.status(403).json({ error: error.message });
+  if (error.code === 'SMUP_NOT_CONFIGURED') return res.status(503).json({ error: 'Integração smuP ainda não configurada no servidor.' });
+  if (error.code === 'SMUP_AUTH_FAILED') return res.status(502).json({ error: 'A autenticação com a API smuP falhou. Verifique as credenciais configuradas no servidor.' });
+  if (error.code === 'SMUP_UPSTREAM_ERROR') return res.status(502).json({ error: 'A API smuP não concluiu a consulta. Tente novamente mais tarde.' });
+
   console.error('SMUPLOC API error:', error);
   res.status(500).json({ error: 'Erro interno. Consulte os logs do servidor.' });
 });

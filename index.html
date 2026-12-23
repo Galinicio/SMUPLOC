@@ -23,6 +23,8 @@
         <button class="nav-item" data-view="ambientes" type="button"><span class="nav-icon">03</span><span>Ambientes</span></button>
         <button class="nav-item" data-view="tarefas" type="button"><span class="nav-icon">04</span><span>Ordens</span></button>
         <button class="nav-item" data-view="mapa" type="button"><span class="nav-icon">05</span><span>Mapa indoor</span></button>
+        <button class="nav-item" data-view="inventario" type="button"><span class="nav-icon">06</span><span>Conferir sensores</span></button>
+        <button class="nav-item" data-view="estoque" type="button"><span class="nav-icon">07</span><span>Estoque</span></button>
       </nav>
       <div class="sidebar-status">
         <span class="status-dot"></span>
@@ -132,6 +134,86 @@
         <div class="task-list" id="offline-task-list"></div>
       </section>
 
+
+      <section class="view" id="view-inventario" data-view-name="Conferência de sensores">
+        <div class="inventory-intro panel">
+          <p class="eyebrow">MISSÃO 01 · ESTOQUE</p>
+          <h2>Conferência de sensores DS18B20</h2>
+          <p>Compare a lista oficial do Excel com os identificadores lidos nas etiquetas QR das caixas. O arquivo é processado neste navegador e não é enviado para nenhum servidor.</p>
+        </div>
+        <div class="inventory-grid">
+          <article class="panel inventory-step">
+            <h3>1. Importar planilha</h3>
+            <p>Selecione o arquivo Excel (.xlsx/.xls) ou CSV que contém os 44 identificadores cadastrados.</p>
+            <label class="primary-button inventory-file-button">Escolher planilha<input id="inventory-file" type="file" accept=".xlsx,.xls,.csv,text/csv" hidden></label>
+            <label class="inventory-field">Coluna dos identificadores<select id="inventory-column" disabled><option value="">Importe uma planilha primeiro</option></select></label>
+            <p class="inventory-hint" id="inventory-file-status" aria-live="polite">Nenhum arquivo importado.</p>
+          </article>
+          <article class="panel inventory-step">
+            <h3>2. Ler sensores das caixas</h3>
+            <p>Use a câmera para ler cada QR Code. Se a etiqueta não puder ser lida, digite o identificador manualmente.</p>
+            <div class="inventory-camera-wrap"><video id="inventory-video" playsinline muted></video><div id="inventory-camera-placeholder">A câmera aparecerá aqui quando você iniciar a leitura.</div></div>
+            <div class="inventory-actions"><button class="primary-button" id="inventory-camera-start" type="button">Iniciar câmera</button><button class="secondary-button" id="inventory-camera-stop" type="button" disabled>Parar câmera</button></div>
+            <form id="inventory-manual-form" class="inventory-manual"><label class="inventory-field">Identificador lido<input id="inventory-manual-code" maxlength="180" autocomplete="off" placeholder="Cole ou digite o código do sensor" required></label><button class="secondary-button" type="submit">Adicionar</button></form>
+            <p class="inventory-hint" id="inventory-scan-status" aria-live="polite">Aguardando leitura.</p>
+          </article>
+        </div>
+        <div class="inventory-metrics" id="inventory-metrics" aria-live="polite">
+          <article class="metric-card"><span>Na planilha</span><strong id="inventory-expected-count">0</strong><small>identificadores importados</small></article>
+          <article class="metric-card"><span>Lidos nas caixas</span><strong id="inventory-scanned-count">0</strong><small>leituras únicas</small></article>
+          <article class="metric-card"><span>Correspondentes</span><strong id="inventory-match-count">0</strong><small>presentes nos dois lados</small></article>
+          <article class="metric-card"><span>Divergências</span><strong id="inventory-diff-count">0</strong><small>pendências encontradas</small></article>
+        </div>
+        <div class="panel inventory-results">
+          <div class="panel-header"><div><p class="eyebrow">RESULTADO DA CONFERÊNCIA</p><h2>Comparação dos identificadores</h2></div><div class="inventory-actions"><button class="secondary-button" id="inventory-export" type="button">Exportar relatório CSV</button><button class="danger-button" id="inventory-reset" type="button">Nova conferência</button></div></div>
+          <div id="inventory-result-summary" class="inventory-hint">Importe a planilha e leia os sensores para comparar.</div>
+          <div class="inventory-result-columns"><section><h3>Na planilha, mas não lidos</h3><ul id="inventory-not-scanned"><li>Nenhum resultado.</li></ul></section><section><h3>Lidos, mas fora da planilha</h3><ul id="inventory-not-listed"><li>Nenhum resultado.</li></ul></section><section><h3>Leituras duplicadas</h3><ul id="inventory-duplicates"><li>Nenhum resultado.</li></ul></section></div>
+          <div class="inventory-scan-list"><h3>Histórico de leituras</h3><ol id="inventory-scan-history"><li>Nenhum sensor lido.</li></ol></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-estoque" data-view-name="Estoque">
+        <div class="inventory-intro panel">
+          <p class="eyebrow">CONTROLE DE ESTOQUE</p>
+          <h2>Conferência de itens por QR Code</h2>
+          <p>Importe a planilha de estoque, leia os QR Codes dos itens e confira automaticamente quais registros foram encontrados, quais faltam e quais não constam na lista. O conteúdo original do QR fica visível para conferência.</p>
+        </div>
+        <div class="inventory-grid">
+          <article class="panel inventory-step">
+            <h3>1. Enviar arquivo do estoque</h3>
+            <p>Selecione uma planilha Excel ou CSV. Escolha a coluna que identifica cada item (código, patrimônio, serial ou etiqueta).</p>
+            <label class="primary-button inventory-file-button">Selecionar arquivo<input id="stock-file" type="file" accept=".xlsx,.xls,.csv,text/csv" hidden></label>
+            <label class="inventory-field">Coluna que identifica o item<select id="stock-column" disabled><option value="">Envie uma planilha primeiro</option></select></label>
+            <p class="inventory-hint" id="stock-file-status" aria-live="polite">Nenhum arquivo carregado.</p>
+          </article>
+          <article class="panel inventory-step">
+            <h3>2. Escanear os itens físicos</h3>
+            <p>Aponte a câmera para qualquer QR Code. O leitor mostra o conteúdo completo e tenta identificar o código para comparar com a planilha.</p>
+            <div class="inventory-camera-wrap"><video id="stock-video" playsinline muted></video><div id="stock-camera-placeholder">A câmera aparecerá aqui quando você iniciar a leitura.</div></div>
+            <div class="inventory-actions"><button class="primary-button" id="stock-camera-start" type="button">Iniciar leitor</button><button class="secondary-button" id="stock-camera-stop" type="button" disabled>Parar leitor</button></div>
+            <form id="stock-manual-form" class="inventory-manual"><label class="inventory-field">Colar conteúdo do QR Code<input id="stock-manual-code" maxlength="2000" autocomplete="off" placeholder="Cole o texto ou código lido" required></label><button class="secondary-button" type="submit">Conferir item</button></form>
+            <p class="inventory-hint" id="stock-scan-status" aria-live="polite">Aguardando leitura.</p>
+          </article>
+        </div>
+        <div class="inventory-metrics">
+          <article class="metric-card"><span>Itens na planilha</span><strong id="stock-expected-count">0</strong><small>cadastros únicos</small></article>
+          <article class="metric-card"><span>Itens lidos</span><strong id="stock-scanned-count">0</strong><small>itens físicos únicos</small></article>
+          <article class="metric-card"><span>Conferidos</span><strong id="stock-match-count">0</strong><small>presentes nos dois lados</small></article>
+          <article class="metric-card"><span>Divergências</span><strong id="stock-diff-count">0</strong><small>itens para revisar</small></article>
+        </div>
+        <div class="panel inventory-results">
+          <div class="panel-header"><div><p class="eyebrow">RELATÓRIO DE ESTOQUE</p><h2>Resultado da conferência</h2></div><div class="inventory-actions"><button class="secondary-button" id="stock-export" type="button">Exportar CSV</button><button class="danger-button" id="stock-reset" type="button">Nova conferência</button></div></div>
+          <p class="inventory-hint" id="stock-result-summary">Envie a planilha e leia os itens para começar.</p>
+          <div class="inventory-result-columns"><section><h3>Na planilha, mas não lidos</h3><ul id="stock-missing"><li>Nenhum resultado.</li></ul></section><section><h3>Lidos, mas fora da planilha</h3><ul id="stock-extra"><li>Nenhum resultado.</li></ul></section><section><h3>Leituras repetidas</h3><ul id="stock-duplicates"><li>Nenhum resultado.</li></ul></section></div>
+          <div class="inventory-scan-list"><h3>Histórico e conteúdo dos QR Codes</h3><ol id="stock-history"><li>Nenhum item lido.</li></ol></div>
+        </div>
+        <div class="panel inventory-intro" style="margin-top:14px">
+          <p class="eyebrow">INTEGRAÇÃO COM A SMUP WEB</p>
+          <h2>Validação no cadastro oficial</h2>
+          <p id="stock-api-status">O backend já possui uma ponte protegida e somente de leitura para listar objetos, consultar dados atuais e histórico da API smuP. Ela precisa das credenciais SMUP_API_USERNAME e SMUP_API_PASSWORD configuradas como segredos no servidor e de uma sessão autenticada do SMUPLOC. O guia não documenta busca direta por QR Code: a associação entre o conteúdo lido e o ID_OBJ ainda precisa ser confirmada com a SMUP. Nenhuma credencial deve ser colocada nesta tela.</p>
+        </div>
+      </section>
+
       <section class="view" id="view-mapa" data-view-name="Mapa indoor">
         <div class="map-workspace">
           <div class="map-controls">
@@ -153,6 +235,8 @@
     <button data-view="ambientes" type="button"><span>03</span><small>Ambientes</small></button>
     <button data-view="tarefas" type="button"><span>04</span><small>Ordens</small></button>
     <button data-view="mapa" type="button"><span>05</span><small>Mapa</small></button>
+    <button data-view="inventario" type="button"><span>06</span><small>Sensores</small></button>
+    <button data-view="estoque" type="button"><span>07</span><small>Estoque</small></button>
   </nav>
 
   <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
@@ -166,5 +250,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="js/pwa.js"></script>
   <script src="js/reboot-app.js"></script>
+  <script src="js/inventory-audit.js"></script>
+  <script src="js/stock-control.js"></script>
 </body>
 </html>
