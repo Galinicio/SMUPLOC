@@ -51,8 +51,6 @@ const SmupLocApi = {
     const query = new URLSearchParams({ dateInit: String(dateInit), dateEnd: String(dateEnd) });
     return this.requisitar('/api/smup/objects/' + encodeURIComponent(id) + '/history?' + query.toString());
   },
-  async listarUsuarios() { return this.requisitar('/api/users'); },
-  async criarUsuario(usuario) { return this.requisitar('/api/users', { method: 'POST', body: JSON.stringify(usuario) }); },
   async listarAmbientes() { return this.requisitar('/api/environments'); },
   async salvarAmbiente(ambiente) {
     return this.requisitar('/api/environments', { method: 'POST', body: JSON.stringify(ambiente) });
