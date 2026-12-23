@@ -15,7 +15,7 @@ test('leitor usa cookie HttpOnly e nunca guarda credenciais ou TOKEN_SESSION no 
 test('leitor só consulta ID_OBJ explícito e rejeita associação aproximada', () => {
   assert.match(reader, /SmupQrResolver\.resolveObjectId/);
   assert.match(reader, /ID_OBJ/);
-  assert.match(reader, /não faremos associação por aproximação/);
+  assert.match(reader, /não faremos associação por aproximação/i);
 });
 
 test('câmera só é solicitada após clique e exige contexto seguro', () => {
