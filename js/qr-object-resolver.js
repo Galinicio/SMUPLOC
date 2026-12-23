@@ -12,7 +12,7 @@
     }
     const raw = parsed.ID_OBJ;
     const numeric = typeof raw === "number" ? raw :
-      (typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : NaN);
+      (typeof raw === "string" && /^\\d+$/.test(raw) ? Number(raw) : NaN);
     if (!Number.isSafeInteger(numeric) || numeric <= 0) return { status: "invalid-id", idObj: null };
     return { status: "explicit-id-obj", idObj: numeric };
   }
@@ -21,7 +21,9 @@
     if (typeof payload !== "string" || !payload.trim() || payload.length > 2000) {
       return { status: "invalid-payload", identifier: null };
     }
-    const parts = payload.trim().split(/\s+/);
+    // QR Codes reais usam pipe (|) entre campos; outros podem usar espaços ou tabulações.
+    // Não dividir por hífen ou '+', pois esses caracteres fazem parte dos modelos.
+    const parts = payload.trim().split(/[\\s|]+/).filter(Boolean);
     const matches = [];
     for (let index = 0; index < parts.length; index += 1) {
       if (/^[A-Za-z0-9]{16}$/.test(parts[index])) matches.push(index);
