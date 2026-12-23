@@ -1,6 +1,6 @@
 /* Inventário temporário de sensores: comparação local, sem envio de dados. */
 (() => {
-  const state = { expected: [], scans: [], duplicates: [], expectedDuplicates: [], fileName: "", headers: [], rows: [], stream: null, detector: null, active: false, lastCode: "", lastAt: 0 };
+  const state = { expected: [], scans: [], duplicates: [], expectedDuplicates: [], fileName: "", headers: [], rows: [], stream: null, detector: null, active: false, lastCode: "", lastSeenAt: 0 };
   const byId = id => document.getElementById(id);
   const normalize = value => String(value ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   const display = value => String(value ?? "").trim();
@@ -52,7 +52,7 @@
   }
   function addScan(payload) {
     const code = extractId(payload);
-    if (!code || code.length > 180) { byId("inventory-scan-status").textContent = "Código vazio ou maior que 180 caracteres."; return; }
+    if (!code || code.length > 180 || !normalize(code)) { byId("inventory-scan-status").textContent = "Código vazio, inválido ou maior que 180 caracteres."; return; }
     const key = normalize(code);
     const previous = state.scans.find(item => normalize(item.code) === key);
     state.scans.push({ code, at: new Date().toISOString() });
@@ -135,12 +135,19 @@
     if (video.readyState >= 2) {
       try {
         const codes = await state.detector.detect(video);
+        const now = Date.now();
         if (codes.length) {
           const code = display(codes[0].rawValue);
-          const now = Date.now();
-          if (code && (code !== state.lastCode || now-state.lastAt > 1800)) {
-            state.lastCode = code; state.lastAt = now; addScan(code);
+          if (code) {
+            state.lastSeenAt = now;
+            if (code !== state.lastCode) {
+              state.lastCode = code;
+              addScan(code);
+            }
           }
+        } else if (state.lastCode && now - state.lastSeenAt > 900) {
+          // Exige que o QR saia do enquadramento antes de aceitar a mesma etiqueta novamente.
+          state.lastCode = "";
         }
       } catch (error) { byId("inventory-scan-status").textContent = "Falha ao analisar QR: " + error.message; }
     }
@@ -162,6 +169,7 @@
     const lines = [["status","identificador","quantidade_leituras"]];
     state.expected.forEach(code => lines.push([scannedCounts.has(normalize(code)) ? "conferido" : "nao_lido",code,scannedCounts.get(normalize(code))||0]));
     state.scans.filter(item => !expected.has(normalize(item.code))).forEach(item => lines.push(["fora_da_planilha",item.code,scannedCounts.get(normalize(item.code))||0]));
+    state.expectedDuplicates.forEach(code => lines.push(["duplicado_na_planilha",code,0]));
     [...scannedCounts].filter(([,count])=>count>1).forEach(([key,count])=>lines.push(["duplicado",state.scans.find(item=>normalize(item.code)===key)?.code||key,count]));
     const csv = "\uFEFF" + lines.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(";")).join("\r\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
