@@ -36,10 +36,10 @@ app.use(cors({
     if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) return callback(null, true);
     return callback(new Error('Origem não autorizada pelo CORS.'));
   },
-  methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
 
 const idSchema = z.string().trim().min(1).max(120);
 const environmentSchema = z.object({
@@ -67,6 +67,41 @@ const assetSchema = z.object({
   positioned: z.boolean().optional().default(false),
   metadata: z.record(z.string(), z.unknown()).optional().default({})
 });
+
+const mapPositionSchema = z.object({
+  assetId: idSchema,
+  x: z.number().finite().min(0).max(100).nullable(),
+  y: z.number().finite().min(0).max(100).nullable(),
+  positioned: z.boolean().default(true)
+}).strict().refine(value => value.positioned ? value.x !== null && value.y !== null : value.x === null && value.y === null, {
+  message: 'Posições removidas devem usar x/y nulos; posições ativas exigem coordenadas.'
+});
+const floorplanPayloadSchema = z.object({
+  plan: z.object({
+    dataUrl: z.string().max(2800000),
+    width: z.number().int().min(1).max(20000),
+    height: z.number().int().min(1).max(20000)
+  }).strict().nullable().optional(),
+  positions: z.array(mapPositionSchema).max(500).optional()
+}).strict().refine(value => value.plan !== undefined || value.positions !== undefined, {
+  message: 'Informe a planta e/ou as posições.'
+}).refine(value => !value.positions || new Set(value.positions.map(item => item.assetId)).size === value.positions.length, {
+  message: 'Não repita o mesmo equipamento nas posições.'
+});
+
+function decodeFloorplanDataUrl(dataUrl) {
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,([a-z0-9+/]+=*)$/i.exec(dataUrl);
+  if (!match) return null;
+  const mime = match[1].toLowerCase();
+  const data = Buffer.from(match[2], 'base64');
+  if (!data.length || data.length > 2 * 1024 * 1024 || data.toString('base64').replace(/=+$/, '') !== match[2].replace(/=+$/, '')) return null;
+  const validSignature = mime === 'image/png'
+    ? data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    : mime === 'image/jpeg'
+      ? data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff
+      : data.length >= 12 && data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WEBP';
+  return validSignature ? { mime, data } : null;
+}
 
 const offlineTaskPayloadSchema = z.object({
   id: idSchema,
@@ -357,6 +392,111 @@ app.post('/api/environments', auth(), async (req, res, next) => {
     res.status(201).json({ item: v });
   } catch (error) { await client.query('ROLLBACK'); next(error); }
   finally { client.release(); }
+});
+
+// Persistência compartilhada exclusiva dos mapas SMUPLOC. Continua protegida pelo login institucional.
+app.get('/api/environments/:environmentId/map', auth(), async (req, res, next) => {
+  if (!pool) return res.status(503).json({ error: 'PostgreSQL do SMUPLOC ainda não foi configurado.', code: 'SMUPLOC_DATABASE_PENDING' });
+  try {
+    const environment = await pool.query(
+      'SELECT id, name FROM environments WHERE organization_id=$1 AND id=$2',
+      [req.user.organizationId, req.params.environmentId]
+    );
+    if (!environment.rowCount) return res.status(404).json({ error: 'Ambiente não encontrado.' });
+    const [plan, assets] = await Promise.all([
+      pool.query(
+        'SELECT image_mime AS mime, replace(encode(image_data, \'base64\'), chr(10), \'\') AS data, image_width AS width, image_height AS height, updated_at AS \"updatedAt\" FROM environment_floorplans WHERE organization_id=$1 AND environment_id=$2',
+        [req.user.organizationId, req.params.environmentId]
+      ),
+      pool.query(
+        'SELECT id AS \"assetId\", x, z AS y, positioned FROM assets WHERE organization_id=$1 AND environment_id=$2 ORDER BY name',
+        [req.user.organizationId, req.params.environmentId]
+      )
+    ]);
+    const savedPlan = plan.rows[0];
+    res.json({
+      environment: environment.rows[0],
+      plan: savedPlan ? {
+        dataUrl: 'data:' + savedPlan.mime + ';base64,' + savedPlan.data,
+        width: savedPlan.width,
+        height: savedPlan.height,
+        updatedAt: savedPlan.updatedAt
+      } : null,
+      positions: assets.rows.map(item => ({
+        assetId: item.assetId,
+        x: item.x,
+        y: item.y,
+        positioned: item.positioned
+      }))
+    });
+  } catch (error) { next(error); }
+});
+
+app.put('/api/environments/:environmentId/map', auth(), async (req, res, next) => {
+  if (!pool) return res.status(503).json({ error: 'PostgreSQL do SMUPLOC ainda não foi configurado.', code: 'SMUPLOC_DATABASE_PENDING' });
+  const parsed = floorplanPayloadSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Dados do mapa inválidos.', details: parsed.error.flatten() });
+  let decodedPlan = null;
+  if (parsed.data.plan && parsed.data.plan !== null) {
+    decodedPlan = decodeFloorplanDataUrl(parsed.data.plan.dataUrl);
+    if (!decodedPlan) return res.status(400).json({ error: 'Imagem inválida. Envie PNG, JPG ou WebP real de até 2 MB.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const environment = await client.query(
+      'SELECT 1 FROM environments WHERE organization_id=$1 AND id=$2 FOR UPDATE',
+      [req.user.organizationId, req.params.environmentId]
+    );
+    if (!environment.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Ambiente não encontrado.' });
+    }
+
+    if (parsed.data.plan !== undefined) {
+      if (parsed.data.plan === null) {
+        await client.query(
+          'DELETE FROM environment_floorplans WHERE organization_id=$1 AND environment_id=$2',
+          [req.user.organizationId, req.params.environmentId]
+        );
+      } else {
+        await client.query(
+          `INSERT INTO environment_floorplans
+           (organization_id, environment_id, image_mime, image_data, image_width, image_height, updated_by)
+           VALUES ($1,$2,$3,$4,$5,$6,$7)
+           ON CONFLICT (organization_id, environment_id) DO UPDATE SET
+             image_mime=EXCLUDED.image_mime, image_data=EXCLUDED.image_data,
+             image_width=EXCLUDED.image_width, image_height=EXCLUDED.image_height,
+             updated_by=EXCLUDED.updated_by, updated_at=NOW()`,
+          [req.user.organizationId, req.params.environmentId, decodedPlan.mime, decodedPlan.data,
+            parsed.data.plan.width, parsed.data.plan.height, req.user.id]
+        );
+      }
+    }
+
+    for (const position of parsed.data.positions || []) {
+      const updated = await client.query(
+        `UPDATE assets SET x=$1, z=$2, positioned=$3, updated_at=NOW()
+         WHERE organization_id=$4 AND environment_id=$5 AND id=$6`,
+        [position.x, position.y, position.positioned, req.user.organizationId, req.params.environmentId, position.assetId]
+      );
+      if (!updated.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Um equipamento informado não pertence a este ambiente.', assetId: position.assetId });
+      }
+    }
+
+    await audit(client, req.user, 'environment.map.updated', 'environment', req.params.environmentId, {
+      planChanged: parsed.data.plan !== undefined,
+      positionsChanged: parsed.data.positions?.length || 0
+    });
+    await client.query('COMMIT');
+    res.json({ saved: true, environmentId: req.params.environmentId });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    next(error);
+  } finally { client.release(); }
 });
 
 app.get('/api/environments/:environmentId/assets', auth(), async (req, res, next) => {

@@ -36,7 +36,7 @@ test('payload offline é validado por tipo e não permite campos arbitrários', 
   assert.match(source, /offlineTaskPayloadSchema/);
   assert.match(source, /offlineEventPayloadSchema/);
   assert.match(source, /\.strict\(\)/);
-  assert.match(source, /express\.json\(\{ limit: '1mb' \}\)/);
+  assert.match(source, /express\.json\(\{ limit: '4mb' \}\)/);
 });
 
 test('operação repetida e dois check-outs concorrentes compartilham locks estáveis', async () => {
