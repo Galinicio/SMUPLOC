@@ -49,3 +49,15 @@ export function findSmupObjectsByQrIdentifier(objects, identifier) {
   if (matches.length > 1) return { status: 'ambiguous', matches: matches.map(({ objectId }) => ({ objectId })) };
   return { status: 'matched', match: matches[0] };
 }
+
+/**
+ * Procura o identificador dentro dos dados de um único objeto previamente
+ * autorizado por getObjs. O ID_OBJ nunca é obtido a partir do QR Code.
+ */
+export function findSmupObjectDataByQrIdentifier(objectId, data, identifier) {
+  const id = Number(objectId);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return { status: 'invalid-request', matches: [] };
+  }
+  return findSmupObjectsByQrIdentifier([{ ID_OBJ: id, DATA_OBJ: data }], identifier);
+}
