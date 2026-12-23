@@ -79,3 +79,75 @@ test('todas as rotas de dados permanecem bloqueadas sem identidade institucional
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+
+test('sessão individual SMUP protege consultas e filtra campos sensíveis', async () => {
+  process.env.NODE_ENV = 'test';
+  const { app } = await import('../index.js');
+  const originalFetch = globalThis.fetch;
+  const upstreamCalls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).startsWith('https://smupweb.com.br/smupweb/')) {
+      upstreamCalls.push({ url: String(url), options });
+      if (String(url).endsWith('/app/user/login')) {
+        return new Response(JSON.stringify({ success: true, data: { TOKEN_SESSION: 'upstream-secret-token' } }), { status: 200 });
+      }
+      if (String(url).endsWith('/app/object/getObjs')) {
+        return new Response(JSON.stringify({ success: true, data: [
+          { ID_OBJ: 77, NAME_OBJ: 'Objeto permitido', CPF_OBJ: 'nao-deve-sair', PHONE_OBJ: 'nao-deve-sair' }
+        ] }), { status: 200 });
+      }
+      if (String(url).endsWith('/app/object/getObjData')) {
+        return new Response(JSON.stringify({ success: true, data: [
+          { description: 'Temperatura', current: 4.2, isOnline: true, lastAtt: 'agora', min: 0, max: 10, mean: 5 }
+        ] }), { status: 200 });
+      }
+    }
+    return originalFetch(url, options);
+  };
+  const server = await new Promise(resolve => {
+    const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
+  });
+  const base = 'http://127.0.0.1:' + server.address().port;
+  try {
+    const login = await fetch(base + '/api/smup/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'pilot-user', password: 'private-password' })
+    });
+    assert.equal(login.status, 200);
+    const loginBody = await login.json();
+    assert.equal(loginBody.authenticated, true);
+    assert.equal(loginBody.objectCount, 1);
+    assert.doesNotMatch(JSON.stringify(loginBody), /upstream-secret-token|private-password/);
+    const cookie = login.headers.get('set-cookie')?.split(';')[0];
+    assert.ok(cookie);
+    assert.match(login.headers.get('set-cookie'), /HttpOnly/i);
+    assert.match(login.headers.get('set-cookie'), /SameSite=Strict/i);
+
+    const objectsResponse = await fetch(base + '/api/smup/objects', { headers: { Cookie: cookie } });
+    assert.equal(objectsResponse.status, 200);
+    const objectsBody = await objectsResponse.json();
+    assert.equal(objectsBody.items[0].ID_OBJ, 77);
+    assert.doesNotMatch(JSON.stringify(objectsBody), /CPF_OBJ|PHONE_OBJ|nao-deve-sair/);
+
+    const dataResponse = await fetch(base + '/api/smup/objects/77/data', { headers: { Cookie: cookie } });
+    assert.equal(dataResponse.status, 200);
+    const dataBody = await dataResponse.json();
+    assert.equal(dataBody.sensors[0].current, 4.2);
+    assert.doesNotMatch(JSON.stringify(dataBody), /"min"|"max"|"mean"/);
+
+    const forbidden = await fetch(base + '/api/smup/objects/78/data', { headers: { Cookie: cookie } });
+    assert.equal(forbidden.status, 404);
+    assert.equal((await forbidden.json()).code, 'SMUP_OBJECT_NOT_IN_ACCOUNT');
+    assert.equal(upstreamCalls.filter(call => call.url.endsWith('/app/object/getObjData')).length, 1);
+
+    const logout = await fetch(base + '/api/smup/session', { method: 'DELETE', headers: { Cookie: cookie } });
+    assert.equal(logout.status, 204);
+    const afterLogout = await fetch(base + '/api/smup/objects', { headers: { Cookie: cookie } });
+    assert.equal(afterLogout.status, 401);
+  } finally {
+    globalThis.fetch = originalFetch;
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
