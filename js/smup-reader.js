@@ -166,12 +166,12 @@
       stopCamera();
       message(cameraMessage, error.name === 'NotAllowedError'
         ? 'A permissão da câmera foi negada. Libere a câmera nas configurações do navegador.'
-        : 'Não foi possível abrir a câmera. Verifique HTTPS e a permissão do navegador.', 'error');
+        : (error.message || 'Não foi possível abrir a câmera. Verifique HTTPS e a permissão do navegador.'), 'error');
     }
   }
 
   async function scanLoop() {
-    if (!scanning || !detector || video.readyState < 2) {
+    if (!scanning || (!useJsQr && !detector) || video.readyState < 2) {
       if (scanning) scanFrame = requestAnimationFrame(scanLoop);
       return;
     }
