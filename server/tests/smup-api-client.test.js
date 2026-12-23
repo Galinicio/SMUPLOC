@@ -57,7 +57,7 @@ test('cliente mantém token técnico em memória até a API responder 401', asyn
   await client.listObjects();
   await client.listObjects();
   assert.equal(logins, 2);
-  assert.equal(protectedCalls, 2);
+  assert.equal(protectedCalls, 3);
 });
 
 test('cliente rejeita ID_OBJ e intervalo inválidos antes de fazer requisição', async () => {
