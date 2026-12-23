@@ -6,6 +6,7 @@
     value.length <= 3_000_000;
   const clampPercent = value => Math.max(0, Math.min(100, Number(value)));
 
+  const app = () => typeof rebootApp !== "undefined" ? rebootApp : null;
   const editor = {
     selectedEnvironmentId: "",
     selectedEquipmentId: "",
@@ -28,13 +29,13 @@
       this.render();
     },
     environment() {
-      return window.rebootApp?.state.environments.find(item => item.id === this.selectedEnvironmentId) || null;
+      return app()?.state.environments.find(item => item.id === this.selectedEnvironmentId) || null;
     },
     equipment() {
-      return window.rebootApp?.state.equipment.filter(item => item.environmentId === this.selectedEnvironmentId) || [];
+      return app()?.state.equipment.filter(item => item.environmentId === this.selectedEnvironmentId) || [];
     },
     render() {
-      const state = window.rebootApp?.state;
+      const state = app()?.state;
       if (!state) return;
       const envSelect = byId("map-environment-select");
       const previous = this.selectedEnvironmentId;
@@ -125,12 +126,12 @@
         if (!validPlan(dataUrl)) throw new Error("O arquivo não passou pela validação de imagem.");
         const previous = { planDataUrl: env.planDataUrl, planWidth: env.planWidth, planHeight: env.planHeight };
         Object.assign(env, { planDataUrl: dataUrl, planWidth: dimensions.width, planHeight: dimensions.height });
-        if (!window.rebootApp.persist()) {
+        if (!app().persist()) {
           Object.assign(env, previous);
           return;
         }
         this.render();
-        window.rebootApp.toast("Planta salva somente neste dispositivo.");
+        app().toast("Planta salva somente neste dispositivo.");
       } catch (error) {
         byId("map-editor-hint").textContent = error.message;
       }
