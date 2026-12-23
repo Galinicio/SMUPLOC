@@ -22,3 +22,12 @@ test('schema não cria identidade local nem armazena senha ou perfil de usuário
   assert.doesNotMatch(sql, /REFERENCES users\s*\(/i);
   assert.match(sql, /actor_user_id TEXT/);
 });
+
+test('schema mantém plantas próprias em armazenamento separado e limitado', async () => {
+  const sql = await readFile(new URL('../schema.sql', import.meta.url), 'utf8');
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS environment_floorplans/);
+  assert.match(sql, /image_data BYTEA NOT NULL/);
+  assert.match(sql, /image_mime IN \('image\/png', 'image\/jpeg', 'image\/webp'\)/);
+  assert.match(sql, /octet_length\(image_data\) BETWEEN 1 AND 2097152/);
+  assert.match(sql, /FOREIGN KEY \(organization_id, environment_id\)/);
+});
