@@ -91,7 +91,7 @@
       const title = document.createElement('h3');
       title.textContent = sensor.description || sensor.symbol || 'Sensor';
       const status = document.createElement('span');
-      const online = sensor.isOnline === true || sensor.isOnline === 1 || String(sensor.isOnline).toLowerCase() === 'true';
+      const online = sensor.isOnline === true || sensor.isOnline === 1 || ['true', '1', 'online'].includes(String(sensor.isOnline).toLowerCase());
       status.className = 'status ' + (online ? 'online' : 'offline');
       status.textContent = online ? 'ONLINE' : 'OFFLINE / INDEFINIDO';
       top.append(title, status);
