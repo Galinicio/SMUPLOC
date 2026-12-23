@@ -36,7 +36,7 @@ app.use(cors({
     if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) return callback(null, true);
     return callback(new Error('Origem não autorizada pelo CORS.'));
   },
-  methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json({ limit: '4mb' }));
@@ -70,9 +70,12 @@ const assetSchema = z.object({
 
 const mapPositionSchema = z.object({
   assetId: idSchema,
-  x: z.number().finite().min(0).max(100),
-  y: z.number().finite().min(0).max(100)
-}).strict();
+  x: z.number().finite().min(0).max(100).nullable(),
+  y: z.number().finite().min(0).max(100).nullable(),
+  positioned: z.boolean().default(true)
+}).strict().refine(value => value.positioned ? value.x !== null && value.y !== null : value.x === null && value.y === null, {
+  message: 'Posições removidas devem usar x/y nulos; posições ativas exigem coordenadas.'
+});
 const floorplanPayloadSchema = z.object({
   plan: z.object({
     dataUrl: z.string().max(2800000),
@@ -472,9 +475,9 @@ app.put('/api/environments/:environmentId/map', auth(), async (req, res, next) =
 
     for (const position of parsed.data.positions || []) {
       const updated = await client.query(
-        `UPDATE assets SET x=$1, z=$2, positioned=TRUE, updated_at=NOW()
+        `UPDATE assets SET x=$1, z=$2, positioned=$3, updated_at=NOW()
          WHERE organization_id=$3 AND environment_id=$4 AND id=$5`,
-        [position.x, position.y, req.user.organizationId, req.params.environmentId, position.assetId]
+        [position.x, position.y, position.positioned, req.user.organizationId, req.params.environmentId, position.assetId]
       );
       if (!updated.rowCount) {
         await client.query('ROLLBACK');
