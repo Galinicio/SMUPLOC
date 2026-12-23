@@ -42,7 +42,7 @@ test("reboot inicializa uma interface operacional local completa", async () => {
   assert.match(app, /importBackup\(event\)/);
   assert.match(app, /renderMetrics\(\)/);
   assert.match(app, /version: 2/);
-  assert.match(app, /!\[1, 2\]\.includes\(parsed\.version\)/);
+  assert.match(app, /parsed\.version !== 2/);
   assert.match(css, /@media\s*\(max-width:\s*620px\)/);
 });
 
