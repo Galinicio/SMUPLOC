@@ -12,7 +12,7 @@
     }
     const raw = parsed.ID_OBJ;
     const numeric = typeof raw === "number" ? raw :
-      (typeof raw === "string" && /^\\d+$/.test(raw) ? Number(raw) : NaN);
+      (typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : NaN);
     if (!Number.isSafeInteger(numeric) || numeric <= 0) return { status: "invalid-id", idObj: null };
     return { status: "explicit-id-obj", idObj: numeric };
   }
