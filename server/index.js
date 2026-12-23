@@ -142,7 +142,7 @@ async function audit(client, user, eventType, entityType, entityId, details = {}
 app.get('/api/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'ok', database: 'connected', api: 'smuploc', officialSmupApi: 'not-integrated' });
+    res.json({ status: 'ok', database: 'connected', api: 'smuploc', officialSmupApi: smupApi.configured() ? 'configured' : 'not-configured' });
   } catch {
     res.status(503).json({ status: 'degraded', database: 'unavailable' });
   }
