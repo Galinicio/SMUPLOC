@@ -74,7 +74,7 @@ test('posicionamento por QR legado nao e anunciado pela interface reboot', async
   const anchors = await readFile(new URL('../../js/spatial-anchors.js', import.meta.url), 'utf8');
   const tracker = await readFile(new URL('../../js/indoor-tracker.js', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /js\/indoor-positioning\.js|js\/indoor-tracker\.js|js\/qr-scanner\.js/);
-  assert.match(html, /Planta e rota ilustrativas/);
+  assert.match(html, /Nenhuma planta real foi disponibilizada|Planta não cadastrada/);
   assert.match(equipment, /Gerar QR da referência/); assert.match(anchors, /smuploc-spatial-anchor/);
   assert.match(anchors, /environmentId/); assert.match(tracker, /IndoorPositioning\.aplicarPasso/);
 });
