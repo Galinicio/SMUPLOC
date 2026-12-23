@@ -23,7 +23,7 @@
     }
     // QR Codes reais usam pipe (|) entre campos; outros podem usar espaços ou tabulações.
     // Não dividir por hífen ou '+', pois esses caracteres fazem parte dos modelos.
-    const parts = payload.trim().split(/[\\s|]+/).filter(Boolean);
+    const parts = payload.trim().split(/[\s|]+/).filter(Boolean);
     const matches = [];
     for (let index = 0; index < parts.length; index += 1) {
       if (/^[A-Za-z0-9]{16}$/.test(parts[index])) matches.push(index);
