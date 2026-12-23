@@ -10,7 +10,7 @@ test('frontend ativo nao apresenta dados ou mapa ficticios', () => {
   assert.doesNotMatch(html, /Demonstracao ficticia|Hospital Demo|Freezer Farmacia 01|Geladeira Vacinas/);
   assert.doesNotMatch(html, /restore-demo-button|MAPA DEMONSTRATIVO/);
   assert.match(html, /A API oficial smuP/);
-  assert.doesNotMatch(html, /js\\/auth-ui\\.js/);
+  assert.doesNotMatch(html, /js\/auth-ui\.js/);
 });
 
 test('demonstracao local nao oferece bootstrap administrativo nem acesso remoto', () => {
