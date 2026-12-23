@@ -139,6 +139,7 @@
       message(cameraMessage, 'Este QR Code é de rede Wi-Fi, não identifica um equipamento SMUP.', 'error');
       return;
     }
+    // Não faremos associação por aproximação: o identificador precisa ser exato e único.
     const sensorQr = window.SmupQrResolver.parseSensorQr(payload);
     if (sensorQr.status !== 'sensor-identifier') {
       message(cameraMessage, sensorQr.status === 'ambiguous-identifier'
