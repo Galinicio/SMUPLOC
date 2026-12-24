@@ -4,20 +4,28 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import pg from 'pg';
 import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { createSmupApiClient } from './smup-api-client.js';
+import { createSmupUserClient } from './smup-user-client.js';
+import { summarizeSmupIdentifierShape } from './smup-diagnostics.js';
+import { findSmupObjectsByQrIdentifier, findSmupObjectDataByQrIdentifier } from './smup-qr-matcher.js';
+import { createSmupUserSessionStore, readCookie, SMUP_SESSION_COOKIE } from './smup-user-sessions.js';
 
 const { Pool } = pg;
 const app = express();
-const smupApi = createSmupApiClient();
+const smupSessions = createSmupUserSessionStore();
+const smupLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
 const smupApiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 const port = Number(process.env.PORT || 10000);
 const databaseUrl = process.env.DATABASE_URL;
+const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const renderOrigin = process.env.RENDER_EXTERNAL_URL || '';
 const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(v => v.trim()).filter(Boolean);
 // Sincronização offline fica bloqueada até habilitação operacional e aprovação explícita do provedor de identidade.
 const offlineSyncEnabled = process.env.ENABLE_OFFLINE_SYNC === 'true' &&
   process.env.SMUPLOC_SYNC_AUTH_APPROVED === 'true';
-if (process.env.NODE_ENV === 'production' && allowedOrigins.length === 0) throw new Error('CORS_ORIGINS deve listar a origem do frontend em produção.');
+if (process.env.NODE_ENV === 'production' && allowedOrigins.length === 0 && !renderOrigin) throw new Error('A origem pública do serviço precisa estar configurada em produção.');
 
 const pool = databaseUrl ? new Pool({
   connectionString: databaseUrl,
@@ -30,14 +38,28 @@ const pool = databaseUrl ? new Pool({
 pool?.on('error', error => console.error('PostgreSQL pool error:', error));
 
 app.disable('x-powered-by');
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: {
+    directives: {
+      'script-src': ["'self'", 'https://cdn.jsdelivr.net', 'https://aframe.io', 'https://cdnjs.cloudflare.com', 'https://unpkg.com', 'https://cdn.sheetjs.com'],
+      'style-src': ["'self'", "'unsafe-inline'", 'https://unpkg.com', 'https://cdnjs.cloudflare.com'],
+      'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+      'connect-src': ["'self'", 'https:'],
+      'media-src': ["'self'", 'blob:'],
+      'worker-src': ["'self'", 'blob:'],
+      ...(process.env.NODE_ENV === 'production' ? {} : { 'upgrade-insecure-requests': null })
+    }
+  }
+}));
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin || origin === renderOrigin || allowedOrigins.includes(origin) || (process.env.NODE_ENV !== 'production' && allowedOrigins.length === 0)) return callback(null, true);
     return callback(new Error('Origem não autorizada pelo CORS.'));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
 }));
 app.use(express.json({ limit: '4mb' }));
 
@@ -157,47 +179,292 @@ async function audit(client, user, eventType, entityType, entityId, details = {}
 }
 
 app.get('/api/health', async (_req, res) => {
-  if (!pool) return res.json({ status: 'ok', database: 'not-configured', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: smupApi.configured() ? 'configured' : 'not-configured' });
+  if (!pool) return res.json({ status: 'ok', database: 'not-configured', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: 'individual-session' });
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'ok', database: 'connected', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: smupApi.configured() ? 'configured' : 'not-configured' });
+    res.json({ status: 'ok', database: 'connected', institutionalAuth: 'pending', api: 'smuploc', officialSmupApi: 'individual-session' });
   } catch {
     res.status(503).json({ status: 'degraded', database: 'unavailable', institutionalAuth: 'pending' });
   }
 });
 
-// Proxy autenticado para a API oficial smuP. Credenciais e JWT ficam exclusivamente no servidor.
-app.get('/api/smup/status', auth(), (_req, res) => {
-  res.json({ configured: smupApi.configured(), provider: 'smuP', access: 'read-only' });
+// Sessões individuais criadas somente após o login oficial SMUP e uma consulta getObjs bem-sucedida.
+// O identificador da sessão e o TOKEN_SESSION ficam exclusivamente no backend (memória do processo).
+const smupCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'strict',
+  path: '/api',
+  maxAge: 3 * 60 * 60 * 1000
+};
+const smupLoginSchema = z.object({
+  username: z.string().trim().min(1).max(120),
+  password: z.string().min(1).max(240)
+}).strict();
+
+function requireSmupSession(req, res, next) {
+  const sessionId = readCookie(req.headers.cookie, SMUP_SESSION_COOKIE);
+  const session = smupSessions.get(sessionId);
+  if (!session) {
+    res.clearCookie(SMUP_SESSION_COOKIE, smupCookieOptions);
+    return res.status(401).json({ error: 'Entre novamente com sua conta institucional SMUP.', code: 'SMUP_LOGIN_REQUIRED' });
+  }
+  req.smupSessionId = sessionId;
+  req.smupClient = session.client;
+  next();
+}
+
+function safeText(value, max = 300) {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+function safeScalar(value) {
+  return value === null || ['string', 'number', 'boolean'].includes(typeof value) ? value : null;
+}
+function publicSmupObject(item) {
+  return {
+    ID_OBJ: Number.isSafeInteger(Number(item?.ID_OBJ)) && Number(item.ID_OBJ) > 0 ? Number(item.ID_OBJ) : null,
+    NAME_OBJ: safeText(item?.NAME_OBJ, 160),
+    DESCRIPTION_OBJ: safeText(item?.DESCRIPTION_OBJ, 300),
+    LAST_DATE_POST_OBJ: safeText(item?.LAST_DATE_POST_OBJ, 80)
+  };
+}
+function summarizeSmupDataShape(value) {
+  const paths = [];
+  const state = { nodes: 0, truncated: false };
+  const sensitive = /(pass(word)?|token|secret|authorization|credential|api[_-]?key|cpf|phone|telefone)/i;
+  const safeKey = key => {
+    if (/^[A-Za-z0-9]{16}$/.test(key)) return '<chave-com-16-caracteres>';
+    if (sensitive.test(key)) return null;
+    return /^[A-Za-z_$][A-Za-z0-9_$.-]{0,48}$/.test(key) ? key : '<chave>';
+  };
+  const visit = (item, path, depth) => {
+    if (state.nodes >= 120 || depth > 4) { state.truncated = true; return; }
+    state.nodes += 1;
+    if (item === null) { paths.push(path + ':null'); return; }
+    if (Array.isArray(item)) {
+      paths.push(path + ':array(' + item.length + ')');
+      if (item.length) visit(item[0], path + '[]', depth + 1);
+      return;
+    }
+    if (typeof item !== 'object') { paths.push(path + ':' + typeof item); return; }
+    const entries = Object.entries(item);
+    paths.push(path + ':object(' + entries.length + ')');
+    for (const [key, child] of entries) {
+      const visibleKey = safeKey(key);
+      if (visibleKey === null) continue;
+      visit(child, path ? path + '.' + visibleKey : visibleKey, depth + 1);
+      if (state.nodes >= 120) { state.truncated = true; break; }
+    }
+  };
+  visit(value, 'root', 0);
+  return { rootType: Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value, inspectedNodes: state.nodes, paths: [...new Set(paths)].slice(0, 30), truncated: state.truncated || paths.length > 30 };
+}
+function publicSensorReadings(data) {
+  const hasSensorFields = value => value && typeof value === 'object' && !Array.isArray(value) &&
+    ['current', 'description', 'isOnline', 'symbol', 'icon'].some(key =>
+      Object.prototype.hasOwnProperty.call(value, key));
+
+  let candidates;
+  if (Array.isArray(data)) {
+    candidates = data;
+  } else if (hasSensorFields(data)) {
+    candidates = [data];
+  } else if (data && typeof data === 'object') {
+    // A resposta observada no teste real vem como { "<chave>": { icon, symbol, ... } }.
+    // Aceita um ou vários sensores nomeados, mas só quando cada valor tem campos de sensor reconhecidos.
+    const values = Object.values(data);
+    candidates = values.length > 0 && values.every(hasSensorFields) ? values : null;
+  } else {
+    candidates = null;
+  }
+
+  if (!candidates || candidates.length === 0 || !candidates.every(hasSensorFields)) {
+    const error = new Error('A estrutura de dados atuais retornada pela SMUP ainda precisa ser confirmada.');
+    error.code = 'SMUP_SENSOR_FORMAT_UNCONFIRMED';
+    throw error;
+  }
+
+  return candidates.map(item => ({
+    icon: safeText(item.icon, 80),
+    symbol: safeText(item.symbol, 80),
+    description: safeText(item.description, 180),
+    max: safeScalar(item.max),
+    min: safeScalar(item.min),
+    current: safeScalar(item.current),
+    isOnline: safeScalar(item.isOnline),
+    mean: safeScalar(item.mean),
+    lastAtt: safeScalar(item.lastAtt),
+    color: safeText(item.color, 40),
+    colorEvt: Array.isArray(item.colorEvt) ? item.colorEvt.filter(value => typeof value === 'string').slice(0, 20).map(value => value.slice(0, 40)) : []
+  }));
+}
+
+app.post('/api/smup/session', smupLoginLimiter, async (req, res, next) => {
+  const previousSessionId = readCookie(req.headers.cookie, SMUP_SESSION_COOKIE);
+  if (previousSessionId) {
+    smupSessions.destroy(previousSessionId);
+    res.clearCookie(SMUP_SESSION_COOKIE, smupCookieOptions);
+  }
+  const parsed = smupLoginSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Informe seu usuário e senha institucionais.' });
+  const client = createSmupUserClient();
+  try {
+    await client.authenticate(parsed.data.username, parsed.data.password);
+    const objects = await client.listObjects();
+    if (!Array.isArray(objects)) {
+      const error = new Error('A lista de objetos da SMUP veio em formato não reconhecido.');
+      error.code = 'SMUP_OBJECT_FORMAT_UNCONFIRMED';
+      throw error;
+    }
+    const session = smupSessions.create(client);
+    res.cookie(SMUP_SESSION_COOKIE, session.id, smupCookieOptions);
+    res.json({ authenticated: true, objectCount: objects.length, expiresAt: session.expiresAt });
+  } catch (error) {
+    client.logout();
+    next(error);
+  }
 });
 
-app.get('/api/smup/objects', auth(), smupApiLimiter, async (_req, res, next) => {
+app.get('/api/smup/session', requireSmupSession, (_req, res) => {
+  res.json({ authenticated: true, provider: 'SMUP', access: 'read-only' });
+});
+
+app.delete('/api/smup/session', (req, res) => {
+  const sessionId = readCookie(req.headers.cookie, SMUP_SESSION_COOKIE);
+  if (sessionId) smupSessions.destroy(sessionId);
+  res.clearCookie(SMUP_SESSION_COOKIE, smupCookieOptions);
+  res.status(204).end();
+});
+
+app.use('/api/smup', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store, private');
+  res.set('Pragma', 'no-cache');
+  next();
+});
+
+// Proxy individual e somente leitura: cada chamada usa a sessão SMUP da própria pessoa.
+app.get('/api/smup/status', requireSmupSession, (_req, res) => {
+  res.json({ configured: true, provider: 'SMUP', access: 'read-only' });
+});
+
+app.get('/api/smup/objects', requireSmupSession, smupApiLimiter, async (req, res, next) => {
   try {
-    const items = await smupApi.listObjects();
-    res.json({ items });
+    const items = await req.smupClient.listObjects();
+    if (!Array.isArray(items)) return res.status(502).json({ error: 'Formato da lista de objetos não reconhecido.', code: 'SMUP_OBJECT_FORMAT_UNCONFIRMED' });
+    res.json({ items: items.map(publicSmupObject).filter(item => item.ID_OBJ !== null) });
   } catch (error) { next(error); }
 });
 
-app.get('/api/smup/objects/:objectId/data', auth(), smupApiLimiter, async (req, res, next) => {
+app.get('/api/smup/resolve-qr/:identifier', requireSmupSession, smupApiLimiter, async (req, res, next) => {
+  const identifier = String(req.params.identifier || '');
+  if (!/^[A-Za-z0-9]{16}$/.test(identifier)) {
+    return res.status(400).json({ status: 'invalid-request', error: 'O identificador deve ter exatamente 16 caracteres alfanuméricos.' });
+  }
+  try {
+    // Busca somente na lista bruta que a própria conta autenticada pode acessar.
+    // Os campos originais não são enviados ao navegador.
+    const objects = await req.smupClient.listObjects();
+    if (!Array.isArray(objects)) {
+      return res.status(502).json({ status: 'upstream-format-error', code: 'SMUP_OBJECT_FORMAT_UNCONFIRMED' });
+    }
+    const listShape = summarizeSmupDataShape(objects);
+    let result = findSmupObjectsByQrIdentifier(objects, identifier);
+    let matchedObject = result.status === 'matched' ? result.match : null;
+    let matchedData = null;
+
+    if (result.status === 'scan-incomplete') {
+      return res.status(503).json({ status: 'scan-incomplete', code: 'SMUP_QR_SCAN_INCOMPLETE', error: 'A resposta da SMUP excedeu o limite seguro de análise. Não é possível confirmar ausência ou correspondência.' });
+    }
+
+    // Alguns cadastros não trazem o número de série em getObjs, mas podem trazê-lo
+    // nos dados do próprio objeto. Só consultamos IDs devolvidos por getObjs
+    // na sessão individual atual; nunca tentamos IDs vindos diretamente do QR.
+    if (result.status === 'not-found') {
+      const authorizedObjects = objects.filter(item =>
+        Number.isSafeInteger(Number(item?.ID_OBJ)) && Number(item.ID_OBJ) > 0
+      );
+      const MAX_OBJECT_DATA_LOOKUPS = 20;
+      if (authorizedObjects.length > MAX_OBJECT_DATA_LOOKUPS) {
+        return res.status(503).json({
+          status: 'scan-incomplete',
+          code: 'SMUP_QR_SCAN_INCOMPLETE',
+          error: 'A conta possui muitos objetos para uma busca segura neste teste. Nenhuma ausência foi presumida.'
+        });
+      }
+
+      const dataMatches = [];
+      const objectDataDiagnostics = [];
+      for (const item of authorizedObjects) {
+        const objectId = Number(item.ID_OBJ);
+        const data = await req.smupClient.getObjectData(objectId);
+        const dataResult = findSmupObjectDataByQrIdentifier(objectId, data, identifier);
+        objectDataDiagnostics.push({
+          objectIndex: objectDataDiagnostics.length + 1,
+          matchStatus: dataResult.status,
+          shape: summarizeSmupDataShape(data),
+          identifierShape: summarizeSmupIdentifierShape(data, identifier)
+        });
+        if (dataResult.status === 'scan-incomplete') {
+          return res.status(503).json({
+            status: 'scan-incomplete',
+            code: 'SMUP_QR_SCAN_INCOMPLETE',
+            error: 'Os dados de um objeto excederam o limite seguro de análise.'
+          });
+        }
+        if (dataResult.status === 'matched') {
+          dataMatches.push({ ...dataResult.match, data });
+        }
+      }
+
+      if (dataMatches.length > 1) {
+        return res.status(409).json({
+          status: 'ambiguous',
+          error: 'O identificador aparece nos dados de mais de um objeto autorizado. Nenhum foi selecionado.'
+        });
+      }
+      if (dataMatches.length === 0) {
+        return res.status(404).json({
+          status: 'not-found',
+          error: 'O identificador não foi encontrado nem na lista nem nos dados dos objetos autorizados desta conta.',
+          diagnostic: { stage: 'authorized-object-data-search', identifierLength: identifier.length, listObjectCount: objects.length, objectsWithValidId: authorizedObjects.length, listShape, objectData: objectDataDiagnostics }
+        });
+      }
+      matchedObject = { objectId: dataMatches[0].objectId, matchedFields: dataMatches[0].matchedFields };
+      matchedData = dataMatches[0].data;
+    } else if (result.status === 'ambiguous') {
+      return res.status(409).json({ status: 'ambiguous', error: 'O identificador aparece em mais de um objeto autorizado. Nenhum foi selecionado.' });
+    } else if (result.status !== 'matched') {
+      return res.status(400).json({ status: 'invalid-request', error: 'Não foi possível validar o identificador.' });
+    }
+
+    // O vínculo sempre deriva de um ID_OBJ autorizado pela lista da própria sessão.
+    // Reutiliza dados já consultados no fallback ou consulta uma única vez no caminho direto.
+    if (!matchedData) matchedData = await req.smupClient.getObjectData(matchedObject.objectId);
+    res.json({
+      status: 'matched',
+      objectId: matchedObject.objectId,
+      matchedFields: matchedObject.matchedFields,
+      sensors: publicSensorReadings(matchedData)
+    });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/smup/objects/:objectId/data', requireSmupSession, smupApiLimiter, async (req, res, next) => {
   const id = Number(req.params.objectId);
   if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'ID do objeto inválido.' });
   try {
-    const data = await smupApi.getObjectData(id);
-    res.json({ data });
+    // Confere a lista autorizada da própria sessão antes de aceitar um ID vindo do QR.
+    const allowedObjects = await req.smupClient.listObjects();
+    if (!Array.isArray(allowedObjects) || !allowedObjects.some(item => Number(item?.ID_OBJ) === id)) {
+      return res.status(404).json({ error: 'Este objeto não aparece na lista autorizada desta conta.', code: 'SMUP_OBJECT_NOT_IN_ACCOUNT' });
+    }
+    const data = await req.smupClient.getObjectData(id);
+    res.json({ objectId: id, sensors: publicSensorReadings(data) });
   } catch (error) { next(error); }
 });
 
-app.get('/api/smup/objects/:objectId/history', auth(), smupApiLimiter, async (req, res, next) => {
-  const id = Number(req.params.objectId);
-  const dateInit = Number(req.query.dateInit);
-  const dateEnd = Number(req.query.dateEnd);
-  if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(dateInit) || !Number.isSafeInteger(dateEnd) || dateInit <= 0 || dateEnd <= dateInit) {
-    return res.status(400).json({ error: 'Informe ID do objeto e período válido em Unix timestamp (início antes do fim).' });
-  }
-  try {
-    const data = await smupApi.getObjectHistory(id, dateInit, dateEnd);
-    res.json({ data });
-  } catch (error) { next(error); }
+app.get('/api/smup/objects/:objectId/history', requireSmupSession, smupApiLimiter, async (req, res, next) => {
+  return res.status(501).json({ error: 'Histórico ficará indisponível neste piloto inicial.', code: 'SMUP_HISTORY_NOT_ENABLED' });
 });
 
 app.post('/api/auth/login', (_req, res) => res.status(410).json({
@@ -585,13 +852,35 @@ app.delete('/api/assets/:assetId', auth(), async (req, res, next) => {
   finally { client.release(); }
 });
 
-app.use((error, _req, res, _next) => {
+// O Web Service pode servir o frontend e a API na mesma origem. Isso permite cookie
+// HttpOnly SameSite=Strict sem depender de cookies de terceiros entre subdomínios.
+for (const directory of ['assets', 'css', 'js']) {
+  app.use('/' + directory, express.static(resolve(projectRoot, directory), {
+    dotfiles: 'deny',
+    index: false,
+    fallthrough: true
+  }));
+}
+app.get(['/', '/index.html'], (_req, res) => res.sendFile(resolve(projectRoot, 'index.html')));
+app.get(['/reader.html', '/offline.html', '/manifest.webmanifest', '/service-worker.js'], (req, res, next) => {
+  const filename = req.path.slice(1);
+  res.sendFile(resolve(projectRoot, filename), error => { if (error) next(error); });
+});
+
+app.use((error, req, res, _next) => {
   if (error instanceof SyntaxError && Object.prototype.hasOwnProperty.call(error, 'body')) return res.status(400).json({ error: 'JSON inválido.' });
   if (error instanceof z.ZodError) return res.status(400).json({ error: 'Requisição inválida.', details: error.flatten() });
   if (error.message === 'Origem não autorizada pelo CORS.') return res.status(403).json({ error: error.message });
-  if (error.code === 'SMUP_NOT_CONFIGURED') return res.status(503).json({ error: 'Integração smuP ainda não configurada no servidor.' });
-  if (error.code === 'SMUP_AUTH_FAILED') return res.status(502).json({ error: 'A autenticação com a API smuP falhou. Verifique as credenciais configuradas no servidor.' });
-  if (error.code === 'SMUP_UPSTREAM_ERROR') return res.status(502).json({ error: 'A API smuP não concluiu a consulta. Tente novamente mais tarde.' });
+  if (error.code === 'SMUP_LOGIN_REJECTED') return res.status(401).json({ error: 'A SMUP não aceitou o usuário e a senha informados.', code: error.code });
+  if (error.code === 'SMUP_INVALID_CREDENTIALS') return res.status(400).json({ error: error.message, code: error.code });
+  if (error.code === 'SMUP_ACCESS_DENIED') return res.status(403).json({ error: 'A conta não tem autorização para esta consulta.', code: error.code });
+  if (error.code === 'SMUP_SESSION_EXPIRED') {
+    if (req.smupSessionId) smupSessions.destroy(req.smupSessionId);
+    res.clearCookie(SMUP_SESSION_COOKIE, smupCookieOptions);
+    return res.status(401).json({ error: error.message, code: error.code });
+  }
+  if (error.code === 'SMUP_SENSOR_FORMAT_UNCONFIRMED' || error.code === 'SMUP_OBJECT_FORMAT_UNCONFIRMED') return res.status(502).json({ error: error.message, code: error.code });
+  if (error.code === 'SMUP_UPSTREAM_ERROR') return res.status(502).json({ error: 'A SMUP não concluiu a consulta. Tente novamente mais tarde.', code: error.code });
 
   console.error('SMUPLOC API error:', error);
   res.status(500).json({ error: 'Erro interno. Consulte os logs do servidor.' });

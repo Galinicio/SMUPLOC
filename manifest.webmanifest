@@ -8,7 +8,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#07192b",
+  "background_color": "#06345b",
   "theme_color": "#045c94",
   "icons": [
     { "src": "./assets/pwa-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }

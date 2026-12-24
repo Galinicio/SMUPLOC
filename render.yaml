@@ -12,9 +12,3 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: CORS_ORIGINS
-        value: https://smuploc-piloto.onrender.com
-      - key: SMUP_API_USERNAME
-        sync: false
-      - key: SMUP_API_PASSWORD
-        sync: false

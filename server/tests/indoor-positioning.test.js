@@ -68,13 +68,14 @@ test('resumo distingue origem e deixa claro que a incerteza é heurística', () 
   assert.match(summary, /incerteza heurística/);
 });
 
-test('posicionamento por QR legado nao e anunciado pela interface reboot', async () => {
+test('mapa 2D legado nao aparece mais no dashboard e AR continua fora da interface ativa', async () => {
   const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
   const equipment = await readFile(new URL('../../js/equipments.js', import.meta.url), 'utf8');
   const anchors = await readFile(new URL('../../js/spatial-anchors.js', import.meta.url), 'utf8');
   const tracker = await readFile(new URL('../../js/indoor-tracker.js', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /js\/indoor-positioning\.js|js\/indoor-tracker\.js|js\/qr-scanner\.js/);
-  assert.match(html, /Nenhuma planta real foi disponibilizada|Planta não cadastrada/);
+  assert.match(html, /Atividades compartilhadas/);
+  assert.doesNotMatch(html, /data-view="mapa"/);
   assert.match(equipment, /Gerar QR da referência/); assert.match(anchors, /smuploc-spatial-anchor/);
   assert.match(anchors, /environmentId/); assert.match(tracker, /IndoorPositioning\.aplicarPasso/);
 });

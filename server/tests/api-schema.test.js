@@ -44,3 +44,19 @@ test('mapa compartilhado possui leitura e gravação autenticadas, isoladas por 
   assert.match(source, /position\.positioned, req\.user\.organizationId/);
   assert.doesNotMatch(source.slice(source.indexOf("app.get('/api/environments/:environmentId/map'"), source.indexOf("app.get('/api/environments/:environmentId/assets'")), /smupApi\.(?:create|update|delete|send)/);
 });
+
+test('resolução do QR só consulta dados após vínculo único e trata varredura incompleta', async () => {
+  const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
+  const routeStart = source.indexOf("app.get('/api/smup/resolve-qr/:identifier'");
+  const routeEnd = source.indexOf("app.get('/api/smup/objects/:objectId/data'", routeStart);
+  const route = source.slice(routeStart, routeEnd);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart);
+  assert.match(route, /result\.status === 'scan-incomplete'/);
+  assert.match(route, /result\.status === 'ambiguous'/);
+  assert.match(route, /result\.status === 'not-found'/);
+  assert.match(route, /getObjectData\(objectId\)/);
+  assert.match(route, /getObjectData\(matchedObject\.objectId\)/);
+  assert.match(route, /diagnostic: \{ stage: 'authorized-object-data-search'/);
+  assert.match(route, /summarizeSmupDataShape\(data\)/);
+  assert.match(route, /sensors: publicSensorReadings\(matchedData\)/);
+});
