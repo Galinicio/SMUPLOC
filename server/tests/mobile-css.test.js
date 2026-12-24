@@ -33,7 +33,7 @@ test('pesquisa e navegação mobile respeitam a largura e os cinco atalhos visí
   assert.match(css, /\.nav-group-label,\s*\.nav-subitem\s*>\s*span:last-child\s*\{\s*display:\s*none/);
   const mobileNav = html.match(/<nav class="mobile-nav"[\s\S]*?<\/nav>/)?.[0] || '';
   assert.equal((mobileNav.match(/<(?:button|a)\b/g) || []).length, 5);
-  assert.match(reboot, /viewport-fit=cover/);
+  assert.match(html, /viewport-fit=cover/);
 });
 
 
