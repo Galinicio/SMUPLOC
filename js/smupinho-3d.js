@@ -69,6 +69,19 @@ if (canvas) {
       camera.aspect = width / height; camera.updateProjectionMatrix();
     };
     const observer = new ResizeObserver(resize); observer.observe(canvas); resize();
+    let dragging = false;
+    let lastX = 0;
+    canvas.addEventListener('pointerdown', event => {
+      dragging = true; lastX = event.clientX; canvas.setPointerCapture?.(event.pointerId);
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!dragging) return;
+      avatar.rotation.y += (event.clientX - lastX) * 0.012;
+      lastX = event.clientX;
+    });
+    const stopDrag = () => { dragging = false; };
+    canvas.addEventListener('pointerup', stopDrag);
+    canvas.addEventListener('pointercancel', stopDrag);
     let frame = 0;
     const animate = () => {
       frame = requestAnimationFrame(animate);
@@ -82,7 +95,7 @@ if (canvas) {
       setColor(value) { blue.color.set(value); },
       dispose() { cancelAnimationFrame(frame); observer.disconnect(); renderer.dispose(); }
     };
-    if (status) status.textContent = 'Prévia 3D pronta. Você pode girar o personagem com o mouse ou toque.';
+    if (status) status.textContent = 'Prévia 3D pronta. Arraste para girar o personagem.';
   } catch (error) {
     if (status) status.textContent = 'A prévia 3D não pôde ser carregada neste aparelho. O perfil continua funcionando.';
     console.warn('SMUPinho 3D indisponível:', error);
