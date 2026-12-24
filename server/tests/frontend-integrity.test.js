@@ -45,3 +45,18 @@ test('carregador de dependências mantém sintaxe válida e possui timeout/repet
   assert.match(loader, /script\.async = true/);
   assert.match(loader, /pending\.delete\(name\)/);
 });
+
+
+test('navegação principal usa ferramentas de operação e pesquisa global sem apagar módulos locais', async () => {
+  const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+  const search = await readFile(new URL('../../js/global-search.js', import.meta.url), 'utf8');
+  assert.match(html, /id="global-search-input"/);
+  assert.match(html, /js\/global-search\.js/);
+  assert.match(html, /href="reader\.html"/);
+  assert.match(html, /data-view="inventario"/);
+  assert.match(html, /data-view="tarefas"/);
+  assert.doesNotMatch(html.match(/<nav class="nav-list"[\s\S]*?<\/nav>/)?.[0] || '', /data-view="ambientes"|data-view="equipamentos"|data-view="mapa"/);
+  assert.match(search, /Exportar backup local/);
+  assert.match(search, /Mapa 2D legado/);
+  assert.match(search, /Ctrl\+K|ctrlKey/);
+});

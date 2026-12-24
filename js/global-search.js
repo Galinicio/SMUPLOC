@@ -12,10 +12,10 @@
     { title: "Equipamentos cadastrados", detail: "Cadastro local preservado durante a transição", terms: "equipamentos ativos sensores cadastro", view: "equipamentos" },
     { title: "Ambientes", detail: "Cadastros locais acessíveis pela pesquisa", terms: "salas setores prédios locais", view: "ambientes" },
     { title: "Mapa 2D legado", detail: "Editor antigo preservado enquanto a experiência AR é desenvolvida", terms: "mapa planta indoor localização", view: "mapa" },
-    { title: "Exportar backup local", detail: "Baixar uma cópia dos dados deste navegador", terms: "backup exportar salvar cópia", action: () => window.rebootApp?.exportBackup?.() },
+    { title: "Exportar backup local", detail: "Baixar uma cópia dos dados deste navegador", terms: "backup exportar salvar cópia", action: () => (typeof rebootApp !== "undefined" ? rebootApp.exportBackup() : undefined) },
     { title: "Restaurar backup local", detail: "Importar uma cópia local já exportada", terms: "backup importar restaurar recuperar", action: () => document.getElementById("equipment-import-input")?.click() },
-    { title: "Novo equipamento", detail: "Criar cadastro local", terms: "adicionar cadastrar equipamento", view: "equipamentos", action: () => window.rebootApp?.openEquipmentForm?.() },
-    { title: "Novo ambiente", detail: "Criar cadastro local", terms: "adicionar cadastrar ambiente sala setor", view: "ambientes", action: () => window.rebootApp?.openEnvironmentForm?.() }
+    { title: "Novo equipamento", detail: "Criar cadastro local", terms: "adicionar cadastrar equipamento", view: "equipamentos", action: () => (typeof rebootApp !== "undefined" ? rebootApp.openEquipmentForm() : undefined) },
+    { title: "Novo ambiente", detail: "Criar cadastro local", terms: "adicionar cadastrar ambiente sala setor", view: "ambientes", action: () => (typeof rebootApp !== "undefined" ? rebootApp.openEnvironmentForm() : undefined) }
   ];
 
   const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
