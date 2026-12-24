@@ -504,17 +504,17 @@ const rebootApp = {
         this.renderAll();
         this.toast("Ordem removida do dispositivo.");
       } else if (button.dataset.taskAction === "toggle") {
-        const previous = task.done;
+        const previous = { done: task.done, status: task.status, history: [...(task.history || [])] };
         task.done = !task.done;
+        task.status = task.done ? "concluido" : "aberto";
         task.history = task.history || [];
-        task.history.push({ at: new Date().toISOString(), message: task.done ? "Ordem concluida localmente" : "Ordem reaberta localmente" });
+        task.history.push({ at: new Date().toISOString(), message: task.done ? "Chamado concluído localmente" : "Chamado reaberto localmente" });
         if (!this.persist()) {
-          task.done = previous;
-          task.history.pop();
+          Object.assign(task, previous);
           return;
         }
         this.renderAll();
-        this.toast(task.done ? "Ordem concluida neste dispositivo." : "Ordem reaberta neste dispositivo.");
+        this.toast(task.done ? "Chamado concluído neste dispositivo." : "Chamado reaberto neste dispositivo.");
       } else if (button.dataset.taskAction === "history") {
         this.showTaskHistory(task);
       } else if (button.dataset.taskAction === "edit") {
@@ -605,7 +605,7 @@ const rebootApp = {
       return `
         <article class="task-card ${task.done ? "done" : ""}">
           <div class="task-main">
-            <div class="task-title-row"><h3>${escapeHtml(task.title)}</h3><span class="priority-pill priority-${escapeHtml((task.priority || "Média").toLowerCase())}">${escapeHtml(task.priority || "Média")}</span><span class="status-pill">${({ aberto: "Aberto", pendente: "Pendente", concluido: "Concluído" })[task.status || (task.done ? "concluido" : "aberto")]}</span></div>
+            <div class="task-title-row"><h3>${escapeHtml(task.title)}</h3><span class="priority-pill priority-${escapeHtml((task.priority || "Média").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, ""))}">${escapeHtml(task.priority || "Média")}</span><span class="status-pill">${({ aberto: "Aberto", pendente: "Pendente", concluido: "Concluído" })[task.status || (task.done ? "concluido" : "aberto")]}</span></div>
             <p>${escapeHtml(this.environmentName(task.environmentId))} · ${escapeHtml(task.location)}${equipment ? ` · ${escapeHtml(equipment.name)}` : ""}</p>
             <small>${task.assignee ? `Responsável: ${escapeHtml(task.assignee)} · ` : ""}${task.dueDate ? `Prazo: ${escapeHtml(task.dueDate)}` : "Sem prazo"} · registro local deste dispositivo</small>
           <label class="task-status-control">Status<select data-task-status data-task-id="${escapeHtml(task.id)}"><option value="aberto" ${(task.status || (task.done ? "concluido" : "aberto")) === "aberto" ? "selected" : ""}>Aberto</option><option value="pendente" ${task.status === "pendente" ? "selected" : ""}>Pendente</option><option value="concluido" ${(task.status === "concluido" || task.done) ? "selected" : ""}>Concluído</option></select></label>
