@@ -6,9 +6,9 @@ const AuthUI = {
   usuario: null,
   modoLocal: false,
   offlineOnly: false,
-  salvarSessaoOffline(usuario, expiresIn = 28800, token = null) {
+  salvarSessaoOffline(usuario, expiresIn = 10800, token = null) {
     try {
-      const duration = Math.max(60, Math.min(28800, Number(expiresIn) || 28800));
+      const duration = Math.max(60, Math.min(10800, Number(expiresIn) || 10800));
       let expiresAt = Date.now() + duration * 1000;
       try {
         const encodedPayload = String(token || "").split(".")[1];
@@ -93,7 +93,7 @@ const AuthUI = {
       }
       if (!response.ok || !data.user) throw new Error('A API não confirmou a sessão.');
       if (window.SmupLocApi) { SmupLocApi.token = token; SmupLocApi.baseUrl = api.replace(/\/+$/, ''); }
-      this.salvarSessaoOffline(data.user, 28800, token);
+      this.salvarSessaoOffline(data.user, 10800, token);
       this.ativarSessao(data.user, false);
     } catch (error) {
       const cached = this.lerSessaoOffline();

@@ -1,13 +1,14 @@
 /* SMUPLOC PWA — não armazena respostas autenticadas da API. */
 const CACHE_PREFIX = "smuploc-";
-const SHELL_CACHE = "smuploc-shell-v9-reboot";
-const RUNTIME_CACHE = "smuploc-runtime-v9-reboot";
+const SHELL_CACHE = "smuploc-shell-v11-official-brand";
+const RUNTIME_CACHE = "smuploc-runtime-v11-official-brand";
 const SHELL = [
   ".", "index.html", "offline.html", "manifest.webmanifest",
   "assets/pwa-icon.svg",
   "assets/smup-logo.svg",
   "css/reboot.css",
-  "js/pwa.js", "js/reboot-app.js", "js/indoor-map-editor.js", "js/qr-object-resolver.js"
+  "js/pwa.js", "js/reboot-app.js", "js/indoor-map-editor.js", "js/qr-object-resolver.js",
+  "js/profile-smuploc.js", "js/smupinho-3d.js"
 ];
 const APP_SCOPE = new URL(self.registration.scope);
 const APP_BASE_PATH = APP_SCOPE.pathname;

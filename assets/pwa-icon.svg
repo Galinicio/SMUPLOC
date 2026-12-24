@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#07192b"/>
-<path d="M116 392V120h150c83 0 130 43 130 116s-47 116-130 116h-60v40H116zm90-116h60c31 0 48-13 48-40s-17-40-48-40h-60v80z" fill="#fff"/>
-<path d="M116 392h90v-40h60c83 0 130-43 130-116H306c0 27-17 40-48 40h-60v116z" fill="#f4bc04"/>
-<circle cx="390" cy="122" r="32" fill="#f4bc04"/>
+<rect width="512" height="512" rx="112" fill="#06345b"/>
+<g fill="none" stroke="#f4bc04" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+<path d="M85 180c54 0 60-64 112-64h38"/><path d="M85 240c60 0 70-70 122-70h28"/><path d="M85 300c68 0 80-76 132-76h18"/>
+</g><g fill="#f4bc04"><circle cx="85" cy="180" r="18"/><circle cx="85" cy="240" r="18"/><circle cx="85" cy="300" r="18"/></g>
+<text x="95" y="405" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="112" font-style="italic" font-weight="800">SMUP</text>
 </svg>

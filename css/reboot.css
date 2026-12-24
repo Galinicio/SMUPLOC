@@ -1,8 +1,8 @@
 :root {
-  --navy: #081c2f;
-  --navy-2: #102d47;
-  --blue: #0877ba;
-  --yellow: #f4b942;
+  --navy: #06345b;
+  --navy-2: #084b78;
+  --blue: #045c94;
+  --yellow: #f4bc04;
   --paper: #edf3f6;
   --white: #fff;
   --ink: #173042;
@@ -18,9 +18,10 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 .app-shell { min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0, 1fr); }
 .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 24px 18px 18px; background: var(--navy); color: var(--white); }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--white); text-decoration: none; font-size: 20px; letter-spacing: -.5px; }
-.brand b { color: var(--yellow); }
-.brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border: 2px solid var(--yellow); border-radius: 10px 10px 10px 3px; color: var(--yellow); font-weight: 900; }
+.brand { display:flex; align-items:center; gap:9px; min-height:58px; padding:8px 7px; border-bottom:1px solid rgba(255,255,255,.14); color:var(--white); text-decoration:none; }
+.brand-logo { display:block; width:min(100%,154px); height:auto; max-height:48px; object-fit:contain; object-position:left center; }
+.brand-product { align-self:flex-end; margin:0 0 8px -4px; color:var(--yellow); font-size:10px; font-weight:900; letter-spacing:1.5px; }
+
 .nav-list { display: grid; gap: 8px; margin-top: 38px; }
 .nav-item { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 8px; padding: 8px 12px; background: transparent; color: #aac0d0; text-align: left; font-weight: 700; }
 .nav-item.active { background: var(--blue); color: var(--white); box-shadow: inset 3px 0 var(--yellow); }
@@ -137,7 +138,7 @@ h2 { font-size: 18px; }
 @media (max-width: 980px) {
   .app-shell { grid-template-columns: 82px minmax(0,1fr); }
   .sidebar { padding: 18px 10px; }.brand > span:last-child, .nav-item > span:last-child, .sidebar-status div { display: none; }
-  .brand { justify-content: center; }.nav-item { justify-content: center; }.nav-icon { width: 34px; height: 34px; }.sidebar-status { justify-content: center; }
+  .brand { justify-content: center; padding-inline:0; border-bottom:0; }.brand-logo { width:52px; }.brand-product { display:none; }.nav-item { justify-content: center; }.nav-icon { width: 34px; height: 34px; }.sidebar-status { justify-content: center; }
   .metric-grid { grid-template-columns: repeat(2,1fr); }.operation-grid { grid-template-columns: 1fr; }.equipment-grid, .environment-grid { grid-template-columns: repeat(2,1fr); }
   .task-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -213,3 +214,40 @@ h2 { font-size: 18px; }
   .map-plan-canvas { min-height: 180px; }
   .map-pin-label { max-width: 100px; font-size: 9px; }
 }
+
+
+/* Status dos chamados locais */
+.task-status-control{display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--muted);font-size:12px;font-weight:700}
+.task-status-control select{min-height:34px;border:1px solid var(--line);border-radius:7px;padding:5px 9px;background:var(--white);color:var(--ink);font:inherit}
+.task-title-row .status-pill{display:inline-flex;align-items:center;min-height:23px;padding:3px 8px;border-radius:999px;background:#edf3f6;color:#31566c;font-size:10px;font-weight:800}
+
+
+/* Perfil local e avatar 3D SMUPinho */
+.profile-dialog-backdrop { position:fixed; inset:0; z-index:90; background:rgba(8,28,47,.62); backdrop-filter:blur(3px); }
+.profile-dialog { position:fixed; z-index:91; inset:50% auto auto 50%; transform:translate(-50%,-50%); width:min(760px,calc(100vw - 28px)); max-height:min(90vh,820px); overflow:auto; padding:22px; border:1px solid var(--line); border-radius:18px; background:white; box-shadow:0 24px 80px #081c2f55; }
+.profile-dialog-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.profile-dialog-header h2 { margin:3px 0 0; }
+.profile-dialog-grid { display:grid; grid-template-columns:minmax(220px,.9fr) minmax(260px,1.1fr); gap:20px; }
+.smupinho-stage { position:relative; min-height:330px; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; border:1px solid #dce8ef; border-radius:14px; background:radial-gradient(circle at 50% 40%,#e8f4fa,#f7fafc 70%); }
+#smupinho-canvas { display:block; width:100%; height:285px; touch-action:pan-y; }
+.profile-tag { position:absolute; top:12px; left:12px; padding:5px 9px; border-radius:999px; background:#045c94; color:white; font-size:11px; font-weight:800; }
+.profile-form { display:grid; align-content:start; gap:9px; }
+.profile-form label { color:var(--ink); font-size:13px; font-weight:800; }
+.profile-form input,.profile-form select { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:white; color:var(--ink); }
+.profile-help { margin:0 0 6px; color:var(--muted); font-size:12px; line-height:1.5; }
+.profile-achievements { margin-top:8px; padding:13px; border:1px solid var(--line); border-radius:11px; background:#f8fafb; }
+.profile-achievements h3 { margin:0 0 5px; font-size:14px; }
+.profile-achievements p { margin:0 0 10px; color:var(--muted); font-size:12px; line-height:1.45; }
+.locked-skin { display:flex; align-items:center; gap:10px; padding:10px; border-radius:9px; background:#edf3f6; color:#526b7a; }
+.locked-skin > span:first-child { font-size:23px; }
+.locked-skin strong,.locked-skin small { display:block; }
+.locked-skin small { margin-top:2px; font-size:11px; }
+@media (max-width:620px) {
+  .profile-dialog { padding:16px; }
+  .profile-dialog-grid { grid-template-columns:1fr; gap:12px; }
+  .smupinho-stage { min-height:250px; }
+  #smupinho-canvas { height:210px; }
+  .profile-button { display:flex; min-width:44px; padding:0; }
+  .profile-button > span:last-child { display:none; }
+}
+@media (max-width:380px) { .profile-dialog { width:calc(100vw - 18px); padding:12px; } }

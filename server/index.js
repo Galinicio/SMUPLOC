@@ -195,7 +195,7 @@ const smupCookieOptions = {
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'strict',
   path: '/api',
-  maxAge: 8 * 60 * 60 * 1000
+  maxAge: 3 * 60 * 60 * 1000
 };
 const smupLoginSchema = z.object({
   username: z.string().trim().min(1).max(120),
