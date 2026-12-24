@@ -27,3 +27,15 @@ test('leitor de cookie encontra somente o cookie esperado', () => {
   assert.equal(readCookie('a=1; ' + SMUP_SESSION_COOKIE + '=abc%2F123', SMUP_SESSION_COOKIE), 'abc/123');
   assert.equal(readCookie('a=1', SMUP_SESSION_COOKIE), null);
 });
+
+
+test('sessão padrão tem validade absoluta de três horas', () => {
+  let now = 5000;
+  let loggedOut = false;
+  const store = createSmupUserSessionStore({ now: () => now });
+  const created = store.create({ logout: () => { loggedOut = true; } });
+  assert.equal(created.expiresAt - now, 3 * 60 * 60 * 1000);
+  now += 3 * 60 * 60 * 1000 + 1;
+  assert.equal(store.get(created.id), null);
+  assert.equal(loggedOut, true);
+});

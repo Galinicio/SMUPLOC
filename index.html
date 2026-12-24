@@ -5,26 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#045c94">
   <meta name="description" content="SMUPLOC - consulta de equipamentos e sensores da API oficial smuP.">
-  <title>SMUPLOC | Centro de Operacao</title>
+  <title>SMUPLOC | Centro de Operação</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/pwa-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/reboot.css">
+  <link rel="stylesheet" href="css/global-search.css">
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar" aria-label="Navegacao principal">
+    <aside class="sidebar" aria-label="Navegação principal">
       <a class="brand" href="#" aria-label="SMUPLOC inicio">
         <span class="brand-mark">S</span>
         <span><strong>SMU</strong><b>LOC</b></span>
       </a>
-      <nav class="nav-list">
-        <button class="nav-item active" data-view="operacao" type="button"><span class="nav-icon">01</span><span>Operacao</span></button>
-        <button class="nav-item" data-view="equipamentos" type="button"><span class="nav-icon">02</span><span>Equipamentos</span></button>
-        <button class="nav-item" data-view="ambientes" type="button"><span class="nav-icon">03</span><span>Ambientes</span></button>
-        <button class="nav-item" data-view="tarefas" type="button"><span class="nav-icon">04</span><span>Ordens</span></button>
-        <button class="nav-item" data-view="mapa" type="button"><span class="nav-icon">05</span><span>Mapa indoor</span></button>
-        <button class="nav-item" data-view="inventario" type="button"><span class="nav-icon">06</span><span>Conferir sensores</span></button>
-        <button class="nav-item" data-view="estoque" type="button"><span class="nav-icon">07</span><span>Estoque</span></button>
+      <nav class="nav-list" aria-label="Navegação principal">
+        <button class="nav-item active" data-view="operacao" type="button"><span class="nav-icon">01</span><span>Operação</span></button>
+        <div class="nav-group">
+          <span class="nav-group-label">FERRAMENTAS DE OPERAÇÃO</span>
+          <a class="nav-subitem" href="reader.html"><span aria-hidden="true">⌕</span><span>Leitor QR Code</span></a>
+          <button class="nav-subitem" data-view="inventario" type="button"><span aria-hidden="true">✓</span><span>Conferência de sensores</span></button>
+        </div>
+        <button class="nav-item" data-view="tarefas" type="button"><span class="nav-icon">02</span><span>Chamados</span></button>
+        <button class="nav-item" data-view="estoque" type="button"><span class="nav-icon">03</span><span>Estoque</span></button>
       </nav>
       <div class="sidebar-status">
         <span class="status-dot"></span>
@@ -34,48 +36,49 @@
 
     <main class="main">
       <header class="topbar">
-        <div>
-          <p class="eyebrow" id="view-eyebrow">CENTRO DE OPERACAO</p>
-          <h1 id="view-title">Operacao</h1>
+        <div class="topbar-heading">
+          <p class="eyebrow" id="view-eyebrow">CENTRO DE OPERAÇÃO</p>
+          <h1 id="view-title">Operação</h1>
         </div>
         <div class="topbar-actions">
-          <a class="secondary-button" href="reader.html">Leitor QR SMUP</a>
-          <button class="icon-button" id="notification-button" type="button" aria-label="Notificacoes">!</button>
+          <div class="global-search" role="search">
+            <label class="sr-only" for="global-search-input">Pesquisar no SMUPLOC</label>
+            <span class="global-search-icon" aria-hidden="true">⌕</span>
+            <input id="global-search-input" type="search" autocomplete="off" placeholder="Pesquisar sensores, módulos e ações…" aria-controls="global-search-results" aria-expanded="false">
+            <kbd>Ctrl K</kbd>
+            <div id="global-search-results" class="global-search-results" role="listbox" hidden></div>
+          </div>
+          <button class="icon-button" id="notification-button" type="button" aria-label="Notificações">!</button>
           <button class="profile-button" type="button">
-            <span class="avatar">TC</span>
-            <span><small>Conta</small><strong>Não autenticada</strong></span>
+            <span class="avatar">SM</span>
+            <span><small>Perfil SMUPLOC</small><strong>Conta institucional</strong></span>
           </button>
         </div>
       </header>
 
-      <section class="view active" id="view-operacao" data-view-name="Operacao">
-        <div class="metric-grid">
-          <article class="metric-card"><span>Equipamentos</span><strong id="metric-equipments">0</strong><small>registros criados neste dispositivo</small></article>
-          <article class="metric-card"><span>Ordens abertas</span><strong id="metric-orders">0</strong><small id="metric-priority-orders">0 com prioridade alta</small></article>
-          <article class="metric-card"><span>Ambientes</span><strong id="metric-environments">0</strong><small>cadastros oficiais indisponíveis</small></article>
-          <article class="metric-card"><span>Dados</span><strong>API smuP</strong><small>conexão oficial pendente</small></article>
-        </div>
-        <div class="operation-grid">
-          <article class="panel map-panel">
-            <div class="panel-header">
-              <div><p class="eyebrow">MAPA INDOOR</p><h2>Planta não cadastrada</h2><small class="map-disclaimer">A API oficial consultada não fornece plantas ou coordenadas indoor.</small></div>
-              <button class="secondary-button" id="open-map-button" type="button">Expandir mapa</button>
-            </div>
-            <div class="floor-map" id="floor-map" aria-label="Mapa sem planta cadastrada"><div class="empty-state"><h3>Sem planta cadastrada</h3><p>Nenhuma planta real foi disponibilizada pela API smuP.</p></div></div>
-          </article>
-
-          <aside class="panel activity-panel">
-            <div class="panel-header"><div><p class="eyebrow">ATIVIDADE</p><h2>Registros deste dispositivo</h2></div></div>
-            <div class="activity-list" id="activity-list" aria-live="polite"></div>
-          </aside>
-        </div>
+      <section class="view active" id="view-operacao" data-view-name="Operação">
+        <section class="operation-welcome panel">
+          <p class="eyebrow">CENTRO DE OPERAÇÃO</p>
+          <h2>O que você precisa fazer?</h2>
+          <p>Encontre uma ferramenta pela pesquisa ou escolha uma das áreas de trabalho.</p>
+          <div class="operation-shortcuts">
+            <a class="operation-shortcut" href="reader.html"><span class="shortcut-icon">⌕</span><strong>Ler QR Code</strong><small>Identificar um sensor ou equipamento</small></a>
+            <button class="operation-shortcut" data-view="inventario" type="button"><span class="shortcut-icon">✓</span><strong>Conferir sensores</strong><small>Comparar etiquetas com uma planilha</small></button>
+            <button class="operation-shortcut" data-view="tarefas" type="button"><span class="shortcut-icon">▤</span><strong>Chamados</strong><small>Acompanhar registros locais do piloto</small></button>
+            <button class="operation-shortcut" data-view="estoque" type="button"><span class="shortcut-icon">▦</span><strong>Estoque</strong><small>Conferência de itens por planilha e QR</small></button>
+          </div>
+        </section>
+        <section class="panel shared-activity-notice">
+          <div><p class="eyebrow">ATIVIDADES</p><h2>Atividades compartilhadas</h2></div>
+          <p>O histórico atual ainda é local neste dispositivo. A área compartilhada será habilitada somente depois da integração institucional e da validação das permissões da SMUP.</p>
+        </section>
       </section>
 
       <section class="view" id="view-equipamentos" data-view-name="Equipamentos">
         <div class="toolbar">
           <label class="search-box"><span>Buscar</span><input id="equipment-search" type="search" placeholder="Nome, tipo ou setor"></label>
-          <button class="secondary-button" id="equipment-export-button" type="button">Backup</button>
-          <label class="secondary-button import-backup-button">Restaurar backup<input id="equipment-import-input" type="file" accept="application/json,.json" hidden></label>
+          <button class="secondary-button" id="equipment-export-button" type="button">Backup local</button>
+          <label class="secondary-button import-backup-button">Restaurar backup local<input id="equipment-import-input" type="file" accept="application/json,.json" hidden></label>
           
           <button class="primary-button" id="add-equipment-button" type="button">+ Novo equipamento</button>
         </div>
@@ -90,7 +93,7 @@
         <div class="environment-grid" id="environment-grid"></div>
       </section>
 
-      <section class="view" id="view-tarefas" data-view-name="Ordens">
+      <section class="view" id="view-tarefas" data-view-name="Chamados">
         <div class="toolbar">
           <div class="segmented-control" aria-label="Filtro de ordens">
             <button class="active" type="button" data-filter="all">Todas</button>
@@ -215,14 +218,12 @@
     </main>
   </div>
 
-  <nav class="mobile-nav" aria-label="Navegacao mobile">
-    <button class="active" data-view="operacao" type="button"><span>01</span><small>Operacao</small></button>
-    <button data-view="equipamentos" type="button"><span>02</span><small>Equipamentos</small></button>
-    <button data-view="ambientes" type="button"><span>03</span><small>Ambientes</small></button>
-    <button data-view="tarefas" type="button"><span>04</span><small>Ordens</small></button>
-    <button data-view="mapa" type="button"><span>05</span><small>Mapa</small></button>
-    <button data-view="inventario" type="button"><span>06</span><small>Sensores</small></button>
-    <button data-view="estoque" type="button"><span>07</span><small>Estoque</small></button>
+  <nav class="mobile-nav" aria-label="Navegação mobile">
+    <button class="active" data-view="operacao" type="button"><span>01</span><small>Início</small></button>
+    <a href="reader.html"><span>⌕</span><small>QR Code</small></a>
+    <button data-view="inventario" type="button"><span>✓</span><small>Conferir</small></button>
+    <button data-view="tarefas" type="button"><span>▤</span><small>Chamados</small></button>
+    <button data-view="estoque" type="button"><span>▦</span><small>Estoque</small></button>
   </nav>
 
   <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
@@ -236,6 +237,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="js/pwa.js"></script>
   <script src="js/reboot-app.js"></script>
+  <script src="js/global-search.js"></script>
   <script src="js/indoor-map-editor.js"></script>
   <script src="js/qr-object-resolver.js"></script>
   <script src="js/inventory-audit.js"></script>

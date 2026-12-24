@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 export const SMUP_SESSION_COOKIE = 'smuploc_smup_session';
 
-export function createSmupUserSessionStore({ ttlMs = 8 * 60 * 60 * 1000, now = Date.now } = {}) {
+export function createSmupUserSessionStore({ ttlMs = 3 * 60 * 60 * 1000, now = Date.now } = {}) {
   const sessions = new Map();
 
   function pruneExpired() {

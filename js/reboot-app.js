@@ -615,15 +615,20 @@ const rebootApp = {
 
   renderMetrics() {
     const open = this.state.tasks.filter(task => !task.done);
-    document.getElementById("metric-equipments").textContent = String(this.state.equipment.length);
-    document.getElementById("metric-environments").textContent = String(this.state.environments.length);
-    document.getElementById("metric-orders").textContent = String(open.length);
-    document.getElementById("metric-priority-orders").textContent =
+    const equipmentMetric = document.getElementById("metric-equipments");
+    const environmentMetric = document.getElementById("metric-environments");
+    const orderMetric = document.getElementById("metric-orders");
+    const priorityMetric = document.getElementById("metric-priority-orders");
+    if (equipmentMetric) equipmentMetric.textContent = String(this.state.equipment.length);
+    if (environmentMetric) environmentMetric.textContent = String(this.state.environments.length);
+    if (orderMetric) orderMetric.textContent = String(open.length);
+    if (priorityMetric) priorityMetric.textContent =
       `${open.filter(task => task.priority === "Alta").length} com prioridade alta`;
   },
 
   renderActivity() {
     const list = document.getElementById("activity-list");
+    if (!list) return;
     const entries = this.state.tasks.flatMap(task =>
       (task.history || []).map(entry => ({ ...entry, title: task.title, location: task.location })))
       .sort((left, right) => new Date(right.at).getTime() - new Date(left.at).getTime())
