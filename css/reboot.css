@@ -1,8 +1,8 @@
 :root {
-  --navy: #081c2f;
-  --navy-2: #102d47;
-  --blue: #0877ba;
-  --yellow: #f4b942;
+  --navy: #06345b;
+  --navy-2: #084b78;
+  --blue: #0067a8;
+  --yellow: #ffc629;
   --paper: #edf3f6;
   --white: #fff;
   --ink: #173042;
@@ -18,9 +18,10 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 .app-shell { min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0, 1fr); }
 .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 24px 18px 18px; background: var(--navy); color: var(--white); }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--white); text-decoration: none; font-size: 20px; letter-spacing: -.5px; }
-.brand b { color: var(--yellow); }
-.brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border: 2px solid var(--yellow); border-radius: 10px 10px 10px 3px; color: var(--yellow); font-weight: 900; }
+.brand { display:flex; align-items:center; gap:9px; min-height:58px; padding:8px 7px; border-bottom:1px solid rgba(255,255,255,.14); color:var(--white); text-decoration:none; }
+.brand-logo { display:block; width:min(100%,154px); height:auto; max-height:48px; object-fit:contain; object-position:left center; }
+.brand-product { align-self:flex-end; margin:0 0 8px -4px; color:var(--yellow); font-size:10px; font-weight:900; letter-spacing:1.5px; }
+
 .nav-list { display: grid; gap: 8px; margin-top: 38px; }
 .nav-item { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 8px; padding: 8px 12px; background: transparent; color: #aac0d0; text-align: left; font-weight: 700; }
 .nav-item.active { background: var(--blue); color: var(--white); box-shadow: inset 3px 0 var(--yellow); }
@@ -137,7 +138,7 @@ h2 { font-size: 18px; }
 @media (max-width: 980px) {
   .app-shell { grid-template-columns: 82px minmax(0,1fr); }
   .sidebar { padding: 18px 10px; }.brand > span:last-child, .nav-item > span:last-child, .sidebar-status div { display: none; }
-  .brand { justify-content: center; }.nav-item { justify-content: center; }.nav-icon { width: 34px; height: 34px; }.sidebar-status { justify-content: center; }
+  .brand { justify-content: center; padding-inline:0; border-bottom:0; }.brand-logo { width:52px; }.brand-product { display:none; }.nav-item { justify-content: center; }.nav-icon { width: 34px; height: 34px; }.sidebar-status { justify-content: center; }
   .metric-grid { grid-template-columns: repeat(2,1fr); }.operation-grid { grid-template-columns: 1fr; }.equipment-grid, .environment-grid { grid-template-columns: repeat(2,1fr); }
   .task-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
