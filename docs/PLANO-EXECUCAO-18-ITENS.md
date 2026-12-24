@@ -39,8 +39,8 @@ Atualizado em 24/12/2026. Este documento acompanha a primeira entrega da PR #72 
 | 10 | Pesquisa global | Primeira versão na PR #72 | Ctrl+K pesquisa módulos, ações conhecidas e registros locais atuais. Ampliar para sensores oficiais somente depois de consulta autorizada; resultados devem respeitar permissões e nunca executar ações destrutivas sem confirmação. |
 | 11 | Backup/restauração | Investigado e preservado | É backup JSON local (ambientes/equipamentos/tarefas). Manter acessível como backup local até existir exportação/backup compartilhado aprovado; explicar escopo e riscos ao restaurar. |
 | 12 | Retirar Ambientes do menu | Feito na PR #72 | Removido da navegação principal; cadastro local preservado e encontrado pela pesquisa global. |
-| 13 | Ordens como módulo de Chamados | Renomeado na navegação na PR #72; módulo real pendente | O formulário atual cria tarefas locais. Construir módulo de chamados compartilhado somente com contrato, permissões e persistência institucional validados. |
-| 14 | Estados Aberto, Pendente e Concluído | Pendente de modelo de chamados | O código atual representa basicamente aberto/concluído. Mapear estados, transições, histórico, responsável e regras da SMUP antes de migrar dados. |
+| 13 | Ordens como módulo de Chamados | Primeira etapa local na PR #72 | Interface e registros locais agora usam Chamados; ainda não são chamados institucionais compartilhados. A migração para backend depende de identidade, contrato e permissões validados. |
+| 14 | Estados Aberto, Pendente e Concluído | Primeira etapa local na PR #72 | Chamados locais agora aceitam os três estados, com filtro, alteração de status e histórico no navegador. Replicar regras oficiais só depois de validar o fluxo da SMUP. |
 | 15 | Mapa indoor integrado ao QR como AR | Em planejamento técnico | Usar planta calibrada, rede caminhável e QR vinculado a âncora conhecida. Implementar sessão AR opcional e fallback 2D. QR identifica uma âncora; não rastreia sozinho o usuário. |
 | 16 | Conferência de sensores junto do QR | Feito na PR #72 | Ferramenta movida para o grupo de Operação. |
 | 17 | Estoque por função | Bloqueado por identidade/permissões e modelo de dados | Separar estoque de campo, itens instalados/em uso e produtos. Técnico movimenta estoque de campo; admin consulta ambos; cliente vê apenas equipamentos/produtos instalados e informações aprovadas de consumo. |
@@ -71,7 +71,7 @@ Antes de declarar autenticação institucional pronta, confirmar com a SMUP o co
 
 ## Ordem de trabalho
 
-1. **Navegação e base de experiência:** concluir PR #72, corrigir CI, revisar português e testar desktop/mobile.
+1. **Navegação e base de experiência:** concluir PR #72, corrigir CI, revisar português e testar desktop/mobile. Chamados locais já têm os três estados pedidos, sem sincronização.
 2. **Identidade visual:** incorporar logo e referência fotográfica como arquivos locais; fechar paleta, geometrias e componentes.
 3. **SMUPinho e perfil:** viewer 3D, personalização, conquistas e persistência por identidade validada.
 4. **Pesquisa e notificações:** ampliar índice de busca e implementar central com filtragem server-side.
