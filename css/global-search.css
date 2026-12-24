@@ -30,3 +30,15 @@
   .operation-shortcut strong { font-size: 13px; }
   .operation-shortcut small { font-size: 11px; }
 }
+
+/* Acessibilidade por toque, teclado e preferência de movimento */
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #f4bc04;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .nav-subitem, .operation-shortcut, .global-search-result { -webkit-tap-highlight-color: transparent; }
+}
