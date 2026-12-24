@@ -35,3 +35,12 @@ test('pesquisa e navegação mobile respeitam a largura e os cinco atalhos visí
   assert.equal((mobileNav.match(/<(?:button|a)\b/g) || []).length, 5);
   assert.match(reboot, /viewport-fit=cover/);
 });
+
+
+test('leitor mobile evita zoom automático em campos e respeita acessibilidade', async () => {
+  const css = await readFile(new URL('../../css/smup-reader.css', import.meta.url), 'utf8');
+  assert.match(css, /font-size:\s*16px/);
+  assert.match(css, /min-height:\s*48px/);
+  assert.match(css, /focus-visible/);
+  assert.match(css, /prefers-reduced-motion/);
+});
