@@ -19,8 +19,8 @@ test('todos os módulos JavaScript do navegador mantêm sintaxe válida', async 
   assert.ok(files.length > 0, 'nenhum módulo JavaScript encontrado');
   for (const file of files) {
     const source = await readFile(file, 'utf8');
-    if (/^\\s*(?:import|export)\\s/m.test(source)) {
-      assert.match(source, /from ['"]https:\\/\\//, path.relative(process.cwd(), file));
+    if (source.includes("import * as THREE from")) {
+      assert.match(source, /from 'https:/, path.relative(process.cwd(), file));
       continue; // módulos ES são verificados pelo node --check no pipeline.
     }
     assert.doesNotThrow(() => new Function(source), path.relative(process.cwd(), file));
