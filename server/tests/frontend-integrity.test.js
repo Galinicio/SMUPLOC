@@ -60,3 +60,17 @@ test('navegação principal usa ferramentas de operação e pesquisa global sem 
   assert.match(search, /Mapa 2D legado/);
   assert.match(search, /Ctrl\+K|ctrlKey/);
 });
+
+
+test('chamados locais oferecem os três estados solicitados sem alegar compartilhamento', async () => {
+  const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../../js/reboot-app.js', import.meta.url), 'utf8');
+  assert.match(html, /data-filter="open"/);
+  assert.match(html, /data-filter="pending"/);
+  assert.match(html, /data-filter="done"/);
+  assert.match(html, /value="aberto"/);
+  assert.match(html, /value="pendente"/);
+  assert.match(html, /value="concluido"/);
+  assert.match(app, /data-task-status/);
+  assert.match(app, /registro local deste dispositivo/);
+});

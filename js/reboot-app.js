@@ -101,7 +101,7 @@ const rebootApp = {
   },
 
   environmentName(id) {
-    return this.state.environments.find(environment => environment.id === id)?.name || "Ambiente nao vinculado";
+    return this.state.environments.find(environment => environment.id === id)?.name || "Ambiente não vinculado";
   },
 
   renderEnvironmentOptions(selectId, selectedId = "", required = false) {
@@ -129,7 +129,7 @@ const rebootApp = {
           <div class="environment-card-top"><span class="status-pill">Cadastro local</span><span class="eyebrow">${escapeHtml(environment.type)}</span></div>
           <h3>${escapeHtml(environment.name)}</h3>
           <p>${escapeHtml(environment.building)} · ${escapeHtml(environment.floor)}</p>
-          <p>${escapeHtml(environment.notes || "Sem observacoes")}</p>
+          <p>${escapeHtml(environment.notes || "Sem observações")}</p>
           <small>${equipmentCount} equipamento(s) · ${taskCount} ordem(ns)</small>
           <div class="environment-actions">
             <button class="secondary-button" type="button" data-environment-action="view" data-environment-id="${escapeHtml(environment.id)}">Ver ficha</button>
@@ -440,7 +440,7 @@ const rebootApp = {
       const environmentId = String(data.get("environmentId") || "");
       const equipmentId = String(data.get("equipmentId") || "");
       if (!title || !location || !environmentId) {
-        this.toast("Informe titulo, local e ambiente da ordem.");
+        this.toast("Informe título, local e ambiente do chamado.");
         return;
       }
       if (!this.state.environments.some(environment => environment.id === environmentId)) {
@@ -448,15 +448,16 @@ const rebootApp = {
         return;
       }
       if (equipmentId && !this.state.equipment.some(item => item.id === equipmentId && item.environmentId === environmentId)) {
-        this.toast("O equipamento selecionado precisa pertencer ao ambiente da ordem.");
+        this.toast("O equipamento selecionado precisa pertencer ao ambiente do chamado.");
         return;
       }
       const now = new Date().toISOString();
+      const status = String(data.get("status") || "aberto");
       const task = {
-        id: this.newId("ordem"), title, location, environmentId, equipmentId,
-        priority: String(data.get("priority") || "Media"), assignee: String(data.get("assignee") || "").trim(),
-        dueDate: String(data.get("dueDate") || ""), done: false, createdAt: now,
-        history: [{ at: now, message: "Ordem criada localmente" }]
+        id: this.newId("chamado"), title, location, environmentId, equipmentId,
+        priority: String(data.get("priority") || "Média"), assignee: String(data.get("assignee") || "").trim(),
+        dueDate: String(data.get("dueDate") || ""), status, done: status === "concluido", createdAt: now,
+        history: [{ at: now, message: "Chamado criado localmente com status " + status }]
       };
       this.state.tasks.unshift(task);
       if (!this.persist()) {
@@ -465,7 +466,7 @@ const rebootApp = {
       }
       event.target.reset();
       this.renderAll();
-      this.toast("Ordem salva neste dispositivo. Nao foi enviada a um servidor.");
+      this.toast("Chamado salvo neste dispositivo. Ainda não foi enviado a um servidor.");
     });
     document.querySelectorAll("[data-filter]").forEach(button => button.addEventListener("click", () => {
       document.querySelectorAll("[data-filter]").forEach(entry => entry.classList.remove("active"));
@@ -473,6 +474,20 @@ const rebootApp = {
       this.state.filter = button.dataset.filter;
       this.renderTasks();
     }));
+    document.getElementById("offline-task-list").addEventListener("change", event => {
+      const select = event.target.closest("[data-task-status]");
+      if (!select) return;
+      const task = this.state.tasks.find(entry => entry.id === select.dataset.taskId);
+      if (!task) return;
+      const previous = { status: task.status || (task.done ? "concluido" : "aberto"), done: task.done, history: [...(task.history || [])] };
+      task.status = select.value;
+      task.done = task.status === "concluido";
+      task.history = task.history || [];
+      task.history.push({ at: new Date().toISOString(), message: "Status alterado para " + task.status + " localmente" });
+      if (!this.persist()) { Object.assign(task, previous); return; }
+      this.renderAll();
+      this.toast("Status do chamado atualizado neste dispositivo.");
+    });
     document.getElementById("offline-task-list").addEventListener("click", event => {
       const button = event.target.closest("[data-task-action]");
       if (!button) return;
@@ -509,17 +524,18 @@ const rebootApp = {
   },
 
   openTaskForm(task) {
-    document.getElementById("drawer-eyebrow").textContent = "ORDEM LOCAL";
+    document.getElementById("drawer-eyebrow").textContent = "CHAMADO LOCAL";
     document.getElementById("drawer-title").textContent = "Editar ordem";
     document.getElementById("drawer-content").innerHTML = `
       <form class="drawer-form" id="task-edit-form">
-        <label>Titulo<input name="title" maxlength="120" required value="${escapeHtml(task.title)}"></label>
+        <label>Título<input name="title" maxlength="120" required value="${escapeHtml(task.title)}"></label>
         <label>Local / detalhe<input name="location" maxlength="120" required value="${escapeHtml(task.location)}"></label>
         <label>Ambiente<select id="task-edit-environment" name="environmentId" required></select></label>
         <label>Equipamento<select id="task-edit-equipment" name="equipmentId"></select></label>
-        <label>Prioridade<select name="priority"><option ${task.priority === "Baixa" ? "selected" : ""}>Baixa</option><option ${task.priority === "Media" ? "selected" : ""}>Media</option><option ${task.priority === "Alta" ? "selected" : ""}>Alta</option></select></label>
-        <label>Responsavel<input name="assignee" maxlength="100" value="${escapeHtml(task.assignee || "")}"></label>
+        <label>Prioridade<select name="priority"><option ${task.priority === "Baixa" ? "selected" : ""}>Baixa</option><option ${task.priority === "Média" || task.priority === "Media" ? "selected" : ""}>Média</option><option ${task.priority === "Alta" ? "selected" : ""}>Alta</option></select></label>
+        <label>Responsável<input name="assignee" maxlength="100" value="${escapeHtml(task.assignee || "")}"></label>
         <label>Prazo<input name="dueDate" type="date" value="${escapeHtml(task.dueDate || "")}"></label>
+        <label>Status<select name="status"><option value="aberto" ${(task.status || (task.done ? "concluido" : "aberto")) === "aberto" ? "selected" : ""}>Aberto</option><option value="pendente" ${task.status === "pendente" ? "selected" : ""}>Pendente</option><option value="concluido" ${(task.status === "concluido" || task.done) ? "selected" : ""}>Concluído</option></select></label>
         <div class="drawer-actions"><button class="primary-button" type="submit">Salvar alteracoes</button><button class="secondary-button" type="button" id="task-edit-cancel">Cancelar</button></div>
       </form>`;
     this.renderEnvironmentOptions("task-edit-environment", task.environmentId || "", true);
@@ -545,7 +561,7 @@ const rebootApp = {
 
   saveTaskEdit(formData, task) {
     const updated = Object.fromEntries(formData.entries());
-    for (const key of ["title", "location", "environmentId", "equipmentId", "priority", "assignee", "dueDate"]) {
+    for (const key of ["title", "location", "environmentId", "equipmentId", "priority", "assignee", "dueDate", "status"]) {
       updated[key] = String(updated[key] || "").trim();
     }
     if (!updated.title || !updated.location || !updated.environmentId ||
@@ -567,7 +583,8 @@ const rebootApp = {
     }
     const previous = { ...task, history: [...(task.history || [])] };
     Object.assign(task, updated);
-    task.history.push({ at: new Date().toISOString(), message: `Ordem atualizada: ${changed.join(", ")}` });
+    task.done = task.status === "concluido";
+    task.history.push({ at: new Date().toISOString(), message: `Chamado atualizado: ${changed.join(", ")}` });
     if (!this.persist()) {
       Object.assign(task, previous);
       return;
@@ -579,19 +596,22 @@ const rebootApp = {
 
   renderTasks() {
     const list = document.getElementById("offline-task-list");
-    const visible = this.state.tasks.filter(task =>
-      this.state.filter === "all" || (this.state.filter === "done" ? task.done : !task.done));
+    const visible = this.state.tasks.filter(task => {
+      const status = task.status || (task.done ? "concluido" : "aberto");
+      return this.state.filter === "all" || status === this.state.filter;
+    });
     list.innerHTML = visible.map(task => {
       const equipment = this.state.equipment.find(item => item.id === task.equipmentId);
       return `
         <article class="task-card ${task.done ? "done" : ""}">
           <div class="task-main">
-            <div class="task-title-row"><h3>${escapeHtml(task.title)}</h3><span class="priority-pill priority-${escapeHtml((task.priority || "Media").toLowerCase())}">${escapeHtml(task.priority || "Media")}</span></div>
+            <div class="task-title-row"><h3>${escapeHtml(task.title)}</h3><span class="priority-pill priority-${escapeHtml((task.priority || "Média").toLowerCase())}">${escapeHtml(task.priority || "Média")}</span><span class="status-pill">${({ aberto: "Aberto", pendente: "Pendente", concluido: "Concluído" })[task.status || (task.done ? "concluido" : "aberto")]}</span></div>
             <p>${escapeHtml(this.environmentName(task.environmentId))} · ${escapeHtml(task.location)}${equipment ? ` · ${escapeHtml(equipment.name)}` : ""}</p>
-            <small>${task.assignee ? `Responsavel: ${escapeHtml(task.assignee)} · ` : ""}${task.dueDate ? `Prazo: ${escapeHtml(task.dueDate)}` : "Sem prazo"} · local</small>
+            <small>${task.assignee ? `Responsável: ${escapeHtml(task.assignee)} · ` : ""}${task.dueDate ? `Prazo: ${escapeHtml(task.dueDate)}` : "Sem prazo"} · registro local deste dispositivo</small>
+          <label class="task-status-control">Status<select data-task-status data-task-id="${escapeHtml(task.id)}"><option value="aberto" ${(task.status || (task.done ? "concluido" : "aberto")) === "aberto" ? "selected" : ""}>Aberto</option><option value="pendente" ${task.status === "pendente" ? "selected" : ""}>Pendente</option><option value="concluido" ${(task.status === "concluido" || task.done) ? "selected" : ""}>Concluído</option></select></label>
           </div>
           <div class="task-actions">
-            <button type="button" data-task-action="history" data-task-id="${escapeHtml(task.id)}">Historico</button>
+            <button type="button" data-task-action="history" data-task-id="${escapeHtml(task.id)}">Histórico</button>
             <button type="button" data-task-action="edit" data-task-id="${escapeHtml(task.id)}">Editar</button>
             <button type="button" data-task-action="toggle" data-task-id="${escapeHtml(task.id)}">${task.done ? "Reabrir" : "Concluir"}</button>
             <button class="task-delete" type="button" data-task-action="delete" data-task-id="${escapeHtml(task.id)}" aria-label="Excluir ordem">Excluir</button>
@@ -604,7 +624,7 @@ const rebootApp = {
     const history = (task.history || []).map(entry =>
       `<li><strong>${escapeHtml(new Date(entry.at).toLocaleString("pt-BR"))}</strong><span>${escapeHtml(entry.message)}</span></li>`).join("");
     document.getElementById("drawer-eyebrow").textContent = "HISTORICO LOCAL";
-    document.getElementById("drawer-title").textContent = "Historico da ordem";
+    document.getElementById("drawer-title").textContent = "Histórico do chamado";
     document.getElementById("drawer-content").innerHTML = `
       <h3>${escapeHtml(task.title)}</h3><p>${escapeHtml(task.location)}</p>
       <ol class="history-list">${history || "<li>Sem eventos registrados.</li>"}</ol>

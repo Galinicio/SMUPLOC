@@ -7,7 +7,7 @@
     { title: "Operação", detail: "Página inicial e atalhos", terms: "início painel dashboard", view: "operacao" },
     { title: "Leitor QR Code", detail: "Identificar sensor ou equipamento", terms: "qr código câmera leitura scanner", href: "reader.html" },
     { title: "Conferência de sensores", detail: "Comparar etiquetas com planilha", terms: "inventário ds18b20 conferir auditoria", view: "inventario" },
-    { title: "Chamados", detail: "Registros de atendimento do piloto (locais)", terms: "ordens manutenção atendimento pendente concluído", view: "tarefas" },
+    { title: "Chamados", detail: "Registros de atendimento locais do piloto", terms: "ordens manutenção atendimento pendente concluído", view: "tarefas" },
     { title: "Estoque", detail: "Conferência de itens por QR e planilha", terms: "inventário produtos equipamentos estoque", view: "estoque" },
     { title: "Equipamentos cadastrados", detail: "Cadastro local preservado durante a transição", terms: "equipamentos ativos sensores cadastro", view: "equipamentos" },
     { title: "Ambientes", detail: "Cadastros locais acessíveis pela pesquisa", terms: "salas setores prédios locais", view: "ambientes" },

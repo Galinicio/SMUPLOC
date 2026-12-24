@@ -14,7 +14,7 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Navegação principal">
-      <a class="brand" href="#" aria-label="SMUPLOC inicio">
+      <a class="brand" href="#" aria-label="SMUPLOC — início">
         <span class="brand-mark">S</span>
         <span><strong>SMU</strong><b>LOC</b></span>
       </a>
@@ -87,7 +87,7 @@
 
       <section class="view" id="view-ambientes" data-view-name="Ambientes">
         <div class="toolbar">
-          <label class="search-box"><span>Buscar ambiente</span><input id="environment-search" type="search" placeholder="Nome, predio, andar ou setor"></label>
+          <label class="search-box"><span>Buscar ambiente</span><input id="environment-search" type="search" placeholder="Nome, prédio, andar ou setor"></label>
           <button class="primary-button" id="add-environment-button" type="button">+ Novo ambiente</button>
         </div>
         <div class="environment-grid" id="environment-grid"></div>
@@ -95,21 +95,23 @@
 
       <section class="view" id="view-tarefas" data-view-name="Chamados">
         <div class="toolbar">
-          <div class="segmented-control" aria-label="Filtro de ordens">
-            <button class="active" type="button" data-filter="all">Todas</button>
-            <button type="button" data-filter="open">Abertas</button>
-            <button type="button" data-filter="done">Concluidas</button>
+          <div class="segmented-control" aria-label="Filtro de chamados">
+            <button class="active" type="button" data-filter="all">Todos</button>
+            <button type="button" data-filter="open">Abertos</button>
+            <button type="button" data-filter="pending">Pendentes</button>
+            <button type="button" data-filter="done">Concluídos</button>
           </div>
         </div>
         <form class="task-form" id="offline-task-form">
-          <label>Titulo<input id="task-title" name="title" required placeholder="Ex.: Verificar sensor de temperatura"></label>
+          <label>Título<input id="task-title" name="title" required placeholder="Ex.: Verificar sensor de temperatura"></label>
           <label>Local<input id="task-location" name="location" required placeholder="Ex.: Sala de vacinas"></label>
           <label>Ambiente<select id="task-environment" name="environmentId" required></select></label>
           <label>Equipamento<select id="task-equipment" name="equipmentId"><option value="">Sem equipamento vinculado</option></select></label>
-          <label>Prioridade<select id="task-priority" name="priority"><option value="Baixa">Baixa</option><option value="Media" selected>Media</option><option value="Alta">Alta</option></select></label>
-          <label>Responsavel<input id="task-assignee" name="assignee" placeholder="Nome do responsável"></label>
+          <label>Prioridade<select id="task-priority" name="priority"><option value="Baixa">Baixa</option><option value="Média" selected>Média</option><option value="Alta">Alta</option></select></label>
+          <label>Status<select id="task-status" name="status"><option value="aberto" selected>Aberto</option><option value="pendente">Pendente</option><option value="concluido">Concluído</option></select></label>
+          <label>Responsável<input id="task-assignee" name="assignee" placeholder="Nome do responsável"></label>
           <label>Prazo<input id="task-due-date" name="dueDate" type="date"></label>
-          <button class="primary-button" type="submit">Criar ordem local</button>
+          <button class="primary-button" type="submit">Criar chamado local</button>
         </form>
         <div class="task-list" id="offline-task-list"></div>
       </section>
