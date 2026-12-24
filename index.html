@@ -49,9 +49,9 @@
             <div id="global-search-results" class="global-search-results" role="listbox" hidden></div>
           </div>
           <button class="icon-button" id="notification-button" type="button" aria-label="Notificações">!</button>
-          <button class="profile-button" type="button">
-            <span class="avatar">SM</span>
-            <span><small>Perfil SMUPLOC</small><strong>Conta institucional</strong></span>
+          <button class="profile-button" id="profile-open" type="button" aria-haspopup="dialog" aria-controls="profile-dialog">
+            <span class="avatar" id="profile-avatar-mark" aria-hidden="true">S</span>
+            <span><small>Meu perfil</small><strong id="profile-display-name">Personalizar perfil</strong></span>
           </button>
         </div>
       </header>
@@ -236,6 +236,38 @@
     <div id="drawer-content"></div>
   </aside>
 
+  <section class="profile-dialog-backdrop" id="profile-backdrop" hidden></section>
+  <section class="profile-dialog" id="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title" hidden>
+    <div class="profile-dialog-header">
+      <div><p class="eyebrow">IDENTIDADE SMUPLOC</p><h2 id="profile-title">Meu perfil</h2></div>
+      <button class="secondary-button" id="profile-close" type="button" aria-label="Fechar perfil">Fechar</button>
+    </div>
+    <div class="profile-dialog-grid">
+      <div class="smupinho-stage">
+        <canvas id="smupinho-canvas" aria-label="Prévia 3D do SMUPinho"></canvas>
+        <p id="smupinho-status" class="profile-help" role="status">Preparando o SMUPinho…</p>
+        <span class="profile-tag">Avatar básico</span>
+      </div>
+      <form id="profile-form" class="profile-form">
+        <label for="profile-nickname">Como quer ser chamado no SMUPLOC?</label>
+        <input id="profile-nickname" name="nickname" maxlength="32" autocomplete="nickname" placeholder="Digite seu apelido">
+        <p class="profile-help">O apelido é uma preferência deste perfil. Ele não altera seu nome, usuário ou permissões na nuvem SMUP.</p>
+        <label for="smupinho-color">Cor do SMUPinho</label>
+        <select id="smupinho-color" name="color">
+          <option value="#045c94">Azul SMUP</option>
+          <option value="#f4bc04">Amarelo SMUP</option>
+          <option value="#ffffff">Branco</option>
+        </select>
+        <button class="primary-button" type="submit">Salvar perfil neste dispositivo</button>
+        <div class="profile-achievements">
+          <h3>Personalizações por conquistas</h3>
+          <p>Novas skins serão liberadas por conquistas verificadas no SMUPLOC.</p>
+          <div class="locked-skin" aria-disabled="true"><span aria-hidden="true">✦</span><span><strong>Skins especiais</strong><small>Ainda bloqueadas · conquistas futuras</small></span></div>
+        </div>
+        <p class="profile-help" id="profile-storage-note">Este perfil fica salvo neste dispositivo até a identidade institucional ser integrada.</p>
+      </form>
+    </div>
+  </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="js/pwa.js"></script>
   <script src="js/reboot-app.js"></script>
@@ -244,5 +276,7 @@
   <script src="js/qr-object-resolver.js"></script>
   <script src="js/inventory-audit.js"></script>
   <script src="js/stock-control.js"></script>
+  <script type="module" src="js/smupinho-3d.js"></script>
+  <script src="js/profile-smuploc.js"></script>
 </body>
 </html>
