@@ -8,7 +8,7 @@ test('perfil SMUPLOC deixa claro que apelido e avatar são locais e separados da
   assert.match(html, /id="profile-dialog"/);
   assert.match(html, /id="profile-nickname"/);
   assert.match(html, /não altera seu nome, usuário ou permissões na nuvem SMUP/i);
-  assert.match(html, /ainda bloqueadas/);
+  assert.match(html, /ainda bloqueadas/i);
   assert.match(profile, /smuploc-profile-v1:/);
   assert.match(profile, /window\.AuthUI\?\.usuario\?\.id/);
   assert.match(profile, /'device'/);
